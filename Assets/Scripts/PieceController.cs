@@ -54,39 +54,7 @@ public class PieceController : MonoBehaviour
                 MoveSideBySide();
             }
         }
-    }
-
-    void OnMouseDown()
-    {
-        if (GameController.SelectedPiece != null && GameController.SelectedPiece.GetComponent<PieceController>().IsMoving() == true)
-        {
-            // Prevent clicks during movement
-            return;
-        }
-
-        if (GameController.SelectedPiece == this.gameObject)
-        {
-            GameController.DeselectPiece();
-        }
-        else
-        {
-            if (GameController.SelectedPiece == null)
-            {
-                GameController.SelectPiece(this.gameObject);
-            }
-            else
-            {
-                if (this.tag == GameController.SelectedPiece.tag)
-                {
-                    GameController.SelectPiece(this.gameObject);
-                }
-                else if ((this.tag == "White" && GameController.SelectedPiece.tag == "Black") || (this.tag == "Black" && GameController.SelectedPiece.tag == "White"))
-                {
-                    GameController.SelectedPiece.GetComponent<PieceController>().MovePiece(this.transform.position);
-                }
-            }
-        }
-    }
+    }    
 
     public bool MovePiece(Vector3 newPosition, bool castling = false)
     {        

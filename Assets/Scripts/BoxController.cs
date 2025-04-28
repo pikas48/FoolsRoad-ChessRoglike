@@ -26,22 +26,4 @@ public class BoxController : MonoBehaviour
 
     }
 
-    void OnMouseDown()
-    {
-        // if no piece is currently selected, don’t let the player click Black
-        if (GameController.SelectedPiece == null && this.tag == "Black")
-        {
-            return;
-        }
-        
-        if (GameController.SelectedPiece != null && GameController.SelectedPiece.GetComponent<PieceController>().IsMoving() == true)
-        {
-            // Prevent clicks during movement
-            return;
-        }
-        if (GameController.SelectedPiece != null)
-        {
-            GameController.SelectedPiece.GetComponent<PieceController>().MovePiece(this.transform.position);
-        }
-    }
 }

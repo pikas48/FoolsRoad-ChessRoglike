@@ -18,9 +18,9 @@ public class GameController : MonoBehaviour
 
     [Header("Random Setup")]
     [Tooltip("If true, will randomly place pieces at Start")]
-    public bool RandomSetup = false;
+    public bool RandomizeWhitePieces = false;
     [Tooltip("If true, will place only a random subset of pieces")]
-    public bool RandomSubset = false;
+    public bool RandomizeBlackPieces = false;
     [Tooltip("How many White pieces to place if RandomSubset is true")]
     public int WhitePiecesCount = 16;
     [Tooltip("How many Black pieces to place if RandomSubset is true")]
@@ -34,101 +34,210 @@ public class GameController : MonoBehaviour
         // find engine component in scene
         StockfishAI = FindObjectOfType<StockfishClient>();
 
-        if (RandomSetup)
+        if (RandomizeWhitePieces || RandomizeBlackPieces)
             InitializeRandomSetup();
     }
     void InitializeRandomSetup()
     {
-        // 1) Grab every square on the board
-        List<Vector3> squares = Board.transform
+        float min = ChessUtils.MinCoord;  // –3.5
+                                          // 1) grab *all* board‐square world positions
+        var allSquares = Board.transform
             .Cast<Transform>()
             .Select(t => t.position)
             .ToList();
 
-        // 2) Gather your piece objects
-        var whiteList = WhitePieces.transform.Cast<Transform>()
-            .Select(t => t.gameObject)
+        // 2) split out bottom‐2 (for White) and top‐2 (for Black) rows
+        var whiteSquares = allSquares
+            .Where(p => Mathf.Approximately(p.y, min)
+                      || Mathf.Approximately(p.y, min + 1))
             .ToList();
-        var blackList = BlackPieces.transform.Cast<Transform>()
-            .Select(t => t.gameObject)
+        var blackSquares = allSquares
+            .Where(p => Mathf.Approximately(p.y, min + 6)
+                      || Mathf.Approximately(p.y, min + 7))
             .ToList();
 
-        // 3) Optionally pick only a subset
-        if (RandomSubset)
+        // —— WHITE ——  
+        if (RandomizeWhitePieces)
         {
-            whiteList = whiteList.OrderBy(_ => Random.value)
-                                 .Take(WhitePiecesCount)
-                                 .ToList();
-            blackList = blackList.OrderBy(_ => Random.value)
-                                 .Take(BlackPiecesCount)
-                                 .ToList();
+            // 3a) collect all non-king white pieces
+            var whiteList = WhitePieces.transform
+                .Cast<Transform>()
+                .Select(t => t.gameObject)
+                .Where(go => !go.name.Contains("King"))
+                .ToList();
+
+            // 4a) optionally trim count
+            if (RandomizeWhitePieces)
+                whiteList = whiteList
+                    .OrderBy(_ => Random.value)
+                    .Take(WhitePiecesCount)
+                    .ToList();
+
+            // 5a) disable them all first
+            foreach (Transform t in WhitePieces.transform
+                                      .Cast<Transform>()
+                                      .Where(t => !t.name.Contains("King")))
+                t.gameObject.SetActive(false);
+
+            // 6a) randomly place & re-enable
+            foreach (var piece in whiteList.OrderBy(_ => Random.value))
+            {
+                if (whiteSquares.Count == 0) break;
+                int idx = Random.Range(0, whiteSquares.Count);
+                var pos = whiteSquares[idx];
+                whiteSquares.RemoveAt(idx);
+
+                piece.SetActive(true);
+                piece.transform.position = new Vector3(
+                    pos.x, pos.y, piece.transform.position.z
+                );
+            }
         }
 
-        // 4) Disable all pieces to start clean
-        foreach (Transform t in WhitePieces.transform) t.gameObject.SetActive(false);
-        foreach (Transform t in BlackPieces.transform) t.gameObject.SetActive(false);
-
-        // 5) Combine and shuffle, so white/black don’t clump
-        var allPieces = whiteList.Concat(blackList)
-                                 .OrderBy(_ => Random.value)
-                                 .ToList();
-
-        // 6) Place each piece on a random remaining square
-        foreach (var piece in allPieces)
+        // —— BLACK ——  
+        if (RandomizeBlackPieces)
         {
-            int idx = Random.Range(0, squares.Count);
-            Vector3 squarePos = squares[idx];
-            squares.RemoveAt(idx);
+            // 3b) collect all non-king black pieces
+            var blackList = BlackPieces.transform
+                .Cast<Transform>()
+                .Select(t => t.gameObject)
+                .Where(go => !go.name.Contains("King"))
+                .ToList();
 
-            piece.SetActive(true);
-            // preserve its original z so sprites stay on top
-            piece.transform.position = new Vector3(
-                squarePos.x,
-                squarePos.y,
-                piece.transform.position.z
-            );
+            // 4b) optionally trim count
+            if (RandomizeBlackPieces)
+                blackList = blackList
+                    .OrderBy(_ => Random.value)
+                    .Take(BlackPiecesCount)
+                    .ToList();
+
+            // 5b) disable them all first
+            foreach (Transform t in BlackPieces.transform
+                                      .Cast<Transform>()
+                                      .Where(t => !t.name.Contains("King")))
+                t.gameObject.SetActive(false);
+
+            // 6b) randomly place & re-enable
+            foreach (var piece in blackList.OrderBy(_ => Random.value))
+            {
+                if (blackSquares.Count == 0) break;
+                int idx = Random.Range(0, blackSquares.Count);
+                var pos = blackSquares[idx];
+                blackSquares.RemoveAt(idx);
+
+                piece.SetActive(true);
+                piece.transform.position = new Vector3(
+                    pos.x, pos.y, piece.transform.position.z
+                );
+            }
         }
+
+        // —— KINGS ——  
+        // always re-enable & snap to e1/e8
+        var whiteKing = WhitePieces.transform.Find("White King");
+        if (whiteKing != null)
+        {
+            whiteKing.gameObject.SetActive(true);
+            whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0),
+                                                         whiteKing.position.z);
+        }
+        var blackKing = BlackPieces.transform.Find("Black King");
+        if (blackKing != null)
+        {
+            blackKing.gameObject.SetActive(true);
+            blackKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 7),
+                                                         blackKing.position.z);
+        }
+
+        // —— CLEANUP ——  
         DeselectPiece();
         SelectedPiece = null;
-        // reset move history so AI starts from scratch
         MoveHistory = "";
         WhiteTurn = true;
     }
     // Update is called once per frame
     void Update()
     {
+        if (!Input.GetMouseButtonDown(0)) return;
 
+        // 1) Fire a 2D‐ray through the mouse
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        RaycastHit2D[] hits = Physics2D.GetRayIntersectionAll(ray);
+
+        if (hits.Length == 0) return;
+
+        // 2) Sort by distance
+        hits = hits.OrderBy(h => h.distance).ToArray();
+
+        // 3) Try to hit a piece first
+        var pieceHit = hits.FirstOrDefault(h =>
+            h.collider.GetComponentInParent<PieceController>() != null
+        );
+        if (pieceHit.collider != null)
+        {
+            var pc = pieceHit.collider.GetComponentInParent<PieceController>();
+            HandlePieceClick(pc.gameObject);
+            return;
+        }
+
+        // 4) Otherwise try to hit a square
+        var boxHit = hits.FirstOrDefault(h =>
+            h.collider.GetComponentInParent<BoxController>() != null
+        );
+        if (boxHit.collider != null
+            && SelectedPiece != null
+            && !SelectedPiece.GetComponent<PieceController>().IsMoving())
+        {
+            var box = boxHit.collider.GetComponentInParent<BoxController>();
+            SelectedPiece.GetComponent<PieceController>()
+                         .MovePiece(box.transform.position);
+        }
+    }
+    void HandlePieceClick(GameObject clicked)
+    {
+        // nothing selected → select
+        if (SelectedPiece == null)
+        {
+            SelectPiece(clicked);
+            return;
+        }
+        // same piece → deselect
+        if (clicked == SelectedPiece)
+        {
+            DeselectPiece();
+            return;
+        }
+        // your own other piece → switch
+        if (clicked.tag == SelectedPiece.tag)
+        {
+            SelectPiece(clicked);
+            return;
+        }
+        // enemy → capture
+        SelectedPiece.GetComponent<PieceController>()
+                     .MovePiece(clicked.transform.position);
     }
     public void SelectPiece(GameObject piece)
     {
-        if (piece.tag == "White" && WhiteTurn == true)
+        if (piece.tag == "White" && WhiteTurn)
         {
             DeselectPiece();
             SelectedPiece = piece;
-
-            // Highlight
-            SelectedPiece.GetComponent<SpriteRenderer>().color = Color.yellow;
-
-            // Put above other pieces
-            Vector3 newPosition = SelectedPiece.transform.position;
-            newPosition.z = -1;
-            SelectedPiece.transform.SetPositionAndRotation(newPosition, SelectedPiece.transform.rotation);
+            var sr = piece.GetComponent<SpriteRenderer>();
+            sr.color = Color.yellow;
+            var p = piece.transform.position;
+            piece.transform.position = new Vector3(p.x, p.y, -1);
         }
     }
+
     public void DeselectPiece()
     {
-        if (SelectedPiece != null)
-        {
-            // Remove highlight
-            SelectedPiece.GetComponent<SpriteRenderer>().color = Color.white;
-
-            // Put back on the same level as other pieces
-            Vector3 newPosition = SelectedPiece.transform.position;
-            newPosition.z = 0;
-            SelectedPiece.transform.SetPositionAndRotation(newPosition, SelectedPiece.transform.rotation);
-
-            SelectedPiece = null;
-        }
+        if (SelectedPiece == null) return;
+        var sr = SelectedPiece.GetComponent<SpriteRenderer>();
+        sr.color = Color.white;
+        var p = SelectedPiece.transform.position;
+        SelectedPiece.transform.position = new Vector3(p.x, p.y, 0);
+        SelectedPiece = null;
     }
     public void EndTurn()
     {
