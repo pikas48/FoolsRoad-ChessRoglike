@@ -54,22 +54,30 @@ public class StockfishClient : MonoBehaviour
         UnityEngine.Debug.Log($"[SF] Elo limited to {Elo}, Skill Level {SkillLevel}");
     }
 
-    public string GetBestMove(string moveHistory)
+    public string GetBestMove(string moveHistory, string fen = null)
     {
-        // Send the position
-        _stdin.Write("position startpos");
+        // build the entire position+move command in one go
+        string cmd;
+        if (!string.IsNullOrEmpty(fen))
+            cmd = $"position fen {fen}";
+        else
+            cmd = "position startpos";
+
         if (!string.IsNullOrEmpty(moveHistory))
-            _stdin.Write(" moves " + moveHistory.Trim());
-        _stdin.WriteLine();
+            cmd += " moves " + moveHistory.Trim();
 
-        // Search exact Depth
+        // DEBUG: log exactly what we're sending
+        UnityEngine.Debug.Log($"[SF CMD] {cmd}");
+
+        // send it
+        _stdin.WriteLine(cmd);
         _stdin.WriteLine("go depth " + Depth);
+        _stdin.Flush();              // <— make absolutely sure it goes out
 
-        string best = null;
-        string line;
+        // now read until we see bestmove
+        string best = null, line;
         while ((line = _stdout.ReadLine()) != null)
-        {            
-            // When the engine announces its move, grab it and exit
+        {
             if (line.StartsWith("bestmove"))
             {
                 best = line.Split(' ')[1];
@@ -78,6 +86,7 @@ public class StockfishClient : MonoBehaviour
         }
         return best;
     }
+
     void OnApplicationQuit()
     {
         if (!_proc.HasExited)

@@ -12,6 +12,8 @@ public class GameController : MonoBehaviour
     public GameObject SelectedPiece;
     public bool WhiteTurn = true;
 
+    public string StartingFEN { get; private set; }
+
     [Header("Stockfish AI")]
     public StockfishClient StockfishAI;
     string MoveHistory = "";
@@ -39,47 +41,45 @@ public class GameController : MonoBehaviour
     }
     void InitializeRandomSetup()
     {
-        float min = ChessUtils.MinCoord;  // –3.5
-                                          // 1) grab *all* board‐square world positions
-        var allSquares = Board.transform
-            .Cast<Transform>()
-            .Select(t => t.position)
-            .ToList();
+        float min = ChessUtils.MinCoord;
+        var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
 
-        // 2) split out bottom‐2 (for White) and top‐2 (for Black) rows
+        // White rows (unchanged) …
         var whiteSquares = allSquares
-            .Where(p => Mathf.Approximately(p.y, min)
-                      || Mathf.Approximately(p.y, min + 1))
-            .ToList();
-        var blackSquares = allSquares
-            .Where(p => Mathf.Approximately(p.y, min + 6)
-                      || Mathf.Approximately(p.y, min + 7))
+            .Where(p => Mathf.Approximately(p.y, min) || Mathf.Approximately(p.y, min + 1))
             .ToList();
 
-        // —— WHITE ——  
+        // Black rows: rank 7 + 8
+        var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
+        var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
+
+        // remove e8 so only the King can go there
+        Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
+        rank8.RemoveAll(p =>
+            Mathf.Approximately(p.x, kingHome.x) &&
+            Mathf.Approximately(p.y, kingHome.y)
+        );
+
+        // —— WHITE SETUP (unchanged) ——  
         if (RandomizeWhitePieces)
         {
-            // 3a) collect all non-king white pieces
             var whiteList = WhitePieces.transform
                 .Cast<Transform>()
                 .Select(t => t.gameObject)
                 .Where(go => !go.name.Contains("King"))
                 .ToList();
 
-            // 4a) optionally trim count
-            if (RandomizeWhitePieces)
-                whiteList = whiteList
-                    .OrderBy(_ => Random.value)
-                    .Take(WhitePiecesCount)
-                    .ToList();
+            whiteList = whiteList
+                .OrderBy(_ => Random.value)
+                .Take(WhitePiecesCount)
+                .ToList();
 
-            // 5a) disable them all first
-            foreach (Transform t in WhitePieces.transform
-                                      .Cast<Transform>()
-                                      .Where(t => !t.name.Contains("King")))
+            // disable all non‐king whites
+            foreach (Transform t in WhitePieces.transform.Cast<Transform>()
+                      .Where(t => !t.name.Contains("King")))
                 t.gameObject.SetActive(false);
 
-            // 6a) randomly place & re-enable
+            // place them on the bottom two ranks
             foreach (var piece in whiteList.OrderBy(_ => Random.value))
             {
                 if (whiteSquares.Count == 0) break;
@@ -95,65 +95,114 @@ public class GameController : MonoBehaviour
         }
 
         // —— BLACK ——  
-        if (RandomizeBlackPieces)
+    if (RandomizeBlackPieces)
+    {
+        // 1) Build the pool of squares
+        var blackSquares = new List<Vector3>(rank7);
+        blackSquares.AddRange(rank8);
+
+        // 2) Pick your random subset of non‐king Blacks
+        var blackList = BlackPieces.transform
+            .Cast<Transform>()
+            .Select(t => t.gameObject)
+            .Where(go => !go.name.Contains("King"))
+            .OrderBy(_ => Random.value)
+            .Take(BlackPiecesCount)
+            .ToList();
+
+        // 3) Disable all non‐king Blacks
+        foreach (Transform t in BlackPieces.transform.Cast<Transform>()
+                  .Where(t => !t.name.Contains("King")))
+            t.gameObject.SetActive(false);
+
+        // 4) Shuffle the pieces again and assign them into blackSquares
+        foreach (var piece in blackList.OrderBy(_ => Random.value))
         {
-            // 3b) collect all non-king black pieces
-            var blackList = BlackPieces.transform
-                .Cast<Transform>()
-                .Select(t => t.gameObject)
-                .Where(go => !go.name.Contains("King"))
-                .ToList();
+            if (blackSquares.Count == 0) break;
+            int idx = Random.Range(0, blackSquares.Count);
+            var pos = blackSquares[idx];
+            blackSquares.RemoveAt(idx);
 
-            // 4b) optionally trim count
-            if (RandomizeBlackPieces)
-                blackList = blackList
-                    .OrderBy(_ => Random.value)
-                    .Take(BlackPiecesCount)
-                    .ToList();
+            piece.SetActive(true);
+            piece.transform.position = new Vector3(
+                pos.x, pos.y, piece.transform.position.z
+            );
+        }
+    }
 
-            // 5b) disable them all first
-            foreach (Transform t in BlackPieces.transform
-                                      .Cast<Transform>()
-                                      .Where(t => !t.name.Contains("King")))
-                t.gameObject.SetActive(false);
+    // —— KINGS ——  
+    var whiteKing = WhitePieces.transform.Find("White King");
+    if (whiteKing != null)
+    {
+        whiteKing.gameObject.SetActive(true);
+        whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0), whiteKing.position.z);
+    }
+    var blackKing = BlackPieces.transform.Find("Black King");
+    if (blackKing != null)
+    {
+        blackKing.gameObject.SetActive(true);
+        blackKing.position = kingHome;
+    }
 
-            // 6b) randomly place & re-enable
-            foreach (var piece in blackList.OrderBy(_ => Random.value))
+    // —— CLEANUP ——  
+    DeselectPiece();
+    SelectedPiece = null;
+    StartingFEN = GenerateCurrentFEN();
+    MoveHistory = "";
+    WhiteTurn = true;
+    }
+
+    string GenerateCurrentFEN()
+    {
+        var sb = new System.Text.StringBuilder();
+        // ranks 8 down to 1
+        for (int rank = 7; rank >= 0; rank--)
+        {
+            int empty = 0;
+
+            for (int file = 0; file < 8; file++)
             {
-                if (blackSquares.Count == 0) break;
-                int idx = Random.Range(0, blackSquares.Count);
-                var pos = blackSquares[idx];
-                blackSquares.RemoveAt(idx);
+                // world‐space center of this square
+                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(file, rank), 0);
 
-                piece.SetActive(true);
-                piece.transform.position = new Vector3(
-                    pos.x, pos.y, piece.transform.position.z
-                );
+                // get *all* colliders here
+                var hits = Physics2D.OverlapPointAll(world);
+
+                // pick the first PieceController, if any
+                PieceController pc = hits
+                    .Select(h => h.GetComponentInParent<PieceController>())
+                    .FirstOrDefault(p => p != null);
+
+                if (pc == null)
+                {
+                    empty++;
+                }
+                else
+                {
+                    // flush any empty‐count
+                    if (empty > 0) { sb.Append(empty); empty = 0; }
+
+                    // append the appropriate FEN char
+                    sb.Append(GetFENChar(pc));
+                }
             }
+            if (empty > 0) sb.Append(empty);
+            if (rank > 0) sb.Append('/');
         }
-
-        // —— KINGS ——  
-        // always re-enable & snap to e1/e8
-        var whiteKing = WhitePieces.transform.Find("White King");
-        if (whiteKing != null)
-        {
-            whiteKing.gameObject.SetActive(true);
-            whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0),
-                                                         whiteKing.position.z);
-        }
-        var blackKing = BlackPieces.transform.Find("Black King");
-        if (blackKing != null)
-        {
-            blackKing.gameObject.SetActive(true);
-            blackKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 7),
-                                                         blackKing.position.z);
-        }
-
-        // —— CLEANUP ——  
-        DeselectPiece();
-        SelectedPiece = null;
-        MoveHistory = "";
-        WhiteTurn = true;
+        // side to move, castling, en passant, half/full move clocks:
+        sb.Append(" w - - 0 1");
+        return sb.ToString();
+    }
+    char GetFENChar(PieceController pc)
+    {
+        bool white = pc.tag == "White";
+        if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
+        if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
+        if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
+        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
+        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
+        if (pc.name.Contains("King")) return white ? 'K' : 'k';
+        return '1';
     }
     // Update is called once per frame
     void Update()
@@ -311,7 +360,7 @@ public class GameController : MonoBehaviour
     {
         yield return new WaitForSeconds(0.3f);
 
-        string best = StockfishAI.GetBestMove(MoveHistory);
+        string best = StockfishAI.GetBestMove(MoveHistory, StartingFEN);
 
         if (string.IsNullOrEmpty(best))
         {
@@ -355,10 +404,17 @@ public class GameController : MonoBehaviour
         string toSq = best.Substring(2, 2);
         // grab the piece’s GameObject name
         string pieceName = fromT.name;
-        // log it
-        Debug.Log($"[AI Move] {pieceName} from {fromSq} to {toSq}");
 
-        pc.MovePiece(target);
+        // —— GUARD THE MOVE & LOG ONLY ON SUCCESS ——  
+        bool moved = pc.MovePiece(target);
+        if (!moved)
+        {
+            Debug.LogError($"[DoAIMove] invalid AI move {fromSq}->{toSq} for {pieceName}");
+            EndTurn();
+            yield break;
+        }
+
+        Debug.Log($"[AI Move] {pieceName} from {fromSq} to {toSq}");
 
         while (pc.IsMoving())
             yield return null;
