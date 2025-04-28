@@ -28,7 +28,7 @@ public class PieceController : MonoBehaviour
 
     private bool moved = false;
 
-    //testing
+    //testing//
     [SerializeField]
     private bool x = true;
     //
