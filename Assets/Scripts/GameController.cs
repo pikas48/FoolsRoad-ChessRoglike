@@ -27,6 +27,9 @@ public class GameController : MonoBehaviour
     public int WhitePiecesCount = 16;
     [Tooltip("How many Black pieces to place if RandomSubset is true")]
     public int BlackPiecesCount = 16;
+    [Header("Value-Based Black Setup")]
+    [Tooltip("If true, will place Black pieces to match White’s total material value ±1")]
+    public bool RandomizeBlackByValue = false;
 
     // Use this for initialization
     void Start()
@@ -36,8 +39,17 @@ public class GameController : MonoBehaviour
         // find engine component in scene
         StockfishAI = FindObjectOfType<StockfishClient>();
 
-        if (RandomizeWhitePieces || RandomizeBlackPieces)
+        if (RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue)
             InitializeRandomSetup();
+    }
+    int GetPieceValue(GameObject go)
+    {
+        if (go.name.Contains("Pawn")) return 1;
+        if (go.name.Contains("Knight")) return 3;
+        if (go.name.Contains("Bishop")) return 3;
+        if (go.name.Contains("Rook")) return 5;
+        if (go.name.Contains("Queen")) return 9;
+        return 0;
     }
     void InitializeRandomSetup()
     {
@@ -93,14 +105,84 @@ public class GameController : MonoBehaviour
                 );
             }
         }
-
-        // —— BLACK SETUP WITH DESTRUCTION ——
-        if (RandomizeBlackPieces)
+        // Build the pool of squares
+        var blackSquares = new List<Vector3>(rank7);
+        blackSquares.AddRange(rank8);
+        
+        // —— VALUE-BASED BLACK SETUP ——
+        if (RandomizeBlackByValue)
         {
-            // 1) Build the pool of squares
-            var blackSquares = new List<Vector3>(rank7);
-            blackSquares.AddRange(rank8);
+            // 1) Build list of white (non-king) that are active
+            var whiteActive = WhitePieces.transform
+                .Cast<Transform>()
+                .Select(t => t.gameObject)
+                .Where(go => !go.name.Contains("King") && go.activeSelf)
+                .ToList();
 
+            // 2) Compute target material value
+            int target = whiteActive.Sum(go => GetPieceValue(go));
+            int lower = Mathf.Max(0, target - 1);
+            int upper = target + 1;
+
+            // 3) Candidate black pieces (non-king)
+            var candidates = BlackPieces.transform
+                .Cast<Transform>()
+                .Select(t => t.gameObject)
+                .Where(go => !go.name.Contains("King"))
+                .ToList();
+
+            // 4) Try random subsets until sum ∈ [lower,upper]
+            List<GameObject> chosen = null;
+            const int MAX_ATTEMPTS = 100;
+            for (int i = 0; i < MAX_ATTEMPTS; i++)
+            {
+                var pool = candidates.OrderBy(_ => Random.value).ToList();
+                int sum = 0;
+                var temp = new List<GameObject>();
+                foreach (var piece in pool)
+                {
+                    int v = GetPieceValue(piece);
+                    if (sum + v <= upper)
+                    {
+                        temp.Add(piece);
+                        sum += v;
+                        if (sum >= lower) break;
+                    }
+                }
+                if (sum >= lower && sum <= upper)
+                {
+                    chosen = temp;
+                    break;
+                }
+            }
+            // 5) Fallback if nothing found
+            if (chosen == null)
+                chosen = candidates.OrderBy(_ => Random.value).Take(1).ToList();
+
+            // 6) Destroy unchosen
+            foreach (var p in candidates.Except(chosen))
+            {
+                p.SetActive(false);
+                Destroy(p);
+            }
+            
+            // 7) Place and activate chosen pieces
+            foreach (var piece in chosen.OrderBy(_ => Random.value))
+            {
+                if (blackSquares.Count == 0) break;
+                int idx = Random.Range(0, blackSquares.Count);
+                var pos = blackSquares[idx];
+                blackSquares.RemoveAt(idx);
+
+                piece.transform.position = new Vector3(
+                    pos.x, pos.y, piece.transform.position.z
+                );
+                piece.SetActive(true);
+            }
+        }
+        // —— COUNT BASED BLACK SETUP ——
+        else if (RandomizeBlackPieces)
+        {
             // 2) Get all non-king black pieces
             var allNonKingBlack = BlackPieces.transform
                 .Cast<Transform>()
@@ -117,7 +199,7 @@ public class GameController : MonoBehaviour
             // 4) Destroy the unselected pieces
             var toDestroy = allNonKingBlack.Except(blackList).ToList();
             foreach (var piece in toDestroy)
-            {
+            {                
                 Destroy(piece);
             }
 
@@ -137,7 +219,6 @@ public class GameController : MonoBehaviour
                 piece.SetActive(true);
             }
         }
-
         // —— KINGS ——  
         var whiteKing = WhitePieces.transform.Find("White King");
     if (whiteKing != null)
@@ -152,13 +233,27 @@ public class GameController : MonoBehaviour
         blackKing.position = kingHome;
     }
 
-    // —— CLEANUP ——  
+        // —— LOG MATERIAL VALUES ——  
+        int whiteMaterial = WhitePieces.transform
+            .Cast<Transform>()
+            .Where(t => !t.name.Contains("King") && t.gameObject.activeSelf)
+            .Sum(t => GetPieceValue(t.gameObject));
+
+        int blackMaterial = BlackPieces.transform
+            .Cast<Transform>()
+            .Where(t => !t.name.Contains("King") && t.gameObject.activeSelf)
+            .Sum(t => GetPieceValue(t.gameObject));
+
+        Debug.Log($"[RandomSetup] White total = {whiteMaterial}, Black total = {blackMaterial}");
+
+
+        // —— CLEANUP ——  
     DeselectPiece();
     SelectedPiece = null;
     StartingFEN = GenerateCurrentFEN();
     MoveHistory = "";
     WhiteTurn = true;
-    }
+    }   
 
     string GenerateCurrentFEN()
     {
