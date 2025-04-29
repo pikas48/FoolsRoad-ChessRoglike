@@ -60,7 +60,7 @@ public class GameController : MonoBehaviour
             Mathf.Approximately(p.y, kingHome.y)
         );
 
-        // —— WHITE SETUP (unchanged) ——  
+        // —— WHITE ——  
         if (RandomizeWhitePieces)
         {
             var whiteList = WhitePieces.transform
@@ -94,44 +94,52 @@ public class GameController : MonoBehaviour
             }
         }
 
-        // —— BLACK ——  
-    if (RandomizeBlackPieces)
-    {
-        // 1) Build the pool of squares
-        var blackSquares = new List<Vector3>(rank7);
-        blackSquares.AddRange(rank8);
-
-        // 2) Pick your random subset of non‐king Blacks
-        var blackList = BlackPieces.transform
-            .Cast<Transform>()
-            .Select(t => t.gameObject)
-            .Where(go => !go.name.Contains("King"))
-            .OrderBy(_ => Random.value)
-            .Take(BlackPiecesCount)
-            .ToList();
-
-        // 3) Disable all non‐king Blacks
-        foreach (Transform t in BlackPieces.transform.Cast<Transform>()
-                  .Where(t => !t.name.Contains("King")))
-            t.gameObject.SetActive(false);
-
-        // 4) Shuffle the pieces again and assign them into blackSquares
-        foreach (var piece in blackList.OrderBy(_ => Random.value))
+        // —— BLACK SETUP WITH DESTRUCTION ——
+        if (RandomizeBlackPieces)
         {
-            if (blackSquares.Count == 0) break;
-            int idx = Random.Range(0, blackSquares.Count);
-            var pos = blackSquares[idx];
-            blackSquares.RemoveAt(idx);
+            // 1) Build the pool of squares
+            var blackSquares = new List<Vector3>(rank7);
+            blackSquares.AddRange(rank8);
 
-            piece.SetActive(true);
-            piece.transform.position = new Vector3(
-                pos.x, pos.y, piece.transform.position.z
-            );
+            // 2) Get all non-king black pieces
+            var allNonKingBlack = BlackPieces.transform
+                .Cast<Transform>()
+                .Select(t => t.gameObject)
+                .Where(go => !go.name.Contains("King"))
+                .ToList();
+
+            // 3) Randomly select the subset to keep
+            var blackList = allNonKingBlack
+                .OrderBy(_ => Random.value)
+                .Take(BlackPiecesCount)
+                .ToList();
+
+            // 4) Destroy the unselected pieces
+            var toDestroy = allNonKingBlack.Except(blackList).ToList();
+            foreach (var piece in toDestroy)
+            {
+                Destroy(piece);
+            }
+
+            // 5) Place the selected pieces on random squares
+            foreach (var piece in blackList.OrderBy(_ => Random.value))
+            {
+                if (blackSquares.Count == 0) break;
+                int idx = Random.Range(0, blackSquares.Count);
+                var pos = blackSquares[idx];
+                blackSquares.RemoveAt(idx);
+
+                piece.transform.position = new Vector3(
+                    pos.x,
+                    pos.y,
+                    piece.transform.position.z
+                );
+                piece.SetActive(true);
+            }
         }
-    }
 
-    // —— KINGS ——  
-    var whiteKing = WhitePieces.transform.Find("White King");
+        // —— KINGS ——  
+        var whiteKing = WhitePieces.transform.Find("White King");
     if (whiteKing != null)
     {
         whiteKing.gameObject.SetActive(true);

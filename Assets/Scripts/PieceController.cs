@@ -151,7 +151,7 @@ public class PieceController : MonoBehaviour
                 if (oldPosition.x - newPosition.x == 2) // queenside castling
                 {
                     GameObject rook = GetPieceOnPosition(oldPosition.x - 4, oldPosition.y, this.tag);
-                    if (rook.name.Contains("Rook") && rook.GetComponent<PieceController>().moved == false &&
+                    if (rook != null && rook.name.Contains("Rook") && rook.GetComponent<PieceController>().moved == false &&
                         CountPiecesBetweenPoints(oldPosition, rook.transform.position, Direction.Horizontal) == 0)
                     {
                         if (excludeCheck == true ||
@@ -167,7 +167,7 @@ public class PieceController : MonoBehaviour
                 else if (oldPosition.x - newPosition.x == -2) // kingside castling
                 {
                     GameObject rook = GetPieceOnPosition(oldPosition.x + 3, oldPosition.y, this.tag);
-                    if (rook.name.Contains("Rook") && rook.GetComponent<PieceController>().moved == false &&
+                    if (rook != null && rook.name.Contains("Rook") && rook.GetComponent<PieceController>().moved == false &&
                         CountPiecesBetweenPoints(oldPosition, rook.transform.position, Direction.Horizontal) == 0)
                     {
                         if (excludeCheck == true ||
