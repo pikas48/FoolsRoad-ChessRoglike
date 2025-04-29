@@ -21,7 +21,8 @@ public class StockfishClient : MonoBehaviour
 
     void Awake()
     {
-        var exePath = Path.Combine(Application.dataPath, "stockfish", "stockfish-windows-x86-64-avx2.exe");
+        //var exePath = Path.Combine(Application.dataPath, "stockfish", "stockfish-windows-x86-64-avx2.exe");
+        var exePath = Path.Combine(Application.dataPath, "stockfish", "fairy-stockfish-largeboard_x86-64.exe");
         _proc = new Process
         {
             StartInfo = new ProcessStartInfo
@@ -38,6 +39,11 @@ public class StockfishClient : MonoBehaviour
         _stdout = _proc.StandardOutput;
 
         _stdin.WriteLine("uci");
+        _stdin.WriteLine("isready");
+
+        // explicit default variant:
+        //_stdin.WriteLine("setoption name Protocol value uci");
+        _stdin.WriteLine("setoption name UCI_Variant value chess");
         _stdin.WriteLine("isready");
 
         //  Configure Skill Level
