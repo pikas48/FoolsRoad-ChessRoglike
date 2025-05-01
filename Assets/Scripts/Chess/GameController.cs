@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+
 using static UnityEngine.GraphicsBuffer;
 
 public class GameController : MonoBehaviour
@@ -121,8 +123,8 @@ public class GameController : MonoBehaviour
 
             // 2) Compute target material value
             int target = whiteActive.Sum(go => GetPieceValue(go));
-            int lower = Mathf.Max(0, target - 1);
-            int upper = target + 1;
+            int lower = Mathf.Max(0, target - 4);
+            int upper = target - 2;
 
             // 3) Candidate black pieces (non-king)
             var candidates = BlackPieces.transform
@@ -474,7 +476,8 @@ public class GameController : MonoBehaviour
         //  Engine says “(none)” when it’s been mated / has no legal reply
         if (best == "(none)")
         {
-            Debug.Log("Black has no legal replies—game over.");            
+            Debug.Log("Black has no legal replies—game over.");
+            Checkmate();
             yield break;
         }
 
@@ -549,5 +552,20 @@ public class GameController : MonoBehaviour
     void Checkmate()
     {
         Debug.Log("Checkmate!");
+        // In EndTurn(), WhiteTurn has already been flipped to indicate
+        // whose turn it is — so:
+        //   WhiteTurn == false  → it’s Black’s turn → Black was mated → White wins
+        //   WhiteTurn == true   → it’s White’s turn  → White was mated → Black wins
+
+        if (!WhiteTurn)
+        {
+            // White checkmated Black → show Victory screen
+            SceneManager.LoadScene("VictoryScene");
+        }
+        else
+        {
+            // Black checkmated White → show You Lost / Retry screen
+            SceneManager.LoadScene("GameOverScene");
+        }
     }
 }
