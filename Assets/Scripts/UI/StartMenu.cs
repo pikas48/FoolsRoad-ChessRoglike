@@ -8,7 +8,7 @@ public class StartMenu : MonoBehaviour
     // Name or build-index of your gameplay scene
     [SerializeField] string gameSceneName = "GameScene";
 
-    // Called by Play button
+    // Called by Play button //
     public void PlayGame()
     {
         SceneManager.LoadScene(gameSceneName);
