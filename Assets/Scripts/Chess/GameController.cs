@@ -52,6 +52,48 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
         return 0;
+        /*
+         
+         * rook = castlewall - watchtower - ram - siegetower
+         * queen = rabbit - battle quen - succubus - holymother 
+         *
+         * t1 Basic Start
+         * enemy type = bandits - bandithideout
+         *
+         * t2+commander playthrough
+         * enemy type = bandit hideout, army
+         * king skills = command,def,attack,form line, loose if leftlast
+         * pawns = archers(moveTake2),spear(tradeKnight-Bishops),fortheking(canmovetoblockcheck)
+         * knight = cavalry(takepawnsonpath),captain(+1movetileaura), ward(adjacentCantCapturedfor1turn)
+         * bishops = Elephantry(Takes3tilesExceptking),mahout(cantGetCapturedbyPawns)
+         * rook = wall(defAuraforUnits,)watchtower(+1rangeforCaptures),blockade(blockDummies),ram(kilBlockadeCapture+rokk)
+         * queen = vizier(+1command)
+         *
+         * t2+knightking playthrough =move+1ifchecked,canActasKnight,canOnlyHvaePawn&Knight
+         * enemy type = army, demon army
+         * pawn = shieldwall(tradeAdjacent),RoyalEscort(canmove+2ifKingisAhead),Scavanger(+1moveifKingcapture)
+         * knight = kingsguard(+1+1L)+cavalry(SameWithCommender), kingEmmisary(canmove+1AfterL),
+         * bishop = none
+         * rook = none
+         * queen = none
+         *
+         * t3+madking playthrough = turnpawns2peasents,+1MforeachLostPeasent,SummonDemonifSacrificeXnumber
+         * enemy type = army, holy army, demon army
+         * pawn = peasent(loose+1Adjacent),assasin(moveBackBoardatStart)
+         * knight = deathknight(sumoncapturedPawn), headles
+         * bishop = necromancer(reviveCorpse), summoner(summonDemonlings)
+         * rook = demongate(spawnPawns/demonlings), graveyard(cannotmoveCanPlaceSummonedNear)
+         * queen = OnlyDemon(take1+Adjacesntpawn,FearPushPieces+1),succubus(MoveLikeKingCharmConvertUnits<Rooks)
+         * 
+         * t3+handofgod playthrough(startAddfollowingtoexistingboardifNotMad)
+         * enemy type = army, demon army
+         * pawn = devotee
+         * knight = templar, paladin
+         * bishop = archbishop, pope
+         * rook = holysite, church
+         * queen = holymother, sisterofbattle
+         *
+         */
     }
     void InitializeRandomSetup()
     {
