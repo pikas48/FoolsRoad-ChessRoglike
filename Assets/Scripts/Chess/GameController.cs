@@ -44,6 +44,17 @@ public class GameController : MonoBehaviour
         if (RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue)
             InitializeRandomSetup();
     }
+    char GetFENChar(PieceController pc)
+    {
+        bool white = pc.tag == "White";
+        if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
+        if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
+        if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
+        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
+        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
+        if (pc.name.Contains("King")) return white ? 'K' : 'k';
+        return '1';
+    }
     int GetPieceValue(GameObject go)
     {
         if (go.name.Contains("Pawn")) return 1;
@@ -52,47 +63,134 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
         return 0;
-        /*
-         
-         * rook = castlewall - watchtower - ram - siegetower
-         * queen = rabbit - battle quen - succubus - holymother 
-         *
+        /*      
+         *      
+         *      T1 8x8 T2 12x12 T3 16x16
+         *      
          * t1 Basic Start
          * enemy type = bandits - bandithideout
+         * recruit any
+         * 
+         * T1>T2 as you grow stronger you 
          *
-         * t2+commander playthrough
-         * enemy type = bandit hideout, army
-         * king skills = command,def,attack,form line, loose if leftlast
-         * pawns = archers(moveTake2),spear(tradeKnight-Bishops),fortheking(canmovetoblockcheck)
-         * knight = cavalry(takepawnsonpath),captain(+1movetileaura), ward(adjacentCantCapturedfor1turn)
+         * !!!learned advanced tactics!!!
+         * --t2+ Commander playthrough--
+         * enemy type = bandit outpost, army
+         * recruit any, train any
+         * 
+         * king skills = command(-1Mdef,+1Mattack)
+         * pawns = archers(take2),spear(tradeKnight-Bishops),guardsman(canmovetoblockcheck)
+         * knight = cavalry(takepawnsonpath),captain(+1movetileaura)
          * bishops = Elephantry(Takes3tilesExceptking),mahout(cantGetCapturedbyPawns)
-         * rook = wall(defAuraforUnits,)watchtower(+1rangeforCaptures),blockade(blockDummies),ram(kilBlockadeCapture+rokk)
+         * rook = wall(cantPassExceptKinght)watchtower(+1rangeforCaptures)
          * queen = vizier(+1command)
+         * 
+         * T2 -> T3 tactics alone arent enoguh
          *
-         * t2+knightking playthrough =move+1ifchecked,canActasKnight,canOnlyHvaePawn&Knight
-         * enemy type = army, demon army
+         * !!!take the matter to hand!!!
+         * --t2,3+ KnightKing playthrough --
+         * convert none pawns&knight into >
+         * enemy type = army adnvanced
+         * recruit 2pawn&1knigth, train
+         * 
+         * king skills = canActasKnight,canOnlyHvaePawn&Knight
          * pawn = shieldwall(tradeAdjacent),RoyalEscort(canmove+2ifKingisAhead),Scavanger(+1moveifKingcapture)
-         * knight = kingsguard(+1+1L)+cavalry(SameWithCommender), kingEmmisary(canmove+1AfterL),
+         * knight =  cavalry,captain, ward(adjacentCantCapturedfor1turn), kingsguard(basic&+1+1L), kingEmmisary(canrushbehindking)
          * bishop = none
          * rook = none
          * queen = none
-         *
-         * t3+madking playthrough = turnpawns2peasents,+1MforeachLostPeasent,SummonDemonifSacrificeXnumber
-         * enemy type = army, holy army, demon army
-         * pawn = peasent(loose+1Adjacent),assasin(moveBackBoardatStart)
-         * knight = deathknight(sumoncapturedPawn), headles
-         * bishop = necromancer(reviveCorpse), summoner(summonDemonlings)
-         * rook = demongate(spawnPawns/demonlings), graveyard(cannotmoveCanPlaceSummonedNear)
-         * queen = OnlyDemon(take1+Adjacesntpawn,FearPushPieces+1),succubus(MoveLikeKingCharmConvertUnits<Rooks)
          * 
-         * t3+handofgod playthrough(startAddfollowingtoexistingboardifNotMad)
-         * enemy type = army, demon army
-         * pawn = devotee
-         * knight = templar, paladin
-         * bishop = archbishop, pope
-         * rook = holysite, church
-         * queen = holymother, sisterofbattle
-         *
+         * !!!you need tools!!!
+         * --t2,3+ Artificier--
+         * enemy = army adnvanced
+         * invent, recruit any, train inventions
+         * 
+         * king skills = invent a new type of unit, turnpawns>subject
+         * pawns = test subjects(can sacrifice for +1 invent)
+         * knights = basic
+         * bishop = engineers(sets traps,blockade), fusilier(can capture 1 unit behind)
+         * rook = canons(captures2unitsStraight), siege towers(back2unitsCantcaptured)
+         * queen = none
+         * 
+         * T1>T2 as you grow stronger you 
+         * 
+         * !!!step into land of magic!!!
+         * --t2+ Sorcererking--
+         * enemy = bandit outpost, army
+         * recruit pawns&rook, train mages
+         * 
+         * king skills = set warpwaysmax2, summon limited turn 2pawnillisiuon
+         *  pawns = basic
+         *  kknights = basic
+         *  bishops = firemage(canBurnKillsAfter5turns), icemage(freezesUnitsfor2turns), thundermage(zapAdjacentUnit+1capture)
+         *  rook = magetower(empowerMages)
+         *  queen = basic
+         *  
+         *  T2>T4 sorcery isnt enough
+         *  
+         *  !!!embrace the darkness!!!
+         * --t2,4+ MadKing playthrough = --
+         * enemy type = demon army
+         * trainKnight&Bishop&Rook, enslavePawns 
+         * 
+         * king skills = turnpawns2peasents,+1MforeachLostPeasent,SummonDemonifSacrificeXnumber
+         * pawn = slaves(loose+1Adjacent)
+         * knight = deathknight(sumoncapturedPawn)
+         * bishop = necromancer(revivePawns)
+         * rook = demongate(spawnPawns/demonlings), graveyard(cannotmoveCanPlaceSummonedNear)
+         * queen = OnlyDemon(ClawsTake1+Adjacesntpawn,FearPushPieces+1)
+         * 
+         * !!!follow the lights path!!!
+         * --t2,4+ GodKing playthrough--
+         * enemy type = demon army
+         * recruitPawns, UpgradePawn>Knight>Bishop>Rook>Queen
+         * 
+         * king skills = blessfor+1MforAllor+1ATKforAll)
+         * pawn = Devotee(reviveOnChurchOnce)
+         * knight = templar(PermaKillDemon,reviveOnce)
+         * bishop = archbishop(convertCapturedEnemyPawn)
+         * rook = temple(revivePointStationary)
+         * queen = Saintess(PermaKildemon,BlessAdjacent)
+         * 
+         * T1>T2 as you grow stronger you 
+         * 
+         * !!!learn to adapt and survive!!!
+         * --t2+ RangerKing--
+         * enemy=
+         * recruit any, train any
+         * 
+         * king = setBushAmbushSpot(stealth), canUseTerrain+1M
+         * pawn = archer, ambusher(canCaptureBackwards)
+         * knight = basic
+         * bishop = basic
+         * rook = Camouflage(adjacentsBush)
+         * queen = Huntress(CanMoveBacktoSameAfterCapture)
+         * 
+         * T2>T5 to survive ahead you need to
+         * 
+         *  !!!become one with nature!!!
+         *  --t2,5+ KingOfTheJungle--
+         *  enemy = 
+         *  recruit any
+         *  
+         *  king = Druid(canMoveAsAllTypes)
+         *  pawns = wolfs
+         *  knights = Centaur
+         *  bishop = Elephant
+         *  rook = Bear
+         *  queen = Liones
+         *  
+         *  !!!command the nature!!!
+         *  --t2,5+ BeastMaster--
+         *  enemy = 
+         *  
+         *  king = Moves2getherwithDogs
+         *  pawns = HuntingDogs, Hunter(settrapBear&Net), 
+         *  knights = CombatHorses(rook&knight)
+         *  bishop = Mahout
+         *  rook = Cage(CanSpawnDogs)
+         *  queen = vet(canResAnimalType)
+         *  
          */
     }
     void InitializeRandomSetup()
@@ -340,17 +438,7 @@ public class GameController : MonoBehaviour
         sb.Append(" w - - 0 1");
         return sb.ToString();
     }
-    char GetFENChar(PieceController pc)
-    {
-        bool white = pc.tag == "White";
-        if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
-        if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
-        if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
-        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
-        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
-        if (pc.name.Contains("King")) return white ? 'K' : 'k';
-        return '1';
-    }
+    
     // Update is called once per frame
     void Update()
     {
