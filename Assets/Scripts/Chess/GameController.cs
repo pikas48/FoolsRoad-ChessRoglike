@@ -62,10 +62,68 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Bishop")) return 3;
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
+        if (go.name.Contains("CommandK")) return 9;
+        if (go.name.Contains("SorcK")) return 9;
+        if (go.name.Contains("SurvK")) return 9;
+        if (go.name.Contains("ArtiK")) return 12;
+        if (go.name.Contains("WarK")) return 12;
+        if (go.name.Contains("NecroK")) return 12;
+        if (go.name.Contains("GodK")) return 12;
+        if (go.name.Contains("DuduK")) return 12;
+        if (go.name.Contains("BmK")) return 12;
+        if (go.name.Contains("ArcherP")) return 3;
+        if (go.name.Contains("SpearP")) return 3;
+        if (go.name.Contains("GuardP")) return 3;
+        if (go.name.Contains("CavalryK")) return 5;
+        if (go.name.Contains("CptK")) return 5;
+        if (go.name.Contains("ElepB")) return 5;
+        if (go.name.Contains("MahoB")) return 5;
+        if (go.name.Contains("WallR")) return 7;
+        if (go.name.Contains("WTowR")) return 7;
+        if (go.name.Contains("Vizier")) return 12;
+        if (go.name.Contains("ShieldWP")) return 3;
+        if (go.name.Contains("RoyalP")) return 3;
+        if (go.name.Contains("ScavP")) return 3;
+        if (go.name.Contains("WardK")) return 5;
+        if (go.name.Contains("KGuardK")) return 5;
+        if (go.name.Contains("KEmmisK")) return 5;
+        if (go.name.Contains("TestSubjP")) return 1;
+        if (go.name.Contains("EngiB")) return 5;
+        if (go.name.Contains("FusiB")) return 5;
+        if (go.name.Contains("CanonR")) return 9;
+        if (go.name.Contains("SiegeTR")) return 9;
+        if (go.name.Contains("FireMB")) return 5;
+        if (go.name.Contains("FrostMB")) return 5;
+        if (go.name.Contains("ThundMB")) return 5;
+        if (go.name.Contains("MageTR")) return 9;
+        if (go.name.Contains("SlaveP")) return 1;
+        if (go.name.Contains("DkK")) return 5;
+        if (go.name.Contains("NecroP")) return 9;
+        if (go.name.Contains("DgateR")) return 9;
+        if (go.name.Contains("GraveR")) return 9;
+        if (go.name.Contains("DeamQ")) return 12;
+        if (go.name.Contains("DevotP")) return 1;
+        if (go.name.Contains("TemplarK")) return 5;
+        if (go.name.Contains("ArcbB")) return 5;
+        if (go.name.Contains("TempR")) return 5;
+        if (go.name.Contains("SaintesQ")) return 12;
+        if (go.name.Contains("AmbushP")) return 3;
+        if (go.name.Contains("CamoufR")) return 9;
+        if (go.name.Contains("HuntresQ")) return 12;
+        if (go.name.Contains("WolfP")) return 1;
+        if (go.name.Contains("CentK")) return 5;
+        if (go.name.Contains("BearR")) return 9;
+        if (go.name.Contains("LionQ")) return 12;
+        if (go.name.Contains("HdogP")) return 1;
+        if (go.name.Contains("HuntP")) return 3;
+        if (go.name.Contains("WHorsenK")) return 5;
+        if (go.name.Contains("CageR")) return 9;
+        if (go.name.Contains("VetQ")) return 12;
         return 0;
+    }
         /*      
          *      
-         *      T1 8x8 T2 12x12 T3 16x16
+         *      T1 8x8 T2 12x12 T3 16x16               
          *      
          * t1 Basic Start
          * enemy type = bandits - bandithideout
@@ -74,10 +132,9 @@ public class GameController : MonoBehaviour
          * T1>T2 as you grow stronger you 
          *
          * !!!learned advanced tactics!!!
-         * --t2+ Commander playthrough--
+         * --t2,1+ Commander playthrough--
          * enemy type = bandit outpost, army
-         * recruit any, train any
-         * 
+         * recruit any, train any          
          * king skills = command(-1Mdef,+1Mattack)
          * pawns = archers(take2),spear(tradeKnight-Bishops),guardsman(canmovetoblockcheck)
          * knight = cavalry(takepawnsonpath),captain(+1movetileaura)
@@ -88,11 +145,10 @@ public class GameController : MonoBehaviour
          * T2 -> T3 tactics alone arent enoguh
          *
          * !!!take the matter to hand!!!
-         * --t2,3+ KnightKing playthrough --
+         * --t3,1 KnightKing playthrough --
          * convert none pawns&knight into >
          * enemy type = army adnvanced
-         * recruit 2pawn&1knigth, train
-         * 
+         * recruit 2pawn&1knigth, train          
          * king skills = canActasKnight,canOnlyHvaePawn&Knight
          * pawn = shieldwall(tradeAdjacent),RoyalEscort(canmove+2ifKingisAhead),Scavanger(+1moveifKingcapture)
          * knight =  cavalry,captain, ward(adjacentCantCapturedfor1turn), kingsguard(basic&+1+1L), kingEmmisary(canrushbehindking)
@@ -101,24 +157,22 @@ public class GameController : MonoBehaviour
          * queen = none
          * 
          * !!!you need tools!!!
-         * --t2,3+ Artificier--
+         * --t3,2+ Artificier--
          * enemy = army adnvanced
-         * invent, recruit any, train inventions
-         * 
-         * king skills = invent a new type of unit, turnpawns>subject
+         * invent, recruit any          
+         * king skills = inventNewTypeUnit, turnpawns>subject
          * pawns = test subjects(can sacrifice for +1 invent)
          * knights = basic
          * bishop = engineers(sets traps,blockade), fusilier(can capture 1 unit behind)
-         * rook = canons(captures2unitsStraight), siege towers(back2unitsCantcaptured)
+         * rook = canons(captures2unitsStraight), siegeTowers(back2unitsCantcaptured)
          * queen = none
          * 
          * T1>T2 as you grow stronger you 
          * 
          * !!!step into land of magic!!!
-         * --t2+ Sorcererking--
+         * --t2,2+ Sorcererking--
          * enemy = bandit outpost, army
-         * recruit pawns&rook, train mages
-         * 
+         * recruit pawns&rook, train mages          
          * king skills = set warpwaysmax2, summon limited turn 2pawnillisiuon
          *  pawns = basic
          *  kknights = basic
@@ -126,10 +180,10 @@ public class GameController : MonoBehaviour
          *  rook = magetower(empowerMages)
          *  queen = basic
          *  
-         *  T2>T4 sorcery isnt enough
+         *  T2>T3 sorcery isnt enough
          *  
          *  !!!embrace the darkness!!!
-         * --t2,4+ MadKing playthrough = --
+         * --t3,3+ MadKing playthrough = --
          * enemy type = demon army
          * trainKnight&Bishop&Rook, enslavePawns 
          * 
@@ -141,7 +195,7 @@ public class GameController : MonoBehaviour
          * queen = OnlyDemon(ClawsTake1+Adjacesntpawn,FearPushPieces+1)
          * 
          * !!!follow the lights path!!!
-         * --t2,4+ GodKing playthrough--
+         * --t3,4+ GodKing playthrough--
          * enemy type = demon army
          * recruitPawns, UpgradePawn>Knight>Bishop>Rook>Queen
          * 
@@ -155,7 +209,7 @@ public class GameController : MonoBehaviour
          * T1>T2 as you grow stronger you 
          * 
          * !!!learn to adapt and survive!!!
-         * --t2+ RangerKing--
+         * --t2,3 RangerKing--
          * enemy=
          * recruit any, train any
          * 
@@ -166,33 +220,33 @@ public class GameController : MonoBehaviour
          * rook = Camouflage(adjacentsBush)
          * queen = Huntress(CanMoveBacktoSameAfterCapture)
          * 
-         * T2>T5 to survive ahead you need to
+         * T2>T3 to survive ahead you need to
          * 
          *  !!!become one with nature!!!
-         *  --t2,5+ KingOfTheJungle--
+         *  --t3,5+ KingOfTheJungle--
          *  enemy = 
          *  recruit any
          *  
          *  king = Druid(canMoveAsAllTypes)
-         *  pawns = wolfs
-         *  knights = Centaur
-         *  bishop = Elephant
-         *  rook = Bear
+         *  pawns = wolfs(bleedKillAfter3)
+         *  knights = Centaur(KillUnitBehindIfleft)
+         *  bishop = Elephant(Capture2Adjacent)
+         *  rook = Bear(2lives)
          *  queen = Liones
          *  
          *  !!!command the nature!!!
-         *  --t2,5+ BeastMaster--
+         *  --t3,6+ BeastMaster--
          *  enemy = 
          *  
-         *  king = Moves2getherwithDogs
+         *  king = Moves2getherwith2Dogs
          *  pawns = HuntingDogs, Hunter(settrapBear&Net), 
          *  knights = CombatHorses(rook&knight)
-         *  bishop = Mahout
-         *  rook = Cage(CanSpawnDogs)
-         *  queen = vet(canResAnimalType)
+         *  bishop = Mahout(CantCapturedPawns)
+         *  rook = Cage(CanSpawn2Dogs)
+         *  queen = veterinerian(canResAnimalType)
          *  
          */
-    }
+    
     void InitializeRandomSetup()
     {
         float min = ChessUtils.MinCoord;
