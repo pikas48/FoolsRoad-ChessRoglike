@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class PieceController : MonoBehaviour
@@ -32,12 +33,27 @@ public class PieceController : MonoBehaviour
     [SerializeField]
     private bool x = true;
     //
+    void Awake()
+    {
+        GameController = FindObjectOfType<GameController>();
+
+        WhitePieces = GameController.WhitePieces;
+        BlackPieces = GameController.BlackPieces;
+        transform.SetParent(
+            (tag == "White" ? WhitePieces : BlackPieces).transform, worldPositionStays: true);
+    }
+    Transform GetKingTransform()
+    {
+        var container = (tag == "White" ? WhitePieces : BlackPieces).transform;
+        return container.Cast<Transform>()
+                        .FirstOrDefault(t => t.name.Contains("King") && t.tag == tag);
+    }
 
     // Use this for initialization
     void Start()
     {
         if (GameController == null) GameController = FindObjectOfType<GameController>();
-        if (this.name.Contains("Knight")) MoveSpeed *= 2;
+        if (this.name.Contains("Knight")) MoveSpeed *= 2;        
     }
 
     // Update is called once per frame
@@ -280,7 +296,7 @@ public class PieceController : MonoBehaviour
             else if ((this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
                      (this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
             {
-                if (this.moved == false && GetPieceOnPosition(newPosition.x, newPosition.y) == null)
+                if (/*this.moved == false && */GetPieceOnPosition(newPosition.x, newPosition.y) == null)
                 {
                     if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                     {
@@ -288,6 +304,49 @@ public class PieceController : MonoBehaviour
                     }
                 }
             }
+        }
+        //customs
+        if (this.name.Contains("ArcherP"))
+        {            
+            if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
+               (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                    {
+                        isValid = true;
+                    }                    
+                }
+                else if (oldPosition.x == newPosition.x - 1 || 
+                    oldPosition.x == newPosition.x + 1)
+                {    
+                    if (otherPiece != null && otherPiece.tag != this.tag)
+                    {
+                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        {
+                            isValid = true;
+                        }
+                        encounteredEnemy = otherPiece;
+                    }
+                }
+                else if ((this.tag == "White" && newPosition.y == oldPosition.y + 2) ||
+                    (this.tag == "Black" && newPosition.y == oldPosition.y - 2))
+                {
+                    if (Mathf.Abs(newPosition.x - oldPosition.x) == 2)
+                    {
+                        GameObject jumpTarget = GetPieceOnPosition(newPosition.x, newPosition.y);
+                        if (jumpTarget != null && jumpTarget.tag != this.tag)
+                        {
+                            if (excludeCheck || (!excludeCheck && !IsInCheck(newPosition)))
+                            {
+                                isValid = true;
+                            }
+                            encounteredEnemy = jumpTarget;
+                        }
+                    }
+                }                
+            }            
         }
         return isValid;
     }
@@ -353,11 +412,43 @@ public class PieceController : MonoBehaviour
     public bool IsInCheck(Vector3 potentialPosition)
     {
         bool isInCheck = false;
+        Vector3 original = transform.position;
+        transform.position = potentialPosition;
+
+        var kingT = GetKingTransform();
+        if (kingT == null)
+        {
+            Debug.LogError($"{tag} King not found under {(tag == "White" ? "WhitePieces" : "BlackPieces")}!");
+            transform.position = original;
+            return false;
+        }
+
+        Vector3 kingPos = kingT.position;
+        var enemyContainer = (tag == "White" ? BlackPieces : WhitePieces).transform;
+
+        foreach (Transform enemy in enemyContainer)
+        {
+            // skip the piece that would be captured
+            if (enemy.position.x == potentialPosition.x
+             && enemy.position.y == potentialPosition.y)
+                continue;
+
+            if (enemy.GetComponent<PieceController>()
+                     .ValidateMovement(enemy.position, kingPos, out _, true))
+            {
+                isInCheck = true;
+                break;
+            }
+        }
+
+        transform.position = original;
+        return isInCheck;
+        /*bool isInCheck = false;
 
         // Temporarily move to the potential square
         Vector3 currentPosition = this.transform.position;
         this.transform.SetPositionAndRotation(potentialPosition, this.transform.rotation);
-
+        
         GameObject encounteredEnemy;
 
         if (this.tag == "Black")
@@ -395,7 +486,7 @@ public class PieceController : MonoBehaviour
         }
         // Restore original position
         this.transform.SetPositionAndRotation(currentPosition, this.transform.rotation);
-        return isInCheck;
+        return isInCheck;*/
     }
     void MoveSideBySide()
     {

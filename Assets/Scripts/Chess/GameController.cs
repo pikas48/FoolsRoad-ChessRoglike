@@ -53,7 +53,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("Rook")) return white ? "R" : "r";
         if (pc.name.Contains("Queen")) return white ? "Q" : "q";
         if (pc.name.Contains("King")) return white ? "K" : "k";
-        
+        //kings==
         if (pc.name.Contains("CommandK")) return white ? "CK" : "ck";
         if (pc.name.Contains("SorcK")) return white ? "SK" : "sk";
         if (pc.name.Contains("SurvK")) return white ? "SUK" : "suk";
@@ -63,55 +63,88 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("GodK")) return white ? "GK" : "gk";
         if (pc.name.Contains("DuduK")) return white ? "DUK" : "duk";
         if (pc.name.Contains("BmK")) return white ? "BMK" : "bmk";
+        //pawns==
         if (pc.name.Contains("ArcherP")) return white ? "AP" : "ap";
         if (pc.name.Contains("SpearP")) return white ? "SP" : "sp";
         if (pc.name.Contains("GuardP")) return white ? "GP" : "gp";
-        if (pc.name.Contains("CavalryK")) return white ? "CAVK" : "cavk";
-        if (pc.name.Contains("CptK")) return white ? "CPTK" : "cptk";
-        if (pc.name.Contains("ElepB")) return white ? "EB" : "eb";
-        if (pc.name.Contains("MahoB")) return white ? "MB" : "mb";
-        if (pc.name.Contains("WallR")) return white ? "WR" : "wr";
-        if (pc.name.Contains("WTowR")) return white ? "WTR" : "wtr";
-        if (pc.name.Contains("Vizier")) return white ? "V" : "v";
+
         if (pc.name.Contains("ShieldWP")) return white ? "SHP" : "shp";
         if (pc.name.Contains("RoyalP")) return white ? "RP" : "rp";
         if (pc.name.Contains("ScavP")) return white ? "SCPV" : "scvp";
+
+        if (pc.name.Contains("TestSubjP")) return white ? "TSP" : "tsp";
+
+        if (pc.name.Contains("SlaveP")) return white ? "SLP" : "slp";
+
+        if (pc.name.Contains("DevotP")) return white ? "DP" : "dp";
+
+        if (pc.name.Contains("AmbushP")) return white ? "AMP" : "amp";
+
+        if (pc.name.Contains("WolfP")) return white ? "WP" : "wp";
+
+        if (pc.name.Contains("HdogP")) return white ? "HDP" : "hdp";
+        if (pc.name.Contains("HuntP")) return white ? "HP" : "HP";
+        //knights==
+        if (pc.name.Contains("CavalryK")) return white ? "CAVK" : "cavk";
+        if (pc.name.Contains("CptK")) return white ? "CPTK" : "cptk";
+
         if (pc.name.Contains("WardK")) return white ? "WDK" : "wdk";
         if (pc.name.Contains("KGuardK")) return white ? "KGK" : "kgk";
         if (pc.name.Contains("KEmmisK")) return white ? "KEK" : "kek";
-        if (pc.name.Contains("TestSubjP")) return white ? "TSP" : "tsp";
+
+        if (pc.name.Contains("DkK")) return white ? "DKK" : "dkk";
+
+        if (pc.name.Contains("TemplarK")) return white ? "TK" : "tk";
+
+        if (pc.name.Contains("CentK")) return white ? "CENK" : "cenk";
+
+        if (pc.name.Contains("WHorsenK")) return white ? "WHK" : "whk";
+        //bishops==
+        if (pc.name.Contains("ElepB")) return white ? "EB" : "eb";
+        if (pc.name.Contains("MahoB")) return white ? "MB" : "mb";
+
         if (pc.name.Contains("EngiB")) return white ? "EB" : "eb";
         if (pc.name.Contains("FusiB")) return white ? "FB" : "fb";
-        if (pc.name.Contains("CanonR")) return white ? "CR" : "cr";
-        if (pc.name.Contains("SiegeTR")) return white ? "STR" : "str";
+
         if (pc.name.Contains("FireMB")) return white ? "FMB" : "fmb";
         if (pc.name.Contains("FrostMB")) return white ? "FRB" : "frb";
         if (pc.name.Contains("ThundMB")) return white ? "TMB" : "tmb";
+
+        if (pc.name.Contains("NecroB")) return white ? "NB" : "nb";
+
+        if (pc.name.Contains("ArcbB")) return white ? "ARCB" : "arcb";
+        //rooks==
+        if (pc.name.Contains("WallR")) return white ? "WR" : "wr";
+        if (pc.name.Contains("WTowR")) return white ? "WTR" : "wtr";
+
+        if (pc.name.Contains("CanonR")) return white ? "CR" : "cr";
+        if (pc.name.Contains("SiegeTR")) return white ? "STR" : "str";
+
         if (pc.name.Contains("MageTR")) return white ? "MTR" : "mtr";
-        if (pc.name.Contains("SlaveP")) return white ? "SLP" : "slp";
-        if (pc.name.Contains("DkK")) return white ? "DKK" : "dkk";
-        if (pc.name.Contains("NecroP")) return white ? "NB" : "nb";
+
         if (pc.name.Contains("DgateR")) return white ? "DGR" : "dgr";
         if (pc.name.Contains("GraveR")) return white ? "GR" : "gr";
-        if (pc.name.Contains("DemoQ")) return white ? "DQ" : "dq";
-        if (pc.name.Contains("DevotP")) return white ? "DP" : "dp";
-        if (pc.name.Contains("TemplarK")) return white ? "TK" : "tk";
-        if (pc.name.Contains("ArcbB")) return white ? "ARCB" : "arcb";
+
         if (pc.name.Contains("TempR")) return white ? "TER" : "ter";
-        if (pc.name.Contains("SaintesQ")) return white ? "SQ" : "sq";
-        if (pc.name.Contains("AmbushP")) return white ? "AMP" : "amp";
+
         if (pc.name.Contains("CamoufR")) return white ? "CR" : "cr";
-        if (pc.name.Contains("HuntresQ")) return white ? "HQ" : "hq";
-        if (pc.name.Contains("WolfP")) return white ? "WP" : "wp";
-        if (pc.name.Contains("CentK")) return white ? "CENK" : "cenk";
+
         if (pc.name.Contains("BearR")) return white ? "BR" : "br";
-        if (pc.name.Contains("LionQ")) return white ? "LQ" : "lq";
-        if (pc.name.Contains("HdogP")) return white ? "HDP" : "hdp";
-        if (pc.name.Contains("HuntP")) return white ? "HP" : "HP";
-        if (pc.name.Contains("WHorsenK")) return white ? "WHK" : "whk";
+
         if (pc.name.Contains("CageR")) return white ? "CAGR" : "cagr";
+        //queens==
+        if (pc.name.Contains("Vizier")) return white ? "V" : "v";
+
+        if (pc.name.Contains("DemoQ")) return white ? "DQ" : "dq";
+
+        if (pc.name.Contains("SaintesQ")) return white ? "SQ" : "sq";
+
+        if (pc.name.Contains("HuntresQ")) return white ? "HQ" : "hq";
+
+        if (pc.name.Contains("LionQ")) return white ? "LQ" : "lq";
+
         if (pc.name.Contains("VetQ")) return white ? "VETQ" : "vetq";
-        
+
         return "1";
     }
     int GetPieceValue(GameObject go)
@@ -121,25 +154,25 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Bishop")) return 3;
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
-        if (go.name.Contains("CommandK")) return 9;
-        if (go.name.Contains("SorcK")) return 9;
-        if (go.name.Contains("SurvK")) return 9;
-        if (go.name.Contains("ArtiK")) return 12;
-        if (go.name.Contains("WarK")) return 12;
-        if (go.name.Contains("NecroK")) return 12;
-        if (go.name.Contains("GodK")) return 12;
-        if (go.name.Contains("DuduK")) return 12;
-        if (go.name.Contains("BmK")) return 12;
-        if (go.name.Contains("ArcherP")) return 3;
-        if (go.name.Contains("SpearP")) return 3;
-        if (go.name.Contains("GuardP")) return 3;
-        if (go.name.Contains("CavalryK")) return 5;
-        if (go.name.Contains("CptK")) return 5;
-        if (go.name.Contains("ElepB")) return 5;
-        if (go.name.Contains("MahoB")) return 5;
-        if (go.name.Contains("WallR")) return 7;
-        if (go.name.Contains("WTowR")) return 7;
-        if (go.name.Contains("Vizier")) return 12;
+        if (go.name.Contains("CommandK")) return 7;
+        if (go.name.Contains("SorcK")) return 7;
+        if (go.name.Contains("SurvK")) return 7;
+        if (go.name.Contains("ArtiK")) return 15;
+        if (go.name.Contains("WarK")) return 15;
+        if (go.name.Contains("NecroK")) return 15;
+        if (go.name.Contains("GodK")) return 15;
+        if (go.name.Contains("DuduK")) return 15;
+        if (go.name.Contains("BmK")) return 15;
+        if (go.name.Contains("ArcherP")) return 2;
+        if (go.name.Contains("SpearP")) return 2;
+        if (go.name.Contains("GuardP")) return 2;
+        if (go.name.Contains("CavalryK")) return 4;
+        if (go.name.Contains("CptK")) return 4;
+        if (go.name.Contains("ElepB")) return 4;
+        if (go.name.Contains("MahoB")) return 4;
+        if (go.name.Contains("WallR")) return 6;
+        if (go.name.Contains("WTowR")) return 6;
+        if (go.name.Contains("Vizier")) return 10;
         if (go.name.Contains("ShieldWP")) return 3;
         if (go.name.Contains("RoyalP")) return 3;
         if (go.name.Contains("ScavP")) return 3;
@@ -147,37 +180,37 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("KGuardK")) return 5;
         if (go.name.Contains("KEmmisK")) return 5;
         if (go.name.Contains("TestSubjP")) return 1;
-        if (go.name.Contains("EngiB")) return 5;
-        if (go.name.Contains("FusiB")) return 5;
-        if (go.name.Contains("CanonR")) return 9;
-        if (go.name.Contains("SiegeTR")) return 9;
+        if (go.name.Contains("EngiB")) return 6;
+        if (go.name.Contains("FusiB")) return 6;
+        if (go.name.Contains("CanonR")) return 8;
+        if (go.name.Contains("SiegeTR")) return 7;
         if (go.name.Contains("FireMB")) return 5;
         if (go.name.Contains("FrostMB")) return 5;
         if (go.name.Contains("ThundMB")) return 5;
-        if (go.name.Contains("MageTR")) return 9;
+        if (go.name.Contains("MageTR")) return 7;
         if (go.name.Contains("SlaveP")) return 1;
         if (go.name.Contains("DkK")) return 5;
-        if (go.name.Contains("NecroP")) return 9;
-        if (go.name.Contains("DgateR")) return 9;
-        if (go.name.Contains("GraveR")) return 9;
+        if (go.name.Contains("NecroB")) return 5;
+        if (go.name.Contains("DgateR")) return 7;
+        if (go.name.Contains("GraveR")) return 7;
         if (go.name.Contains("DemoQ")) return 12;
         if (go.name.Contains("DevotP")) return 1;
         if (go.name.Contains("TemplarK")) return 5;
         if (go.name.Contains("ArcbB")) return 5;
-        if (go.name.Contains("TempR")) return 5;
-        if (go.name.Contains("SaintesQ")) return 12;
-        if (go.name.Contains("AmbushP")) return 3;
-        if (go.name.Contains("CamoufR")) return 9;
-        if (go.name.Contains("HuntresQ")) return 12;
-        if (go.name.Contains("WolfP")) return 1;
+        if (go.name.Contains("TempR")) return 7;
+        if (go.name.Contains("SaintesQ")) return 9;
+        if (go.name.Contains("AmbushP")) return 2;
+        if (go.name.Contains("CamoufR")) return 6;
+        if (go.name.Contains("HuntresQ")) return 10;
+        if (go.name.Contains("WolfP")) return 2;
         if (go.name.Contains("CentK")) return 5;
-        if (go.name.Contains("BearR")) return 9;
-        if (go.name.Contains("LionQ")) return 12;
+        if (go.name.Contains("BearR")) return 7;
+        if (go.name.Contains("LionQ")) return 11;
         if (go.name.Contains("HdogP")) return 1;
         if (go.name.Contains("HuntP")) return 3;
         if (go.name.Contains("WHorsenK")) return 5;
-        if (go.name.Contains("CageR")) return 9;
-        if (go.name.Contains("VetQ")) return 12;
+        if (go.name.Contains("CageR")) return 7;
+        if (go.name.Contains("VetQ")) return 11;
         return 0;
     }
         /*      
@@ -643,10 +676,21 @@ public class GameController : MonoBehaviour
 
         //  Always log a single “in check” if the side to move is attacked
         //  Find the king transform and the enemy pieces container
-        Transform kingT = WhiteTurn
-            ? WhitePieces.transform.Find("White King")
-            : BlackPieces.transform.Find("Black King");
+        /* Transform kingT = WhiteTurn
+             ? WhitePieces.transform.Find("White King")
+             : BlackPieces.transform.Find("Black King");
+         Transform enemyRoot = WhiteTurn ? BlackPieces.transform : WhitePieces.transform;*/
+        var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
+        Transform kingT = container
+            .Cast<Transform>()
+            .FirstOrDefault(t => t.name.Contains("King") && t.tag == (WhiteTurn ? "White" : "Black"));
+        if (kingT == null)
+        {
+            Debug.LogError($"EndTurn: {(WhiteTurn ? "White" : "Black")} King not found!");
+            return;
+        }
         Transform enemyRoot = WhiteTurn ? BlackPieces.transform : WhitePieces.transform;
+
 
         //    Locate the first attacker (if any)
         Transform attacker = enemyRoot
