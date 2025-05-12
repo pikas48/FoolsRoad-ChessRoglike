@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 8026937025171944053}
   - component: {fileID: 8026937025171944050}
   m_Layer: 0
-  m_Name: 'White Pawn '
+  m_Name: White Pawn
   m_TagString: White
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

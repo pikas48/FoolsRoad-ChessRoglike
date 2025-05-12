@@ -157,12 +157,12 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("CommandK")) return 7;
         if (go.name.Contains("SorcK")) return 7;
         if (go.name.Contains("SurvK")) return 7;
-        if (go.name.Contains("ArtiK")) return 15;
-        if (go.name.Contains("WarK")) return 15;
-        if (go.name.Contains("NecroK")) return 15;
-        if (go.name.Contains("GodK")) return 15;
-        if (go.name.Contains("DuduK")) return 15;
-        if (go.name.Contains("BmK")) return 15;
+        if (go.name.Contains("ArtiK")) return 12;
+        if (go.name.Contains("WarK")) return 12;
+        if (go.name.Contains("NecroK")) return 12;
+        if (go.name.Contains("GodK")) return 12;
+        if (go.name.Contains("DuduK")) return 12;
+        if (go.name.Contains("BmK")) return 12;
         if (go.name.Contains("ArcherP")) return 2;
         if (go.name.Contains("SpearP")) return 2;
         if (go.name.Contains("GuardP")) return 2;
@@ -580,6 +580,8 @@ public class GameController : MonoBehaviour
             if (empty > 0) sb.Append(empty);
             if (rank > 0) sb.Append('/');
         }
+        // now append the side-to-move correctly:
+        sb.Append(WhiteTurn ? " w " : " b ");
         // side to move, castling, en passant, half/full move clocks:
         sb.Append(" w - - 0 1");
         return sb.ToString();
@@ -675,11 +677,7 @@ public class GameController : MonoBehaviour
         WhiteTurn = !WhiteTurn;
 
         //  Always log a single “in check” if the side to move is attacked
-        //  Find the king transform and the enemy pieces container
-        /* Transform kingT = WhiteTurn
-             ? WhitePieces.transform.Find("White King")
-             : BlackPieces.transform.Find("Black King");
-         Transform enemyRoot = WhiteTurn ? BlackPieces.transform : WhitePieces.transform;*/
+        //  Find the king transform and the enemy pieces container        
         var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
         Transform kingT = container
             .Cast<Transform>()
@@ -722,7 +720,9 @@ public class GameController : MonoBehaviour
                 else Stalemate();
                 return;
             }
-
+            // --- NEW: recompute FEN each turn & clear old move history ---
+            StartingFEN = GenerateCurrentFEN();
+            MoveHistory = "";
             // otherwise let Stockfish play
             StartCoroutine(DoAIMove());
             return;
@@ -750,9 +750,10 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
-        yield return new WaitForSeconds(0.3f);
-
-        string best = StockfishAI.GetBestMove(MoveHistory, StartingFEN);
+        // pass empty history, rely solely on our freshly-built StartingFEN
+        string best = StockfishAI.GetBestMove(
+            /* moveHistory */ "",
+            /* fenOverride */ StartingFEN);
 
         if (string.IsNullOrEmpty(best))
         {
@@ -770,9 +771,9 @@ public class GameController : MonoBehaviour
 
         var coords = ChessUtils.UCIToCoords(best);
         float fromX = coords[0].x + ChessUtils.MinCoord;
-        float fromY = coords[0].y + ChessUtils.MinCoord;
-        
+        float fromY = coords[0].y + ChessUtils.MinCoord;        
         const float tol = 0.05f;  // a few centimeters of slack
+
         var fromT = BlackPieces.transform
             .Cast<Transform>()
             .FirstOrDefault(t =>
@@ -838,11 +839,9 @@ public class GameController : MonoBehaviour
     }
     void Checkmate()
     {
-        Debug.Log("Checkmate!");
-        // In EndTurn(), WhiteTurn has already been flipped to indicate
-        // whose turn it is — so:
-        //   WhiteTurn == false  → it’s Black’s turn → Black was mated → White wins
-        //   WhiteTurn == true   → it’s White’s turn  → White was mated → Black wins
+        Debug.Log("Checkmate!");        
+        //   WhiteTurn == false  it’s Black’s turn → Black was mated 
+        //   WhiteTurn == true   it’s White’s turn  → White was mated
 
         if (!WhiteTurn)
         {

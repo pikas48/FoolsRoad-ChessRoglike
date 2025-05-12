@@ -307,46 +307,60 @@ public class PieceController : MonoBehaviour
         }
         //customs
         if (this.name.Contains("ArcherP"))
-        {            
+        {
+            // If the new position is on the rank above (White) or below (Black)
             if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
-               (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))            {
+               (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
+            {
                 GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // If moving forward
                 if (oldPosition.x == newPosition.x && otherPiece == null)
                 {
                     if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                     {
                         isValid = true;
-                    }                    
+                    }
                 }
-                else if (oldPosition.x == newPosition.x - 1 || 
-                    oldPosition.x == newPosition.x + 1)
-                {    
+                // If moving diagonally
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {                    
+                    // If an enemy piece is encountered
                     if (otherPiece != null && otherPiece.tag != this.tag)
                     {
                         if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                         {
                             isValid = true;
                         }
-                        encounteredEnemy = otherPiece;
                     }
                 }
-                else if ((this.tag == "White" && newPosition.y == oldPosition.y + 2) ||
-                    (this.tag == "Black" && newPosition.y == oldPosition.y - 2))
+                encounteredEnemy = otherPiece;
+            }
+            else if (this.tag == "White" && oldPosition.y + 2 == newPosition.y)
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+                // If moving forward
+                if (oldPosition.x == newPosition.x && otherPiece == null)
                 {
-                    if (Mathf.Abs(newPosition.x - oldPosition.x) == 2)
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                     {
-                        GameObject jumpTarget = GetPieceOnPosition(newPosition.x, newPosition.y);
-                        if (jumpTarget != null && jumpTarget.tag != this.tag)
+                        isValid = true;
+                    }
+                }
+                // If moving diagonally
+                else if (oldPosition.x == newPosition.x - 2 || oldPosition.x == newPosition.x + 2)
+                {
+                    // If an enemy piece is encountered
+                    if (otherPiece != null && otherPiece.tag != this.tag)
+                    {
+                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                         {
-                            if (excludeCheck || (!excludeCheck && !IsInCheck(newPosition)))
-                            {
-                                isValid = true;
-                            }
-                            encounteredEnemy = jumpTarget;
+                            isValid = true;
                         }
                     }
-                }                
-            }            
+                }
+                encounteredEnemy = otherPiece;
+            }
         }
         return isValid;
     }
