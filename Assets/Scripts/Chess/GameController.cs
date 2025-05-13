@@ -29,6 +29,8 @@ public class GameController : MonoBehaviour
     [Header("Value-Based Black Setup")]
     [Tooltip("If true, will place Black pieces to match White’s total material value ±1")]
     public bool RandomizeBlackByValue = false;
+
+    public static bool LastMoveCaptured { get; set; } = false;
     // Use this for initialization
     void Start()
     {
