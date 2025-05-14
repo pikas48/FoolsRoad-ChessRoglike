@@ -492,7 +492,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &93335585
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1054,7 +1053,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &222726065
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1248,7 +1246,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &275966813
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2282,7 +2279,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &500061949
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2501,6 +2497,8 @@ MonoBehaviour:
   WhitePiecesCount: 8
   BlackPiecesCount: 8
   RandomizeBlackByValue: 1
+  MoveHighlightPrefab: {fileID: 2964312084591493220, guid: fd41a58a78b572d40b071681eda14d77,
+    type: 3}
 --- !u!4 &541102416
 Transform:
   m_ObjectHideFlags: 0
@@ -3122,7 +3120,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &735523556
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3434,7 +3431,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &807262859
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3777,7 +3773,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &901348094
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3971,7 +3966,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &911601874
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5013,7 +5007,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1336212465
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5300,7 +5293,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1430768696
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5553,7 +5545,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1523778798
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5924,7 +5915,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1 &1593952939
 GameObject:
   m_ObjectHideFlags: 0
@@ -6059,7 +6049,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1607669958
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6359,7 +6348,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1631193128
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6553,7 +6541,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1652477010
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7543,7 +7530,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1895859251
 PrefabInstance:
   m_ObjectHideFlags: 0

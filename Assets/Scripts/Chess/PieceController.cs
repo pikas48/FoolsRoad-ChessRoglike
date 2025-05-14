@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class PieceController : MonoBehaviour
 {
@@ -23,6 +24,9 @@ public class PieceController : MonoBehaviour
     private Vector3 newPositionY;
     private Vector3 newPositionX;
     private bool moved = false;    
+    // When false, GameController’s respawn logic will skip this piece
+    public bool CanRespawn { get; set; } = true;
+
     void Awake()
     {
         GameController = FindObjectOfType<GameController>();
@@ -109,11 +113,21 @@ public class PieceController : MonoBehaviour
             MovingY = true; // Start movement
             if (encounteredEnemy != null)
             {
+                // ───── DevotP “no resurrection” ─────
+                // If DevotP captured DemonBlack
+                if (this.name.Contains("DevotP") && encounteredEnemy.tag == "DemonBlack")
+                {
+                    var pc = encounteredEnemy.GetComponent<PieceController>();
+                    if (pc != null)
+                        pc.CanRespawn = false;
+                }
+
                 Destroy(encounteredEnemy);
 
                 // mark that we did capture an enemy this turn
                 GameController.LastMoveCaptured = true;
             }
+
             // ───── ShieldWP “retaliation” ─────
             // If captured a pawn, see if any friendly ShieldWP was adjacent to it.
             // Destroy this capturing piece (unless it’s a king).
@@ -153,6 +167,44 @@ public class PieceController : MonoBehaviour
                 && (this.name.Contains("Knight") || this.name.Contains("Bishop")))
             {
                 Destroy(this.gameObject);
+            }
+
+            // ───── SlaveP “solidarity” ─────
+            // If captured a SlaveP, also destroy one adjacent SlaveP (left or right) at random.
+            if (encounteredEnemy != null && encounteredEnemy.name.Contains("SlaveP"))
+            {
+                // compute file/rank of the square where the SlaveP died
+                int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+                int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                // check left (-1) and right (+1)
+                var dirs = new Vector2Int[] 
+                {
+                    new Vector2Int(-1, 0),
+                    new Vector2Int( 1, 0)
+                };
+                var candidates = new List<GameObject>();
+                foreach (var d in dirs)
+                {
+                    var sc = new Vector2Int(capFile + d.x, capRank + d.y);
+                    // skip off-board
+                    if (sc.x < 0 || sc.x > 7) continue;
+                    // world position of that square
+                    var world = ChessUtils.CoordToWorld(sc, this.transform.position.z);
+                    var pawn = GetPieceOnPosition(world.x, world.y);
+                    // if there’s a SlaveP of the same color, queue it
+                    if (pawn != null
+                     && pawn.name.Contains("SlaveP")
+                     && pawn.tag == encounteredEnemy.tag)
+                    {
+                        candidates.Add(pawn);
+                    }
+                }
+                if (candidates.Count > 0)
+                {
+                    // randomly pick one to destroy
+                    int idx = Random.Range(0, candidates.Count);
+                    Destroy(candidates[idx]);
+                }
             }
             // only add to MoveHistory if this is *not* the rook's secondary castling move
             if (!castling)
@@ -259,6 +311,8 @@ public class PieceController : MonoBehaviour
                     }
                 }                   
         }
+        //custom knights
+
         if (this.name.Contains("Pawn"))
         {
             // If the new position is on the rank above (White) or below (Black)
@@ -311,7 +365,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        //customs
+        //customs pawns
         if (this.name.Contains("ArcherP"))
         {
             // If the new position is on the rank above (White) or below (Black)
@@ -357,7 +411,7 @@ public class PieceController : MonoBehaviour
                 else if (oldPosition.x == newPosition.x - 2 || oldPosition.x == newPosition.x + 2)
                 {
                     // If an enemy piece is encountered
-                    if (otherPiece != null && otherPiece.tag != this.tag)
+                    if (otherPiece != null && otherPiece.tag != this.tag && !otherPiece.name.Contains("King"))
                     {
                         if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                         {
@@ -784,38 +838,7 @@ public class PieceController : MonoBehaviour
                 }
                 encounteredEnemy = otherPiece;
             }
-        }
-        if (this.name.Contains("HuntP"))
-        {
-            // If the new position is on the rank above (White) or below (Black)
-            if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
-               (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
-            {
-                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
-
-                // If moving forward
-                if (oldPosition.x == newPosition.x && otherPiece == null)
-                {
-                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                    {
-                        isValid = true;
-                    }
-                }
-                // If moving diagonally
-                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
-                {
-                    // If an enemy piece is encountered
-                    if (otherPiece != null && otherPiece.tag != this.tag)
-                    {
-                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                        {
-                            isValid = true;
-                        }
-                    }
-                }
-                encounteredEnemy = otherPiece;
-            }
-        }
+        }        
         if (this.name.Contains("WolfP"))
         {
             // If the new position is on the rank above (White) or below (Black)
