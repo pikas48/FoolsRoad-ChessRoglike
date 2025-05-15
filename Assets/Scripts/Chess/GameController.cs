@@ -16,6 +16,8 @@ public class GameController : MonoBehaviour
     public string StartingFEN { get; private set; }
     [Header("Stockfish AI")]
     public StockfishClient StockfishAI;
+    [Tooltip("If true, Black is controlled by Stockfish; if false, Black moves are manual")]
+    public bool BlackIsAI = true;
     string MoveHistory = "";
     [Header("Random Setup")]
     [Tooltip("If true, will randomly place pieces at Start")]
@@ -30,6 +32,9 @@ public class GameController : MonoBehaviour
     [Tooltip("If true, will place Black pieces to match White’s total material value ±1")]
     public bool RandomizeBlackByValue = false;
     public static bool LastMoveCaptured { get; set; } = false;
+    [Header("Debug (Read-only)")]
+    [Tooltip("Mirrors LastMoveCaptured at runtime")]
+    [SerializeField] private bool lastMoveCapturedInspector;
     [Header("Move Highlight")]
     public GameObject MoveHighlightPrefab;
     private List<GameObject> moveHighlights = new List<GameObject>();
@@ -260,6 +265,8 @@ public class GameController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        // keep the inspector field in sync
+        lastMoveCapturedInspector = LastMoveCaptured;
         if (!Input.GetMouseButtonDown(0)) return;
         // Fire a 2D‐ray through the mouse
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -314,7 +321,9 @@ public class GameController : MonoBehaviour
     }
     public void SelectPiece(GameObject piece)
     {
-        if (piece.tag == "White" && WhiteTurn)
+        bool blackPlayerTurn = !WhiteTurn && !BlackIsAI;
+        if ((piece.tag == "White" && WhiteTurn) ||
+        (piece.tag == "Black" && blackPlayerTurn))
         {
             DeselectPiece();
             SelectedPiece = piece;
@@ -388,27 +397,30 @@ public class GameController : MonoBehaviour
         // If it’s Black’s turn, hand off to AI and skip stalemate logic
         if (!WhiteTurn)
         {
-            bool blackInCheck = false;
-            bool hasBlackMoves = false;
-            foreach (Transform piece in BlackPieces.transform)
+            if (BlackIsAI)
             {
-                var pc = piece.GetComponent<PieceController>();
-                if (!hasBlackMoves && HasValidMoves(piece.gameObject))
-                    hasBlackMoves = true;
-                if (piece.name.Contains("King") && pc.IsInCheck(piece.position))
-                    blackInCheck = true;
+                bool blackInCheck = false;
+                bool hasBlackMoves = false;
+                foreach (Transform piece in BlackPieces.transform)
+                {
+                    var pc = piece.GetComponent<PieceController>();
+                    if (!hasBlackMoves && HasValidMoves(piece.gameObject))
+                        hasBlackMoves = true;
+                    if (piece.name.Contains("King") && pc.IsInCheck(piece.position))
+                        blackInCheck = true;
+                }
+                if (!hasBlackMoves)
+                {
+                    if (blackInCheck) Checkmate();
+                    else Stalemate();
+                    return;
+                }
+                //  recompute FEN each turn & clear old move history 
+                StartingFEN = GenerateCurrentFEN();
+                MoveHistory = "";
+                // otherwise let Stockfish play
+                StartCoroutine(DoAIMove());
             }
-            if (!hasBlackMoves)
-            {
-                if (blackInCheck) Checkmate();
-                else Stalemate();
-                return;
-            }
-            //  recompute FEN each turn & clear old move history 
-            StartingFEN = GenerateCurrentFEN();
-            MoveHistory = "";
-            // otherwise let Stockfish play
-            StartCoroutine(DoAIMove());
             return;
         }
         // Otherwise (White’s turn), clear double‐step flags, check for stalemate/checkmate
@@ -527,7 +539,7 @@ public class GameController : MonoBehaviour
     string GetFENCode(PieceController pc)
     {
         bool white = pc.tag == "White";
-        if (pc.name.Contains("Pawn")) return white ? "P" : "p";
+        if (pc.name.EndsWith("P") || pc.name.Contains("Pawn")) return white ? "P" : "p";
         if (pc.name.Contains("Knight")) return white ? "N" : "n";
         if (pc.name.Contains("Bishop")) return white ? "B" : "b";
         if (pc.name.Contains("Rook")) return white ? "R" : "r";
@@ -543,6 +555,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("GodK")) return white ? "GK" : "gk";
         if (pc.name.Contains("DuduK")) return white ? "DUK" : "duk";
         if (pc.name.Contains("BmK")) return white ? "BMK" : "bmk";
+        /*
         //pawns==
         if (pc.name.Contains("ArcherP")) return white ? "AP" : "ap";
         if (pc.name.Contains("SpearP")) return white ? "SP" : "sp";
@@ -556,6 +569,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("AmbushP")) return white ? "AMP" : "amp";
         if (pc.name.Contains("WolfP")) return white ? "WP" : "wp";
         if (pc.name.Contains("HdogP")) return white ? "HDP" : "hdp";
+        */
         //knights==
         if (pc.name.Contains("CavalryK")) return white ? "CAVK" : "cavk";
         if (pc.name.Contains("CptK")) return white ? "CPTK" : "cptk";

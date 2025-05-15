@@ -64,8 +64,7 @@ public class PieceController : MonoBehaviour
     }    
     public bool MovePiece(Vector3 newPosition, bool castling = false)
     {
-        // clear last‐move capture before we try this move
-        GameController.LastMoveCaptured = false;
+        
         GameObject encounteredEnemy = null;
         newPosition.z = this.transform.position.z;
         this.oldPosition = this.transform.position;
@@ -121,36 +120,34 @@ public class PieceController : MonoBehaviour
                     if (pc != null)
                         pc.CanRespawn = false;
                 }
-
                 Destroy(encounteredEnemy);
-
-                // mark that we did capture an enemy this turn
-                GameController.LastMoveCaptured = true;
+                if (this.tag == "White") GameController.LastMoveCaptured = true;
             }
-
+            if (this.tag == "White" && encounteredEnemy == null) GameController.LastMoveCaptured = false;
             // ───── ShieldWP “retaliation” ─────
-            // If captured a pawn, see if any friendly ShieldWP was adjacent to it.
-            // Destroy this capturing piece (unless it’s a king).
-            if (encounteredEnemy != null && encounteredEnemy.name.Contains("Pawn"))
+            // If enemy captured ANY pawn
+            // see if friendly ShieldWP was sitting immediately left or right
+            // If so, destroy the capturing piece.
+            if (encounteredEnemy != null
+                && (encounteredEnemy.name.EndsWith("P") || encounteredEnemy.name.Contains("Pawn")))
             {
-                // board‐coords of the square we just captured on:
-                var capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                var capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
-                // four orthogonal directions
+                // Convert the pawn’s square to file/rank:
+                int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+                int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                // only check left/right
                 var dirs = new Vector2Int[] 
                 {
                     new Vector2Int( 1,  0),
                     new Vector2Int(-1,  0),
-                    new Vector2Int( 0,  1),
-                    new Vector2Int( 0, -1)
                 };
                 foreach (var d in dirs)
                 {
                     var sc = new Vector2Int(capFile + d.x, capRank + d.y);
-                    // skip off‐board
-                    if (sc.x < 0 || sc.x > 7 || sc.y < 0 || sc.y > 7) continue;
-                    var world = ChessUtils.CoordToWorld(sc, this.transform.position.z);
+                    if (sc.x < 0 || sc.x > 7) continue;           // off-board skip
+
+                    var world = ChessUtils.CoordToWorld(sc, 0f);
                     var shield = GetPieceOnPosition(world.x, world.y);
+
                     if (shield != null
                      && shield.name.Contains("ShieldWP")
                      && shield.tag == encounteredEnemy.tag)
@@ -353,8 +350,8 @@ public class PieceController : MonoBehaviour
                 encounteredEnemy = otherPiece;
             }
             // Double-step
-            else if ((this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
-                     (this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
+            else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
+                     (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
             {
                 if (GetPieceOnPosition(newPosition.x, newPosition.y) == null)
                 {
@@ -638,112 +635,93 @@ public class PieceController : MonoBehaviour
         }
         if (this.name.Contains("RoyalP"))
         {
-            // If the new position is on the rank above (White) or below (Black)
-            if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
-               (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
+            bool isWhite = this.tag == "White";
+            int dir = isWhite ? 1 : -1;// +1 for White, –1 for Black
+            float oldY = oldPosition.y;
+            float newY = newPosition.y;
+            // 1) figure out max forward steps (1 or 2)
+            int maxStep = 1;
+            Transform kingT = GetKingTransform();
+            if (kingT != null && kingT.tag == this.tag)
+            {
+                float kingY = kingT.position.y;
+                // for White: king above pawn → allow 2; for Black: king below pawn → allow 2
+                if ((isWhite && kingY > oldY) || (!isWhite && kingY < oldY))
+                    maxStep = 2;
+            }
+            // 2) forward movement (1 or 2 squares)
+            if (oldPosition.x == newPosition.x)
+            {
+                int dy = Mathf.RoundToInt((newY - oldY) * dir);  // positive if moving “forward”
+                if (dy >= 1 && dy <= maxStep)
+                {
+                    // must be empty all the way
+                    bool pathClear = true;
+                    for (int step = 1; step <= dy; step++)
+                    {
+                        var testPos = new Vector2(oldPosition.x, oldY + step * dir);
+                        if (GetPieceOnPosition(testPos.x, testPos.y) != null)
+                        {
+                            pathClear = false;
+                            break;
+                        }
+                    }
+                    if (pathClear)
+                    {
+                        if (excludeCheck || (!excludeCheck && !IsInCheck(newPosition)))
+                            isValid = true;
+                    }
+                }
+            }
+            // 3) single-step diagonal capture
+            else if (Mathf.Abs(newPosition.x - oldPosition.x) == 1
+                     && newY == oldY + dir)
             {
                 GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
-
-                // If moving forward
-                if (oldPosition.x == newPosition.x && otherPiece == null)
+                if (otherPiece != null && otherPiece.tag != this.tag)
                 {
-                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                    {
+                    if (excludeCheck || (!excludeCheck && !IsInCheck(newPosition)))
                         isValid = true;
-                    }
-                }
-                // If moving diagonally
-                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
-                {
-                    // If an enemy piece is encountered
-                    if (otherPiece != null && otherPiece.tag != this.tag)
-                    {
-                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                        {
-                            isValid = true;
-                        }
-                    }
-                }
-                encounteredEnemy = otherPiece;
-                if (this.name.Contains("RoyalP") && this.tag == "White")
-                {
-                    Transform kingT = GetKingTransform();
-                    if (kingT != null && kingT.position.y > oldPosition.y)
-                    {
-                        // two-square forward
-                        if (oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y)
-                        {
-                            // must have no blockers on the way or at the destination
-                            bool pathClear =
-                                GetPieceOnPosition(newPosition.x, oldPosition.y + 1) == null &&
-                                GetPieceOnPosition(newPosition.x, newPosition.y) == null;
-                            if (pathClear)
-                            {
-                                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                                {
-                                    isValid = true;
-                                }
-                            }
-                        }
-                    }
+                    encounteredEnemy = otherPiece;
                 }
             }
         }
         if (this.name.Contains("ScavP"))
         {
             // ───── ScavP “scavenger dash” ─────
-            // White-only: if the last move captured an enemy, allow ScavP to move two
-            // ranks forward (old.y+2), provided both the square immediately ahead
-            // and the destination are empty.
-            if (this.name.Contains("ScavP") && this.tag == "White")
-            {
-                // assumes GameController.LastMoveCaptured is set true/false each turn
-                if (GameController.LastMoveCaptured)
-                {
-                    // two-square forward dash
-                    if (oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y)
-                    {
-                        // both intermediate and target squares must be clear
-                        bool pathClear =
-                            GetPieceOnPosition(newPosition.x, oldPosition.y + 1) == null &&
-                            GetPieceOnPosition(newPosition.x, newPosition.y) == null;
-                        if (pathClear)
-                        {
-                            if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                            {
-                                isValid = true;
-                            }
-                        }
-                    }
-                }
-            }
-            // If the new position is on the rank above (White) or below (Black)
-            else if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
-               (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
+            // 1) Standard pawn-like move: one forward or diagonal capture
+            if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
+                (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
             {
                 GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
-
-                // If moving forward
+                // 1a) single-square forward
                 if (oldPosition.x == newPosition.x && otherPiece == null)
                 {
-                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                    {
+                    if (excludeCheck || !IsInCheck(newPosition))
                         isValid = true;
-                    }
                 }
-                // If moving diagonally
-                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                // 1b) one-square diagonal capture
+                else if (Mathf.Abs(oldPosition.x - newPosition.x) == 1
+                         && otherPiece != null && otherPiece.tag != this.tag)
                 {
-                    // If an enemy piece is encountered
-                    if (otherPiece != null && otherPiece.tag != this.tag)
-                    {
-                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                        {
-                            isValid = true;
-                        }
-                    }
+                    if (excludeCheck || !IsInCheck(newPosition))
+                        isValid = true;
                 }
                 encounteredEnemy = otherPiece;
+            }
+            // 2) Extra two-square dash if White and last turn captured an enemy
+            else if (this.tag == "White" && GameController.LastMoveCaptured
+                     && oldPosition.x == newPosition.x
+                     && oldPosition.y + 2 == newPosition.y)
+            {
+                // both intermediate and destination squares must be empty
+                bool pathClear =
+                    GetPieceOnPosition(newPosition.x, oldPosition.y + 1) == null &&
+                    GetPieceOnPosition(newPosition.x, newPosition.y) == null;
+                if (pathClear && (excludeCheck || !IsInCheck(newPosition)))
+                    isValid = true;
+                // no capture on a dash
+                encounteredEnemy = null;
             }
         }
         if (this.name.Contains("SlaveP"))
