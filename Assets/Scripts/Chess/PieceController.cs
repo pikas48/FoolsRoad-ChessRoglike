@@ -26,7 +26,11 @@ public class PieceController : MonoBehaviour
     private bool moved = false;    
     // When false, GameController’s respawn logic will skip this piece
     public bool CanRespawn { get; set; } = true;
+    private bool destroyAfterMove = false;
 
+    private bool retaliateAfterMove = false;
+    private PieceController retaliationShieldController = null;
+    private Vector3 retaliationTarget;
     void Awake()
     {
         GameController = FindObjectOfType<GameController>();
@@ -128,8 +132,9 @@ public class PieceController : MonoBehaviour
             // If enemy captured ANY pawn
             // see if friendly ShieldWP was sitting immediately left or right
             // If so, destroy the capturing piece.
-            if (encounteredEnemy != null
-                && (encounteredEnemy.name.EndsWith("P") || encounteredEnemy.name.Contains("Pawn")))
+            if (encounteredEnemy != null && (encounteredEnemy.name.EndsWith("P") || 
+                encounteredEnemy.name.Contains("Pawn")) && (this.name.Contains("Pawn") || 
+                this.name.Contains("Knight") || this.name.Contains("Bishop")))
             {
                 // Convert the pawn’s square to file/rank:
                 int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
@@ -154,7 +159,13 @@ public class PieceController : MonoBehaviour
                     {
                         // don’t punish king captures
                         if (!this.name.Contains("King"))
-                            Destroy(this.gameObject);
+                        {
+                            destroyAfterMove = true;
+                            retaliateAfterMove = true;
+                            retaliationShieldController = shield.GetComponent<PieceController>();
+                            retaliationTarget = newPosition;                            
+                            return true;
+                        }
                         break;
                     }
                 }
@@ -163,7 +174,17 @@ public class PieceController : MonoBehaviour
             if (encounteredEnemy != null && encounteredEnemy.name.Contains("SpearP")
                 && (this.name.Contains("Knight") || this.name.Contains("Bishop")))
             {
-                Destroy(this.gameObject);
+                // 1) destroy the capturer
+                destroyAfterMove = true;
+
+                // 2) clear any stale selection/highlights
+                GameController.DeselectPiece();
+
+                // 3) flip the turn so control returns to the other side
+                GameController.EndTurn();
+
+                // 4) bail out early to avoid any further movement logic
+                return true;
             }
 
             // ───── SlaveP “solidarity” ─────
@@ -482,20 +503,19 @@ public class PieceController : MonoBehaviour
             }
             else if (!isValid)
             {
-                // Only when our king is in check right now
+                // only consider block‐moves when the king is already in check
                 Transform kingT = GetKingTransform();
                 if (kingT != null && IsInCheck(kingT.position))
                 {
-                    // Find the checking piece (rook, bishop or queen)
                     var enemyContainer = (tag == "White" ? BlackPieces : WhitePieces).transform;
                     foreach (Transform enemy in enemyContainer)
                     {
                         string en = enemy.name;
-                        if ((en.Contains("Rook") || en.Contains("Bishop") || en.Contains("Queen"))
-                            && enemy.GetComponent<PieceController>()
-                                    .ValidateMovement(enemy.position, kingT.position, out _, true))
+                        if ((en.Contains("Rook") || en.Contains("Bishop") || en.Contains("Queen")) &&
+                            enemy.GetComponent<PieceController>()
+                                 .ValidateMovement(enemy.position, kingT.position, out _, true))
                         {
-                            // Compute board‐coords between king and attacker
+                            // compute all intervening squares
                             Vector2Int kC = new Vector2Int(
                                 Mathf.RoundToInt(kingT.position.x - ChessUtils.MinCoord),
                                 Mathf.RoundToInt(kingT.position.y - ChessUtils.MinCoord));
@@ -512,15 +532,19 @@ public class PieceController : MonoBehaviour
                                 between.Add(cursor);
                                 cursor += new Vector2Int(sx, sy);
                             }
-                            // If our move lands on one of those squares, allow it
+
+                            // only allow block if we land on one of those squares
                             Vector2Int target = new Vector2Int(
                                 Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord),
                                 Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord));
                             if (between.Contains(target))
                             {
-                                isValid = true;
-                                // re-assign in case we're capturing the attacker
-                                encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+                                // **new**: ensure that, *after* moving, the king is not in check
+                                if (excludeCheck || (!excludeCheck && !IsInCheck(newPosition)))
+                                {
+                                    isValid = true;
+                                    encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+                                }
                             }
                             break;
                         }
@@ -961,6 +985,14 @@ public class PieceController : MonoBehaviour
                     GameController.EndTurn();
                 }
             }
+            // ───── execute scheduled ShieldWP retaliation ─────
+            if (retaliateAfterMove && retaliationShieldController != null)
+            {
+                retaliationShieldController.MovePiece(retaliationTarget, true);
+                retaliateAfterMove = false;
+                retaliationShieldController = null;
+            }
+            if (destroyAfterMove) Destroy(gameObject);
         }
     }
     void MoveDiagonally()
@@ -978,6 +1010,14 @@ public class PieceController : MonoBehaviour
                     GameController.DeselectPiece();
                     GameController.EndTurn();
                 }
+                // ───── execute scheduled ShieldWP retaliation ─────
+                if (retaliateAfterMove && retaliationShieldController != null)
+                {
+                    retaliationShieldController.MovePiece(retaliationTarget, true);
+                    retaliateAfterMove = false;
+                    retaliationShieldController = null;
+                }
+                if (destroyAfterMove) Destroy(gameObject);
             }
         }
     }
