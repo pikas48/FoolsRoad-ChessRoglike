@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 using static UnityEngine.GraphicsBuffer;
 
@@ -38,6 +39,22 @@ public class GameController : MonoBehaviour
     [Header("Move Highlight")]
     public GameObject MoveHighlightPrefab;
     private List<GameObject> moveHighlights = new List<GameObject>();
+    [Header("Undo Testing")]
+    public Button UndoWhiteButton;    // assign in Inspector
+    // when true, Skip the EndTurn() inside DoAIMove to avoid a second toggle
+    public static bool skipNextAICallToEndTurn = false;
+    private struct PieceState
+    {
+        public PieceController pc;
+        public Vector3 pos;
+        public bool active;
+    }
+    private class BoardSnapshot
+    {
+        public List<PieceState> whiteStates = new();
+        public List<PieceState> blackStates = new();
+    }
+    private List<BoardSnapshot> whiteHistory = new();
 
     // Use this for initialization
     void Start()
@@ -49,6 +66,7 @@ public class GameController : MonoBehaviour
 
         if (RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue)
             InitializeRandomSetup();
+        SnapshotBoard();
     }    
     void InitializeRandomSetup()
     {
@@ -265,6 +283,7 @@ public class GameController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (UndoWhiteButton != null) UndoWhiteButton.interactable = WhiteTurn;
         // keep the inspector field in sync
         lastMoveCapturedInspector = LastMoveCaptured;
         if (!Input.GetMouseButtonDown(0)) return;
@@ -374,6 +393,8 @@ public class GameController : MonoBehaviour
     {
         // Flip the active side
         WhiteTurn = !WhiteTurn;
+        bool wasWhite = WhiteTurn;
+        if (wasWhite) SnapshotBoard();   // record board _after_ a White move
         //  Always log a single “in check” if the side to move is attacked
         //  Find the king transform and the enemy pieces container        
         var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
@@ -444,6 +465,8 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
+        
+        skipNextAICallToEndTurn = false;
         // pass empty history, rely solely on our freshly-built StartingFEN
         string best = StockfishAI.GetBestMove(
             /* moveHistory */ "",
@@ -496,7 +519,9 @@ public class GameController : MonoBehaviour
         Debug.Log($"[AI Move] {pieceName} from {fromSq} to {toSq}");
         while (pc.IsMoving())
             yield return null;
-        EndTurn();
+        // **only** call EndTurn() if we didn’t already flip it in a special‐capture
+        if (skipNextAICallToEndTurn == false)
+            EndTurn();
     }    
     public void AppendToHistory(string uciMove)
     {        
@@ -536,6 +561,57 @@ public class GameController : MonoBehaviour
             SceneManager.LoadScene("GameOverScene");
         }
     }
+    // Call at Start and after each White move finishes
+    void SnapshotBoard()
+    {
+        var snap = new BoardSnapshot();
+        foreach (Transform t in WhitePieces.transform)
+            snap.whiteStates.Add(new PieceState
+            {
+                pc = t.GetComponent<PieceController>(),
+                pos = t.position,
+                active = t.gameObject.activeSelf
+            });
+        foreach (Transform t in BlackPieces.transform)
+            snap.blackStates.Add(new PieceState
+            {
+                pc = t.GetComponent<PieceController>(),
+                pos = t.position,
+                active = t.gameObject.activeSelf
+            });
+        whiteHistory.Add(snap);
+    }
+
+    public void UndoLastWhiteTurn()
+    {
+        if (!WhiteTurn || whiteHistory.Count < 2) return;
+        // drop the most recent (current) state
+        whiteHistory.RemoveAt(whiteHistory.Count - 1);
+        var snap = whiteHistory[^1];
+
+            // restore White pieces (skip any that no longer exist)
+            foreach (var ps in snap.whiteStates)
+            {
+                    if (ps.pc != null)               
+                    {
+                        ps.pc.transform.position = ps.pos;
+                        ps.pc.gameObject.SetActive(ps.active);
+                    }
+            }
+            // restore Black pieces
+            foreach (var ps in snap.blackStates)
+            {
+                    if (ps.pc != null)
+                    {
+                            ps.pc.transform.position = ps.pos;
+                            ps.pc.gameObject.SetActive(ps.active);
+                    }
+            }
+
+        DeselectPiece();
+        ClearMoveHighlights();
+    }
+
     string GetFENCode(PieceController pc)
     {
         bool white = pc.tag == "White";
@@ -631,7 +707,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("BmK")) return 12;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
-        if (go.name.Contains("SpearP")) return 2;
+        if (go.name.Contains("SpearP")) return 1;
         if (go.name.Contains("GuardP")) return 2;
         if (go.name.Contains("ShieldWP")) return 3;
         if (go.name.Contains("RoyalP")) return 3;

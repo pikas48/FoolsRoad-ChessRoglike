@@ -65,171 +65,193 @@ public class PieceController : MonoBehaviour
                 MoveSideBySide();
             }
         }
-    }    
+    }
     public bool MovePiece(Vector3 newPosition, bool castling = false)
     {
-        
         GameObject encounteredEnemy = null;
-        newPosition.z = this.transform.position.z;
-        this.oldPosition = this.transform.position;
+        // keep z constant
+        newPosition.z = transform.position.z;
+        this.oldPosition = transform.position;
+
+        // validate move (or castle)…
         if (castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
         {
-            // only log if it’s the player's move
+            // ——— Logging ———
             if (GameController.WhiteTurn)
             {
-                string fromSq = ChessUtils.PosToUCI(this.transform.position);
+                string fromSq = ChessUtils.PosToUCI(transform.position);
                 string toSq = ChessUtils.PosToUCI(newPosition);
-                Debug.Log($"[MovePiece] {this.name} from {fromSq} to {toSq}");
+                Debug.Log($"[MovePiece] {name} from {fromSq} to {toSq}");
             }
-            // Double-step
-            if (this.name.Contains("Pawn") && Mathf.Abs(oldPosition.y - newPosition.y) == 2)
+
+            // ——— Pawn double-step & promotion & castling ———
+            if (name.Contains("Pawn") && Mathf.Abs(oldPosition.y - newPosition.y) == 2)
             {
-                this.DoubleStep = true;
+                DoubleStep = true;
             }
-            // Promotion
-            else if (this.name.Contains("Pawn") && (newPosition.y == HighestRankY || newPosition.y == LowestRankY))
+            else if (name.Contains("Pawn") && (newPosition.y == HighestRankY || newPosition.y == LowestRankY))
             {
-                this.Promote();
+                Promote();
             }
-            // Castling
-            else if (this.name.Contains("King") && Mathf.Abs(oldPosition.x - newPosition.x) == 2)
+            else if (name.Contains("King") && Mathf.Abs(oldPosition.x - newPosition.x) == 2)
             {
-                if (oldPosition.x - newPosition.x == 2) // queenside castling
+                // queenside?
+                if (oldPosition.x - newPosition.x == 2)
                 {
-                    GameObject rook = GetPieceOnPosition(oldPosition.x - 4, oldPosition.y, this.tag);
-                    Vector3 newRookPosition = oldPosition;
-                    newRookPosition.x -= 1;
-                    rook.GetComponent<PieceController>().MovePiece(newRookPosition, true);
+                    GameObject rook = GetPieceOnPosition(oldPosition.x - 4, oldPosition.y, tag);
+                    Vector3 newRookPos = oldPosition; newRookPos.x -= 1;
+                    rook.GetComponent<PieceController>().MovePiece(newRookPos, true);
                 }
-                else if (oldPosition.x - newPosition.x == -2) // kingside castling
+                else // kingside
                 {
-                    GameObject rook = GetPieceOnPosition(oldPosition.x + 3, oldPosition.y, this.tag);
-                    Vector3 newRookPosition = oldPosition;
-                    newRookPosition.x += 1;
-                    rook.GetComponent<PieceController>().MovePiece(newRookPosition, true);
+                    GameObject rook = GetPieceOnPosition(oldPosition.x + 3, oldPosition.y, tag);
+                    Vector3 newRookPos = oldPosition; newRookPos.x += 1;
+                    rook.GetComponent<PieceController>().MovePiece(newRookPos, true);
                 }
             }
-            this.moved = true;
-            this.newPositionY = newPosition;
-            this.newPositionY.x = this.transform.position.x;
-            this.newPositionX = newPosition;
-            MovingY = true; // Start movement
+
+            // ——— Start the actual move animation ———
+            moved = true;
+            newPositionY = newPosition; newPositionY.x = transform.position.x;
+            newPositionX = newPosition;
+            MovingY = true;
+
+            // ——— Special‐capture logic ———
             if (encounteredEnemy != null)
             {
-                // ───── DevotP “no resurrection” ─────
-                // If DevotP captured DemonBlack
-                if (this.name.Contains("DevotP") && encounteredEnemy.tag == "DemonBlack")
+                // DevotP: prevent respawn of DemonBlack
+                if (name.Contains("DevotP") && encounteredEnemy.tag == "DemonBlack")
+                    encounteredEnemy.GetComponent<PieceController>().CanRespawn = false;
+
+                // ───── SpearP “thorns” ─────
+                if (encounteredEnemy.name.Contains("SpearP") &&
+                    (name.Contains("Knight") || name.Contains("Bishop")))
                 {
-                    var pc = encounteredEnemy.GetComponent<PieceController>();
-                    if (pc != null)
-                        pc.CanRespawn = false;
+                    // pretend both attacker & pawn no longer exist
+                    var ignored = new GameObject[] { this.gameObject, encounteredEnemy };
+
+                    // test pawn’s friendly king
+                    var spearpPC = encounteredEnemy.GetComponent<PieceController>();
+                    Transform friendlyK = spearpPC.GetKingTransform();
+                    bool friendlyInCheck = spearpPC.IsInCheck(friendlyK.position, ignored);
+
+                    // test capturer’s own king
+                    Transform capturerK = GetKingTransform();
+                    bool capturerInCheck = IsInCheck(capturerK.position, ignored);
+
+                    // now do the actual capture
+                    Destroy(encounteredEnemy);
+                    if (tag == "White") GameController.LastMoveCaptured = true;
+
+                    // only self-destruct if neither king is left in check
+                    if (!friendlyInCheck && !capturerInCheck)
+                        destroyAfterMove = true;
+
+                    GameController.skipNextAICallToEndTurn = true;
+                    GameController.DeselectPiece();
+                    GameController.EndTurn();
+                    return true;
                 }
-                Destroy(encounteredEnemy);
-                if (this.tag == "White") GameController.LastMoveCaptured = true;
-            }
-            if (this.tag == "White" && encounteredEnemy == null) GameController.LastMoveCaptured = false;
-            // ───── ShieldWP “retaliation” ─────
-            // If enemy captured ANY pawn
-            // see if friendly ShieldWP was sitting immediately left or right
-            // If so, destroy the capturing piece.
-            if (encounteredEnemy != null && (encounteredEnemy.name.EndsWith("P") || 
-                encounteredEnemy.name.Contains("Pawn")) && (this.name.Contains("Pawn") || 
-                this.name.Contains("Knight") || this.name.Contains("Bishop")))
-            {
-                // Convert the pawn’s square to file/rank:
-                int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
-                // only check left/right
-                var dirs = new Vector2Int[] 
+                // ───── ShieldWP “retaliation w/ move‐safety” ─────
+                if ((encounteredEnemy.name.EndsWith("P") || encounteredEnemy.name.Contains("Pawn")) &&
+                    (name.Contains("Knight") || name.Contains("Bishop") || name.Contains("Pawn")))
                 {
-                    new Vector2Int( 1,  0),
-                    new Vector2Int(-1,  0),
-                };
-                foreach (var d in dirs)
-                {
-                    var sc = new Vector2Int(capFile + d.x, capRank + d.y);
-                    if (sc.x < 0 || sc.x > 7) continue;           // off-board skip
+                    // 1) destroy the pawn that was just taken
+                    Destroy(encounteredEnemy);
+                    if (tag == "White") GameController.LastMoveCaptured = true;
 
-                    var world = ChessUtils.CoordToWorld(sc, 0f);
-                    var shield = GetPieceOnPosition(world.x, world.y);
-
-                    if (shield != null
-                     && shield.name.Contains("ShieldWP")
-                     && shield.tag == encounteredEnemy.tag)
+                    // 2) find any ShieldWP immediately left/right of that square
+                    int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+                    int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                    foreach (var d in new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0) })
                     {
-                        // don’t punish king captures
-                        if (!this.name.Contains("King"))
+                        var sc = new Vector2Int(capFile + d.x, capRank + d.y);
+                        if (sc.x < 0 || sc.x > 7) continue;
+                        var world = ChessUtils.CoordToWorld(sc, 0f);
+                        var shield = GetPieceOnPosition(world.x, world.y);
+                        if (shield == null ||
+                            !shield.name.Contains("ShieldWP") ||
+                            shield.tag != encounteredEnemy.tag ||
+                            this.name.Contains("King"))
+                            continue;
+
+                        // 3) simulate that shield moves to the capture‐square
+                        var shieldPC = shield.GetComponent<PieceController>();
+                        var oldPos = shield.transform.position;
+                        var oldParent = shield.transform.parent;
+                        shield.transform.position = newPosition;
+
+                        // 4) build ignore‐list for the captured piece (the attacker)
+                        var ignored = new GameObject[] { this.gameObject };
+
+                        // 5) test both kings
+                        Transform whiteK = shieldPC.GetKingTransform();                                  // white king :contentReference[oaicite:0]{index=0}:contentReference[oaicite:1]{index=1}
+                        bool whiteInCheck = shieldPC.IsInCheck(whiteK.position, ignored);                // uses ignore-list overload :contentReference[oaicite:2]{index=2}:contentReference[oaicite:3]{index=3}
+
+                        Transform blackK = GetKingTransform();                                          // black king
+                        bool blackInCheck = IsInCheck(blackK.position, ignored);
+
+                        // 6) restore shield
+                        shield.transform.position = oldPos;
+                        shield.transform.SetParent(oldParent, worldPositionStays: true);
+
+                        // 7) only schedule retaliation if safe for both sides
+                        if (!whiteInCheck && !blackInCheck)
                         {
                             destroyAfterMove = true;
                             retaliateAfterMove = true;
-                            retaliationShieldController = shield.GetComponent<PieceController>();
-                            retaliationTarget = newPosition;                            
-                            return true;
+                            retaliationShieldController = shieldPC;
+                            retaliationTarget = newPosition;
+
+                            GameController.skipNextAICallToEndTurn = true;
+                            // end Black’s turn immediately so highlights clear
+                            GameController.DeselectPiece();
+                            GameController.EndTurn();
                         }
-                        break;
+                        return true;
                     }
                 }
-            }
-            // if captured a SpearP with a Knight or Bishop, destroy the capturer too
-            if (encounteredEnemy != null && encounteredEnemy.name.Contains("SpearP")
-                && (this.name.Contains("Knight") || this.name.Contains("Bishop")))
-            {
-                // 1) destroy the capturer
-                destroyAfterMove = true;
-
-                // 2) clear any stale selection/highlights
-                GameController.DeselectPiece();
-
-                // 3) flip the turn so control returns to the other side
-                GameController.EndTurn();
-
-                // 4) bail out early to avoid any further movement logic
-                return true;
-            }
-
-            // ───── SlaveP “solidarity” ─────
-            // If captured a SlaveP, also destroy one adjacent SlaveP (left or right) at random.
-            if (encounteredEnemy != null && encounteredEnemy.name.Contains("SlaveP"))
-            {
-                // compute file/rank of the square where the SlaveP died
-                int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
-                // check left (-1) and right (+1)
-                var dirs = new Vector2Int[] 
+                // SlaveP “solidarity”
+                if (encounteredEnemy.name.Contains("SlaveP"))
                 {
-                    new Vector2Int(-1, 0),
-                    new Vector2Int( 1, 0)
-                };
-                var candidates = new List<GameObject>();
-                foreach (var d in dirs)
-                {
-                    var sc = new Vector2Int(capFile + d.x, capRank + d.y);
-                    // skip off-board
-                    if (sc.x < 0 || sc.x > 7) continue;
-                    // world position of that square
-                    var world = ChessUtils.CoordToWorld(sc, this.transform.position.z);
-                    var pawn = GetPieceOnPosition(world.x, world.y);
-                    // if there’s a SlaveP of the same color, queue it
-                    if (pawn != null
-                     && pawn.name.Contains("SlaveP")
-                     && pawn.tag == encounteredEnemy.tag)
+                    int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+                    int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                    var dirs = new[] { new Vector2Int(-1, 0), new Vector2Int(1, 0) };
+                    var candidates = new List<GameObject>();
+                    foreach (var d in dirs)
                     {
-                        candidates.Add(pawn);
+                        var sc = new Vector2Int(capFile + d.x, capRank + d.y);
+                        if (sc.x < 0 || sc.x > 7) continue;
+                        var world = ChessUtils.CoordToWorld(sc, transform.position.z);
+                        var pawn = GetPieceOnPosition(world.x, world.y);
+                        if (pawn != null &&
+                            pawn.name.Contains("SlaveP") &&
+                            pawn.tag == encounteredEnemy.tag)
+                        {
+                            candidates.Add(pawn);
+                        }
                     }
+                    if (candidates.Count > 0)
+                        Destroy(candidates[Random.Range(0, candidates.Count)]);
                 }
-                if (candidates.Count > 0)
-                {
-                    // randomly pick one to destroy
-                    int idx = Random.Range(0, candidates.Count);
-                    Destroy(candidates[idx]);
-                }
+
+                // …and finally, any other capture
+                Destroy(encounteredEnemy);
+                if (tag == "White") GameController.LastMoveCaptured = true;
             }
-            // only add to MoveHistory if this is *not* the rook's secondary castling move
+            else if (tag == "White")
+            {
+                GameController.LastMoveCaptured = false;
+            }
+
+            // ——— Record in history & finish ———
             if (!castling)
-                {
-                    string uci = ChessUtils.PosToUCI(oldPosition) + ChessUtils.PosToUCI(newPosition);
-                    GameController.AppendToHistory(uci);
-                }
+            {
+                string uci = ChessUtils.PosToUCI(oldPosition)
+                           + ChessUtils.PosToUCI(newPosition);
+                GameController.AppendToHistory(uci);
+            }
+
             return true;
         }
         else
@@ -930,8 +952,8 @@ public class PieceController : MonoBehaviour
             }
         }
         return count;
-    }        
-    public bool IsInCheck(Vector3 potentialPosition)
+    }
+    public bool IsInCheck(Vector3 potentialPosition, GameObject[] ignore = null)
     {
         bool isInCheck = false;
         Vector3 original = transform.position;
@@ -947,10 +969,16 @@ public class PieceController : MonoBehaviour
         var enemyContainer = (tag == "White" ? BlackPieces : WhitePieces).transform;
         foreach (Transform enemy in enemyContainer)
         {
-            // skip the piece that would be captured
+            // skip any “ignored” pieces
+            if (ignore != null && ignore.Contains(enemy.gameObject))
+                continue;
+
+            // skip the piece on the square we just moved to
             if (enemy.position.x == potentialPosition.x
              && enemy.position.y == potentialPosition.y)
                 continue;
+
+            // if they can legally move to our king’s square, we’re in check
             if (enemy.GetComponent<PieceController>()
                      .ValidateMovement(enemy.position, kingPos, out _, true))
             {
