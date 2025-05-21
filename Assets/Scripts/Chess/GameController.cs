@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.Text;
 
 using static UnityEngine.GraphicsBuffer;
 
@@ -67,6 +68,8 @@ public class GameController : MonoBehaviour
         if (RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue)
             InitializeRandomSetup();
         SnapshotBoard();
+        StartingFEN = GenerateCurrentFEN();
+        MoveHistory = "";
     }    
     void InitializeRandomSetup()
     {
@@ -240,46 +243,75 @@ public class GameController : MonoBehaviour
     StartingFEN = GenerateCurrentFEN();
     MoveHistory = "";
     WhiteTurn = true;
-    }   
+    }
     string GenerateCurrentFEN()
     {
-        var sb = new System.Text.StringBuilder();
-        // ranks 8 down to 1
-        for (int rank = 7; rank >= 0; rank--)
+        // 1) Build an empty 8×8 grid
+        char?[,] grid = new char?[8, 8];
+
+        // 2) Place every White piece
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var pc = t.GetComponent<PieceController>();
+            // compute file/rank 0..7
+            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
+            char code = GetFENCode(pc);
+            if ("prnbqkPRNBQK".IndexOf(code) >= 0)
+            {
+                grid[rank, file] = code;
+            }
+            else
+            {
+                Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
+                // leave grid[rank,file] null so it becomes an empty square
+            }
+        }
+
+        // 3) Place every Black piece
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var pc = t.GetComponent<PieceController>();
+            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
+            char code = GetFENCode(pc);
+            if ("prnbqkPRNBQK".IndexOf(code) >= 0)
+            {
+                grid[rank, file] = code;
+            }
+            else
+            {
+                Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
+                // leave grid[rank,file] null so it becomes an empty square
+            }
+        }
+
+        // 4) Build the FEN string
+        var sb = new StringBuilder();
+        for (int r = 7; r >= 0; r--)
         {
             int empty = 0;
-            for (int file = 0; file < 8; file++)
+            for (int f = 0; f < 8; f++)
             {
-                // world‐space center of this square
-                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(file, rank), 0);
-                // get *all* colliders here
-                var hits = Physics2D.OverlapPointAll(world);
-                // pick the first PieceController, if any
-                PieceController pc = hits
-                    .Select(h => h.GetComponentInParent<PieceController>())
-                    .FirstOrDefault(p => p != null);
-                if (pc == null)
-                {
-                    empty++;
-                }
+                if (grid[r, f] == null) { empty++; }
                 else
                 {
-                    // flush any empty‐count
                     if (empty > 0) { sb.Append(empty); empty = 0; }
-
-                    // append the appropriate FEN char
-                    sb.Append(GetFENCode(pc));
+                    sb.Append(grid[r, f]);
                 }
             }
             if (empty > 0) sb.Append(empty);
-            if (rank > 0) sb.Append('/');
+            if (r > 0) sb.Append('/');
         }
-        // now append the side-to-move correctly:
+
+        // 5) Side to move + (no castling/en-passant in custom positions) + clocks
         sb.Append(WhiteTurn ? " w " : " b ");
-        // side to move, castling, en passant, half/full move clocks:
-        sb.Append(" w - - 0 1");
+        sb.Append("- - 0 1");
+
         return sb.ToString();
-    }    
+    }
     // Update is called once per frame
     void Update()
     {
@@ -394,9 +426,8 @@ public class GameController : MonoBehaviour
         // Flip the active side
         WhiteTurn = !WhiteTurn;
         bool wasWhite = WhiteTurn;
-        if (wasWhite) SnapshotBoard();   // record board _after_ a White move
-        //  Always log a single “in check” if the side to move is attacked
-        //  Find the king transform and the enemy pieces container        
+        if (wasWhite) SnapshotBoard();
+
         var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
         Transform kingT = container
             .Cast<Transform>()
@@ -435,11 +466,7 @@ public class GameController : MonoBehaviour
                     if (blackInCheck) Checkmate();
                     else Stalemate();
                     return;
-                }
-                //  recompute FEN each turn & clear old move history 
-                StartingFEN = GenerateCurrentFEN();
-                MoveHistory = "";
-                // otherwise let Stockfish play
+                }                
                 StartCoroutine(DoAIMove());
             }
             return;
@@ -465,64 +492,118 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
-        
+        const int MAX_AI_RETRIES = 3;
+        int aiRetries = 0;
+
         skipNextAICallToEndTurn = false;
-        // pass empty history, rely solely on our freshly-built StartingFEN
-        string best = StockfishAI.GetBestMove(
-            /* moveHistory */ "",
-            /* fenOverride */ StartingFEN);
-        if (string.IsNullOrEmpty(best))
+        yield return new WaitUntil(() => !AnyPiecesMoving());
+
+        string best, fromSq, toSq;
+        Vector2Int[] coords;
+        Transform fromT;
+        PieceController pc;
+        Vector3 target;
+
+        // keep asking until we get a valid move or exhaust retries
+        while (true)
         {
-            Debug.LogWarning("Stockfish failed to return a move");
-            EndTurn();
-            yield break;
+            // 1) rebuild exactly-synced FEN
+            StartingFEN = GenerateCurrentFEN();
+
+            // 2) ask Stockfish
+            best = StockfishAI.GetBestMove("", StartingFEN);
+            if (string.IsNullOrEmpty(best))
+            {
+                Debug.LogWarning("Stockfish failed to return a move");
+                EndTurn();
+                yield break;
+            }
+            if (best == "(none)")
+            {
+                Debug.Log("Black has no legal replies—game over.");
+                Checkmate();
+                yield break;
+            }
+
+            // 3) parse UCI
+            coords = ChessUtils.UCIToCoords(best);
+            fromSq = best.Substring(0, 2);
+            toSq = best.Substring(2, 2);
+
+            // 4) find the piece by UCI
+            fromT = BlackPieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => ChessUtils.PosToUCI(t.position) == fromSq);
+
+            if (fromT == null)
+            {
+                aiRetries++;
+                Debug.LogWarning($"[DoAIMove] engine said “{fromSq}->{toSq}” but no Black piece on {fromSq}; retry #{aiRetries}");
+                if (aiRetries >= MAX_AI_RETRIES)
+                {
+                    Debug.LogError($"[DoAIMove] Stockfish failed {aiRetries}× on FEN {StartingFEN}");
+                    EndTurn();
+                    yield break;
+                }
+                yield return null;
+                continue;
+            }
+
+            // 5) validate movement rules
+            pc = fromT.GetComponent<PieceController>();
+            target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
+
+            if (!pc.ValidateMovement(fromT.position, target, out _, true))
+            {
+                aiRetries++;
+                Debug.LogWarning($"Engine returned illegal move {best}, retry #{aiRetries}; retrying…");
+                if (aiRetries >= MAX_AI_RETRIES)
+                {
+                    Debug.LogError($"[DoAIMove] Stockfish invalid after {aiRetries} retries — FEN {StartingFEN}");
+                    EndTurn();
+                    yield break;
+                }
+                yield return null;
+                continue;
+            }
+
+            // 6) finally, execute the move
+            bool moved = pc.MovePiece(target);
+            if (!moved)
+            {
+                // force it if ValidateMovement said it was okay (e.g. in-check override)
+                GameObject dummy;
+                if (pc.ValidateMovement(fromT.position, target, out dummy, true))
+                    moved = true;
+            }
+            if (!moved)
+            {
+                Debug.LogError($"[DoAIMove] invalid AI move {fromSq}->{toSq} for {fromT.name} — FEN was: {StartingFEN}");
+                EndTurn();
+                yield break;
+            }
+
+            Debug.Log($"[AI Move] {fromT.name} from {fromSq} to {toSq}");
+            break;
         }
-        //  Engine says “(none)” when it’s been mated / has no legal reply
-        if (best == "(none)")
-        {
-            Debug.Log("Black has no legal replies—game over.");
-            Checkmate();
-            yield break;
-        }
-        var coords = ChessUtils.UCIToCoords(best);
-        float fromX = coords[0].x + ChessUtils.MinCoord;
-        float fromY = coords[0].y + ChessUtils.MinCoord;        
-        const float tol = 0.05f;  // a few centimeters of slack
-        var fromT = BlackPieces.transform
-            .Cast<Transform>()
-            .FirstOrDefault(t =>
-                Mathf.Abs(t.position.x - fromX) < tol &&
-                Mathf.Abs(t.position.y - fromY) < tol);
-        if (fromT == null)
-        {
-            Debug.LogError(
-            $"[DoAIMove] couldn’t find Black piece “{best.Substring(0, 2)}” at ({fromX:F2}, {fromY:F2})"
-            );
-            EndTurn();
-            yield break;
-        }
-        var pc = fromT.GetComponent<PieceController>();
-        Vector3 target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
-        // parse UCI into from/to
-        string fromSq = best.Substring(0, 2);
-        string toSq = best.Substring(2, 2);
-        // grab the piece’s GameObject name
-        string pieceName = fromT.name;
-        // —— GUARD THE MOVE & LOG ONLY ON SUCCESS ——  
-        bool moved = pc.MovePiece(target);
-        if (!moved)
-        {
-            Debug.LogError($"[DoAIMove] invalid AI move {fromSq}->{toSq} for {pieceName}");
-            EndTurn();
-            yield break;
-        }
-        Debug.Log($"[AI Move] {pieceName} from {fromSq} to {toSq}");
+
+        // 7) wait for the piece to finish moving
         while (pc.IsMoving())
             yield return null;
-        // **only** call EndTurn() if we didn’t already flip it in a special‐capture
-        if (skipNextAICallToEndTurn == false)
+
+        // 8) end turn (unless a special-capture already did)
+        if (!skipNextAICallToEndTurn)
             EndTurn();
-    }    
+    }
+
+    private bool AnyPiecesMoving()
+    {
+        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
+            if (pc.IsMoving()) return true;
+        foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
+            if (pc.IsMoving()) return true;
+        return false;
+    }
     public void AppendToHistory(string uciMove)
     {        
         MoveHistory += uciMove + " ";
@@ -612,15 +693,21 @@ public class GameController : MonoBehaviour
         ClearMoveHighlights();
     }
 
-    string GetFENCode(PieceController pc)
+    char GetFENCode(PieceController pc)
     {
+        string name = pc.name.Trim();
         bool white = pc.tag == "White";
-        if (pc.name.EndsWith("P") || pc.name.Contains("Pawn")) return white ? "P" : "p";
-        if (pc.name.Contains("Knight")) return white ? "N" : "n";
-        if (pc.name.Contains("Bishop")) return white ? "B" : "b";
-        if (pc.name.Contains("Rook")) return white ? "R" : "r";
-        if (pc.name.Contains("Queen")) return white ? "Q" : "q";
-        if (pc.name.Contains("King")) return white ? "K" : "k";
+        if (name.Contains("SpearP"))
+            return white ? 'P' : 'p';
+        if (name.Contains("ShieldWP"))
+            return white ? 'P' : 'p';
+        if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
+        if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
+        if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
+        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
+        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
+        if (pc.name.Contains("King")) return white ? 'K' : 'k';
+        /*
         //kings==
         if (pc.name.Contains("CommandK")) return white ? "CK" : "ck";
         if (pc.name.Contains("SorcK")) return white ? "SK" : "sk";
@@ -631,7 +718,6 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("GodK")) return white ? "GK" : "gk";
         if (pc.name.Contains("DuduK")) return white ? "DUK" : "duk";
         if (pc.name.Contains("BmK")) return white ? "BMK" : "bmk";
-        /*
         //pawns==
         if (pc.name.Contains("ArcherP")) return white ? "AP" : "ap";
         if (pc.name.Contains("SpearP")) return white ? "SP" : "sp";
@@ -645,7 +731,6 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("AmbushP")) return white ? "AMP" : "amp";
         if (pc.name.Contains("WolfP")) return white ? "WP" : "wp";
         if (pc.name.Contains("HdogP")) return white ? "HDP" : "hdp";
-        */
         //knights==
         if (pc.name.Contains("CavalryK")) return white ? "CAVK" : "cavk";
         if (pc.name.Contains("CptK")) return white ? "CPTK" : "cptk";
@@ -685,8 +770,8 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("SaintesQ")) return white ? "SQ" : "sq";
         if (pc.name.Contains("HuntresQ")) return white ? "HQ" : "hq";
         if (pc.name.Contains("LionQ")) return white ? "LQ" : "lq";
-        if (pc.name.Contains("VetQ")) return white ? "VETQ" : "vetq";
-        return "1";
+        if (pc.name.Contains("VetQ")) return white ? "VETQ" : "vetq";*/
+        throw new System.NotSupportedException($"No FEN mapping for “{pc.name}”");
     }
     int GetPieceValue(GameObject go)
     {
@@ -707,7 +792,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("BmK")) return 12;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
-        if (go.name.Contains("SpearP")) return 1;
+        if (go.name.Contains("SpearP")) return 3;
         if (go.name.Contains("GuardP")) return 2;
         if (go.name.Contains("ShieldWP")) return 3;
         if (go.name.Contains("RoyalP")) return 3;

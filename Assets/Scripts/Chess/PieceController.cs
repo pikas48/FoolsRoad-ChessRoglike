@@ -140,7 +140,7 @@ public class PieceController : MonoBehaviour
                     bool capturerInCheck = IsInCheck(capturerK.position, ignored);
 
                     // now do the actual capture
-                    Destroy(encounteredEnemy);
+                    DeactivateAndDestroy(encounteredEnemy);
                     if (tag == "White") GameController.LastMoveCaptured = true;
 
                     // only self-destruct if neither king is left in check
@@ -157,7 +157,7 @@ public class PieceController : MonoBehaviour
                     (name.Contains("Knight") || name.Contains("Bishop") || name.Contains("Pawn")))
                 {
                     // 1) destroy the pawn that was just taken
-                    Destroy(encounteredEnemy);
+                    DeactivateAndDestroy(encounteredEnemy);
                     if (tag == "White") GameController.LastMoveCaptured = true;
 
                     // 2) find any ShieldWP immediately left/right of that square
@@ -232,11 +232,11 @@ public class PieceController : MonoBehaviour
                         }
                     }
                     if (candidates.Count > 0)
-                        Destroy(candidates[Random.Range(0, candidates.Count)]);
+                        DeactivateAndDestroy(candidates[Random.Range(0, candidates.Count)]);
                 }
 
                 // …and finally, any other capture
-                Destroy(encounteredEnemy);
+                DeactivateAndDestroy(encounteredEnemy);
                 if (tag == "White") GameController.LastMoveCaptured = true;
             }
             else if (tag == "White")
@@ -896,6 +896,11 @@ public class PieceController : MonoBehaviour
         }
         return isValid;
     }
+    private void DeactivateAndDestroy(GameObject piece)
+    {
+        piece.SetActive(false);
+        Destroy(piece);
+    }
     GameObject GetPieceOnPosition(float positionX, float positionY, string color = null)
     {
         if (color == null || color.ToLower() == "white")
@@ -996,6 +1001,7 @@ public class PieceController : MonoBehaviour
             this.transform.SetPositionAndRotation(Vector3.Lerp(this.transform.position, newPositionY, Time.deltaTime * MoveSpeed), this.transform.rotation);
             if (this.transform.position == newPositionY)
             {
+                SnapToGrid();
                 MovingY = false;
                 MovingX = true;
             }
@@ -1006,6 +1012,7 @@ public class PieceController : MonoBehaviour
             if (this.transform.position == newPositionX)
             {
                 this.transform.SetPositionAndRotation(newPositionX, this.transform.rotation);
+                SnapToGrid();
                 MovingX = false;
                 if (GameController.SelectedPiece != null)
                 {
@@ -1020,7 +1027,7 @@ public class PieceController : MonoBehaviour
                 retaliateAfterMove = false;
                 retaliationShieldController = null;
             }
-            if (destroyAfterMove) Destroy(gameObject);
+            if (destroyAfterMove) DeactivateAndDestroy(gameObject);
         }
     }
     void MoveDiagonally()
@@ -1031,6 +1038,7 @@ public class PieceController : MonoBehaviour
             if (this.transform.position == newPositionX)
             {
                 this.transform.SetPositionAndRotation(newPositionX, this.transform.rotation);
+                SnapToGrid();
                 MovingY = false;
                 MovingX = false;
                 if (GameController.SelectedPiece != null)
@@ -1045,9 +1053,16 @@ public class PieceController : MonoBehaviour
                     retaliateAfterMove = false;
                     retaliationShieldController = null;
                 }
-                if (destroyAfterMove) Destroy(gameObject);
+                if (destroyAfterMove) DeactivateAndDestroy(gameObject);
             }
         }
+    }
+    private void SnapToGrid()
+    {
+        float min = ChessUtils.MinCoord;
+        float x = Mathf.Round((transform.position.x - min)) + min;
+        float y = Mathf.Round((transform.position.y - min)) + min;
+        transform.position = new Vector3(x, y, transform.position.z);
     }
     void Promote()
     {
