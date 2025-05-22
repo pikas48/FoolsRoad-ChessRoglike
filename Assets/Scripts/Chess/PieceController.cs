@@ -31,6 +31,7 @@ public class PieceController : MonoBehaviour
     private bool retaliateAfterMove = false;
     private PieceController retaliationShieldController = null;
     private Vector3 retaliationTarget;
+    //
     void Awake()
     {
         GameController = FindObjectOfType<GameController>();
