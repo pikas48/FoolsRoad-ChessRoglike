@@ -1886,8 +1886,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -100.7, y: -35.144836}
-  m_SizeDelta: {x: 160, y: 54.2897}
+  m_AnchoredPosition: {x: -52.967514, y: -35.144836}
+  m_SizeDelta: {x: 64.535, y: 54.2897}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &539648236
 MonoBehaviour:
@@ -2419,8 +2419,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 198, y: -190}
-  m_SizeDelta: {x: 160, y: 30}
+  m_AnchoredPosition: {x: 211.27228, y: -128}
+  m_SizeDelta: {x: 61.4554, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &725281825
 MonoBehaviour:
@@ -3507,8 +3507,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -197, y: -190}
-  m_SizeDelta: {x: 160, y: 30}
+  m_AnchoredPosition: {x: -220.58316, y: -124}
+  m_SizeDelta: {x: 62.8337, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1064365230
 MonoBehaviour:
@@ -6174,7 +6174,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Undo
 
-    (not working)'
+    (dead)'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

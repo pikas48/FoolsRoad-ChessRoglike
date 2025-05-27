@@ -492,7 +492,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &106850725
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -970,7 +969,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!4 &205190960 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8026937025171944055, guid: 4483c7d27db92cb4ea98611b79bb47dd,
@@ -1176,7 +1174,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &275966813
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2297,7 +2294,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &500061949
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2511,11 +2507,16 @@ MonoBehaviour:
   SelectedPiece: {fileID: 0}
   WhiteTurn: 1
   StockfishAI: {fileID: 0}
+  BlackIsAI: 1
   RandomizeWhitePieces: 0
   RandomizeBlackPieces: 0
   WhitePiecesCount: 8
   BlackPiecesCount: 8
   RandomizeBlackByValue: 0
+  lastMoveCapturedInspector: 0
+  MoveHighlightPrefab: {fileID: 2964312084591493220, guid: fd41a58a78b572d40b071681eda14d77,
+    type: 3}
+  UndoWhiteButton: {fileID: 0}
 --- !u!4 &541102416
 Transform:
   m_ObjectHideFlags: 0
@@ -3087,7 +3088,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &735523556
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3411,7 +3411,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &807262859
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3676,7 +3675,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &901348094
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3870,7 +3868,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &911601874
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4772,7 +4769,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!4 &1323071281 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7557281055795393771, guid: 9ffa33cb6efdca64aae101ee4149dd2e,
@@ -5077,7 +5073,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1430768696
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5342,7 +5337,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!4 &1492625973 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8026937025171944055, guid: 4483c7d27db92cb4ea98611b79bb47dd,
@@ -5719,7 +5713,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1 &1593952939
 GameObject:
   m_ObjectHideFlags: 0
@@ -5854,7 +5847,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!4 &1606976539 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2181321209377434332, guid: 0366a23607ccca24d802813b1f9ab792,
@@ -6160,7 +6152,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1624555173
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6438,7 +6429,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!1001 &1652477010
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7213,7 +7203,6 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
 --- !u!4 &1870407641 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3685996481153642054, guid: 27bb555f8e10fb141b69fc299d7cf567,
