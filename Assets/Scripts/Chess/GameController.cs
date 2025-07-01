@@ -44,6 +44,8 @@ public class GameController : MonoBehaviour
     public Button UndoWhiteButton;    // assign in Inspector
     // when true, Skip the EndTurn() inside DoAIMove to avoid a second toggle
     public static bool skipNextAICallToEndTurn = false;
+    public PieceController LastWhiteMovedPiece;
+
     private struct PieceState
     {
         public PieceController pc;
@@ -428,6 +430,14 @@ public class GameController : MonoBehaviour
         bool wasWhite = WhiteTurn;
         if (wasWhite) SnapshotBoard();
 
+        if (!WhiteTurn && LastWhiteMovedPiece != null && LastWhiteMovedPiece.name.Contains("BmKing"))
+        {
+            TryHdogPMove();
+            LastWhiteMovedPiece = null;
+        }
+
+
+
         var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
         Transform kingT = container
             .Cast<Transform>()
@@ -701,12 +711,17 @@ public class GameController : MonoBehaviour
             return white ? 'P' : 'p';
         if (name.Contains("ShieldWP"))
             return white ? 'P' : 'p';
+        if (name.Contains("HdogP"))
+            return white ? 'P' : 'p';
         if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
         if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
         if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
         if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
         if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
         if (pc.name.Contains("King")) return white ? 'K' : 'k';
+
+        if (pc.name.Contains("BmKing")) return white ? 'K' : 'k'; 
+
         /*
         //kings==
         if (pc.name.Contains("CommandK")) return white ? "CK" : "ck";
@@ -717,7 +732,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("NecroK")) return white ? "NK" : "nk";
         if (pc.name.Contains("GodK")) return white ? "GK" : "gk";
         if (pc.name.Contains("DuduK")) return white ? "DUK" : "duk";
-        if (pc.name.Contains("BmK")) return white ? "BMK" : "bmk";
+        if (pc.name.Contains("BmKing")) return white ? "BMK" : "bmk";
         //pawns==
         if (pc.name.Contains("ArcherP")) return white ? "AP" : "ap";
         if (pc.name.Contains("SpearP")) return white ? "SP" : "sp";
@@ -789,7 +804,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("NecroK")) return 12;
         if (go.name.Contains("GodK")) return 12;
         if (go.name.Contains("DuduK")) return 12;
-        if (go.name.Contains("BmK")) return 12;
+        if (go.name.Contains("BmKing")) return 12;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
         if (go.name.Contains("SpearP")) return 3;
@@ -846,7 +861,161 @@ public class GameController : MonoBehaviour
 
         return 0;
     }
+    void TryHdogPMove()
+    {
+        Debug.Log("[HdogP] Trying to trigger synergy...");
+        // 1. Find White BmK
+        Transform whiteKing = WhitePieces.transform
+            .Cast<Transform>()
+            .FirstOrDefault(t => t.name.Contains("BmKing") && t.gameObject.activeSelf);
+
+        if (whiteKing == null)
+        {
+            // No BmK = no special move
+            Debug.Log("[HdogP] No BmKing found on board!");
+            return;
+        }
+        Debug.Log($"[HdogP] Found BmKing at {whiteKing.position}");
+
+        // 2. Find all active HdogP
+        var hdogs = WhitePieces.transform
+            .Cast<Transform>()
+            .Where(t => t.name.Contains("HdogP") && t.gameObject.activeSelf)
+            .ToList();
+
+        if (hdogs.Count == 0)
+        {
+            Debug.Log("[HdogP] No active HdogP pieces found!");
+            return;
+        }
+        Debug.Log($"[HdogP] Found {hdogs.Count} HdogP pieces.");
+
+        // 3. Get king's grid coords
+        int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinCoord);
+        int kRank = Mathf.RoundToInt(whiteKing.position.y - ChessUtils.MinCoord);
+
+        // 4. List of potential adjacent empty squares
+        var potentialSquares = new List<Vector2Int>();
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                int nx = kFile + dx;
+                int ny = kRank + dy;
+                if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
+
+                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(nx, ny), 0f);
+                if (GetPieceOnPosition(world.x, world.y) == null)
+                {
+                    potentialSquares.Add(new Vector2Int(nx, ny));
+                }
+            }
+        }
+
+        if (potentialSquares.Count == 0)
+        {
+            Debug.Log("[HdogP] No empty adjacent squares next to BmKing!");
+            return;
+        }
+        Debug.Log($"[HdogP] {potentialSquares.Count} empty squares available next to BmKing.");
+        // 5. Randomly select one HdogP
+        var chosenHdog = hdogs[Random.Range(0, hdogs.Count)];
+        var chosenPC = chosenHdog.GetComponent<PieceController>();
+
+        // 6. Shuffle the empty tiles
+        var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
+
+        foreach (var targetCoord in shuffledSquares)
+        {
+            Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenHdog.position.z);
+            Debug.Log($"[HdogP] Trying move to {targetWorld}");
+
+            // Validate ignoring check
+            GameObject dummy;
+            chosenPC.AllowSynergyMove = true;
+            if (!chosenPC.ValidateMovement(chosenHdog.position, targetWorld, out dummy, excludeCheck: true))
+            {
+                Debug.Log("[HdogP] Movement not valid (even ignoring check).");
+                chosenPC.AllowSynergyMove = false;
+                continue;
+            }
+            chosenPC.AllowSynergyMove = false;
+            Debug.Log("[HdogP] Simulating move to test king safety.");
+            // Simulate move to test if both kings safe
+            Vector3 oldPos = chosenHdog.position;
+            chosenHdog.position = targetWorld;
+
+            bool whiteKingInCheck = false;
+            bool blackKingInCheck = false;
+
+            // Test for both kings in check
+            var whiteKingTransform = WhitePieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+            if (whiteKingTransform != null)
+            {
+                var pc = whiteKingTransform.GetComponent<PieceController>();
+                whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
+            }
+
+            var blackKingTransform = BlackPieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+            if (blackKingTransform != null)
+            {
+                var pc = blackKingTransform.GetComponent<PieceController>();
+                blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
+            }
+
+            // Undo move
+            chosenHdog.position = oldPos;
+
+            if (whiteKingInCheck || blackKingInCheck)
+            {
+                Debug.Log("[HdogP] Move rejected—would leave a king in check.");
+                continue;
+            }
+
+            // Only proceed if both kings safe
+            if (!whiteKingInCheck && !blackKingInCheck)
+            {
+                // Execute real move
+                /*chosenPC.ForceInstantMove = true;
+                chosenPC.MovePiece(targetWorld);
+                chosenPC.ForceInstantMove = false;*/
+                chosenPC.AllowSynergyMove = true;
+                chosenPC.MovePiece(targetWorld);
+                chosenPC.AllowSynergyMove = false;
+                Debug.Log($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
+                return;
+            }
+        }
+    }
+    GameObject GetPieceOnPosition(float x, float y)
+    {
+        // Check White pieces
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            if (Mathf.Approximately(t.position.x, x) && Mathf.Approximately(t.position.y, y))
+                return t.gameObject;
+        }
+
+        // Check Black pieces
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            if (Mathf.Approximately(t.position.x, x) && Mathf.Approximately(t.position.y, y))
+                return t.gameObject;
+        }
+
+        return null;
+    }
+
+
 }
+
 /*
  * for the respawner on demonpieces
  * pseudocode inside your respawner
