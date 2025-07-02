@@ -58,7 +58,6 @@ public class GameController : MonoBehaviour
         public List<PieceState> blackStates = new();
     }
     private List<BoardSnapshot> whiteHistory = new();
-
     // Use this for initialization
     void Start()
     {
@@ -256,6 +255,10 @@ public class GameController : MonoBehaviour
         {
             if (!t.gameObject.activeSelf) continue;
             var pc = t.GetComponent<PieceController>();
+            if (pc.IsShielded && WhiteTurn)
+            {
+                continue;
+            }
             // compute file/rank 0..7
             int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
             int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
@@ -276,6 +279,10 @@ public class GameController : MonoBehaviour
         {
             if (!t.gameObject.activeSelf) continue;
             var pc = t.GetComponent<PieceController>();
+            if (pc.IsShielded && WhiteTurn)
+            {
+                continue;
+            }
             int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
             int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
             char code = GetFENCode(pc);
@@ -391,7 +398,8 @@ public class GameController : MonoBehaviour
     {
         if (SelectedPiece == null) return;
         var sr = SelectedPiece.GetComponent<SpriteRenderer>();
-        sr.color = Color.white;
+        var pc = SelectedPiece.GetComponent<PieceController>();
+        sr.color = pc.OriginalColor;
         var p = SelectedPiece.transform.position;
         SelectedPiece.transform.position = new Vector3(p.x, p.y, 0);
         SelectedPiece = null;
@@ -423,20 +431,29 @@ public class GameController : MonoBehaviour
             Destroy(h);
         moveHighlights.Clear();
     }
+    private void ClearAllWardKShields()
+    {
+        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
+            pc.IsShielded = false;
+        foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
+            pc.IsShielded = false;
+    }
     public void EndTurn()
     {
         // Flip the active side
         WhiteTurn = !WhiteTurn;
         bool wasWhite = WhiteTurn;
-        if (wasWhite) SnapshotBoard();
-
+        if (WhiteTurn)
+        {
+            // White's turn about to start → clear shields now
+            ClearAllWardKShields();
+            SnapshotBoard();
+        }
         if (!WhiteTurn && LastWhiteMovedPiece != null && LastWhiteMovedPiece.name.Contains("BmKing"))
         {
             TryHdogPMove();
             LastWhiteMovedPiece = null;
         }
-
-
 
         var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
         Transform kingT = container
@@ -502,7 +519,7 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
-        const int MAX_AI_RETRIES = 3;
+        const int MAX_AI_RETRIES = 50;
         int aiRetries = 0;
 
         skipNextAICallToEndTurn = false;
@@ -605,7 +622,6 @@ public class GameController : MonoBehaviour
         if (!skipNextAICallToEndTurn)
             EndTurn();
     }
-
     private bool AnyPiecesMoving()
     {
         foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
@@ -672,7 +688,6 @@ public class GameController : MonoBehaviour
             });
         whiteHistory.Add(snap);
     }
-
     public void UndoLastWhiteTurn()
     {
         if (!WhiteTurn || whiteHistory.Count < 2) return;
@@ -702,7 +717,6 @@ public class GameController : MonoBehaviour
         DeselectPiece();
         ClearMoveHighlights();
     }
-
     char GetFENCode(PieceController pc)
     {
         string name = pc.name.Trim();
@@ -715,6 +729,7 @@ public class GameController : MonoBehaviour
             return white ? 'P' : 'p';
         if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
         if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
+        if (pc.name.Contains("WardKnight")) return white ? 'N' : 'n';
         if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
         if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
         if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
@@ -749,7 +764,7 @@ public class GameController : MonoBehaviour
         //knights==
         if (pc.name.Contains("CavalryK")) return white ? "CAVK" : "cavk";
         if (pc.name.Contains("CptK")) return white ? "CPTK" : "cptk";
-        if (pc.name.Contains("WardK")) return white ? "WDK" : "wdk";
+        
         if (pc.name.Contains("KGuardK")) return white ? "KGK" : "kgk";
         if (pc.name.Contains("KEmmisK")) return white ? "KEK" : "kek";
         if (pc.name.Contains("DkK")) return white ? "DKK" : "dkk";
@@ -821,7 +836,7 @@ public class GameController : MonoBehaviour
         //knights
         if (go.name.Contains("CavalryK")) return 4;
         if (go.name.Contains("CptK")) return 4;
-        if (go.name.Contains("WardK")) return 5;
+        if (go.name.Contains("WardKnight")) return 5;
         if (go.name.Contains("KGuardK")) return 5;
         if (go.name.Contains("KEmmisK")) return 5;
         if (go.name.Contains("DkK")) return 5;
@@ -1012,8 +1027,6 @@ public class GameController : MonoBehaviour
 
         return null;
     }
-
-
 }
 
 /*

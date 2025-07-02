@@ -27,15 +27,18 @@ public class PieceController : MonoBehaviour
     // When false, GameController’s respawn logic will skip this piece
     public bool CanRespawn { get; set; } = true;
     private bool destroyAfterMove = false;
+    [HideInInspector]
+    public Color OriginalColor;
 
     private bool retaliateAfterMove = false;
     private PieceController retaliationShieldController = null;
     private Vector3 retaliationTarget;
-
     [HideInInspector]
     public bool AllowSynergyMove = false;
     [HideInInspector]
     public bool ForceInstantMove = false;
+    [HideInInspector]
+    public bool IsShielded = false;
 
     //
     void Awake()
@@ -45,6 +48,10 @@ public class PieceController : MonoBehaviour
         BlackPieces = GameController.BlackPieces;
         transform.SetParent(
             (tag == "White" ? WhitePieces : BlackPieces).transform, worldPositionStays: true);
+        // Store original color
+        var sr = GetComponent<SpriteRenderer>();
+        if (sr != null)
+            OriginalColor = sr.color;
     }
     Transform GetKingTransform()
     {
@@ -61,6 +68,13 @@ public class PieceController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        var sr = GetComponent<SpriteRenderer>();
+        if (IsShielded)
+            sr.color = Color.cyan;
+        else if (GameController.SelectedPiece == this.gameObject)
+            sr.color = Color.yellow;
+        else
+            sr.color = OriginalColor;
         if (MovingY || MovingX)
         {
             if (Mathf.Abs(oldPosition.x - newPositionX.x) == Mathf.Abs(oldPosition.y - newPositionX.y))
@@ -84,7 +98,10 @@ public class PieceController : MonoBehaviour
             transform.position = newPosition;
             return true;
         }
-
+        if (this.name.Contains("WardK"))
+        {
+            ApplyWardKShield(newPosition);
+        }
         // validate move (or castle)…
         if (castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
         {
@@ -279,6 +296,13 @@ public class PieceController : MonoBehaviour
         bool isValid = false;
 
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+        if (encounteredEnemy != null &&
+        encounteredEnemy.tag != this.tag &&
+        encounteredEnemy.GetComponent<PieceController>().IsShielded)
+        {
+            // Cannot capture a shielded piece
+            return false;
+        }
 
         // Early return only if not synergy move
         if (!AllowSynergyMove && (
@@ -983,6 +1007,40 @@ public class PieceController : MonoBehaviour
             }
         }
         return isValid;
+    }
+    private void ApplyWardKShield(Vector3 center)
+    {
+        // Remove old shields
+        foreach (var piece in GameObject.FindObjectsOfType<PieceController>())
+        {
+            if (piece.tag == this.tag && piece.IsShielded)
+                piece.IsShielded = false;
+        }
+
+        // Protect adjacent knights
+        int file = Mathf.RoundToInt(center.x - ChessUtils.MinCoord);
+        int rank = Mathf.RoundToInt(center.y - ChessUtils.MinCoord);
+
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                int nf = file + dx;
+                int nr = rank + dy;
+                if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+
+                Vector3 testPos = ChessUtils.CoordToWorld(new Vector2Int(nf, nr), center.z);
+                GameObject maybeKnight = GetPieceOnPosition(testPos.x, testPos.y);
+
+                if (maybeKnight != null &&
+                    maybeKnight.tag == this.tag &&
+                    maybeKnight.name.Contains("Knight"))
+                {
+                    maybeKnight.GetComponent<PieceController>().IsShielded = true;
+                }
+            }
+        }
     }
     private void DeactivateAndDestroy(GameObject piece)
     {
