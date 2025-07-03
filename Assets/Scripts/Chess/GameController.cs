@@ -727,13 +727,20 @@ public class GameController : MonoBehaviour
             return white ? 'P' : 'p';
         if (name.Contains("HdogP"))
             return white ? 'P' : 'p';
+        if (pc.name.Contains("ArcherP")) return white ? 'P' : 'p';
         if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
         if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
         if (pc.name.Contains("WardKnight")) return white ? 'N' : 'n';
+        if (pc.name.Contains("KGuardK")) return white ? 'N' : 'n';
+        if (pc.name.Contains("KEmmisK")) return white ? 'N' : 'n';
+        if (pc.name.Contains("CavalryK")) return white ? 'N' : 'n';
+        if (pc.name.Contains("CptK")) return white ? 'N' : 'n';
+
         if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
         if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
         if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
         if (pc.name.Contains("King")) return white ? 'K' : 'k';
+        if (pc.name.Contains("WarKing")) return white ? 'K' : 'k';
 
         if (pc.name.Contains("BmKing")) return white ? 'K' : 'k'; 
 
@@ -743,7 +750,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("SorcK")) return white ? "SK" : "sk";
         if (pc.name.Contains("SurvK")) return white ? "SUK" : "suk";
         if (pc.name.Contains("ArtiK")) return white ? "AK" : "ak";
-        if (pc.name.Contains("WarK")) return white ? "WK" : "wk";
+        
         if (pc.name.Contains("NecroK")) return white ? "NK" : "nk";
         if (pc.name.Contains("GodK")) return white ? "GK" : "gk";
         if (pc.name.Contains("DuduK")) return white ? "DUK" : "duk";
@@ -762,10 +769,10 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("WolfP")) return white ? "WP" : "wp";
         if (pc.name.Contains("HdogP")) return white ? "HDP" : "hdp";
         //knights==
-        if (pc.name.Contains("CavalryK")) return white ? "CAVK" : "cavk";
-        if (pc.name.Contains("CptK")) return white ? "CPTK" : "cptk";
         
-        if (pc.name.Contains("KGuardK")) return white ? "KGK" : "kgk";
+        
+        
+        
         if (pc.name.Contains("KEmmisK")) return white ? "KEK" : "kek";
         if (pc.name.Contains("DkK")) return white ? "DKK" : "dkk";
         if (pc.name.Contains("TemplarK")) return white ? "TK" : "tk";
@@ -815,7 +822,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("SorcK")) return 7;
         if (go.name.Contains("SurvK")) return 7;
         if (go.name.Contains("ArtiK")) return 12;
-        if (go.name.Contains("WarK")) return 12;
+        if (go.name.Contains("WarKing")) return 12;
         if (go.name.Contains("NecroK")) return 12;
         if (go.name.Contains("GodK")) return 12;
         if (go.name.Contains("DuduK")) return 12;
