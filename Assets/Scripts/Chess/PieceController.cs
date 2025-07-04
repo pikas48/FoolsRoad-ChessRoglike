@@ -127,7 +127,7 @@ public class PieceController : MonoBehaviour
             {
                 Promote();
             }
-            else if (name.Contains("King") && Mathf.Abs(oldPosition.x - newPosition.x) == 2)
+            else if (this.name == "King" && Mathf.Abs(oldPosition.x - newPosition.x) == 2)
             {
                 // queenside?
                 if (oldPosition.x - newPosition.x == 2)
@@ -301,18 +301,13 @@ public class PieceController : MonoBehaviour
         bool isValid = false;
 
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
-        if (encounteredEnemy != null &&
-        encounteredEnemy.tag != this.tag &&
-        encounteredEnemy.GetComponent<PieceController>().IsShielded)
+        if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.GetComponent<PieceController>().IsShielded)
         {
             // Cannot capture a shielded piece
             return false;
         }
-
         // Early return only if not synergy move
-        if (!AllowSynergyMove && (
-            (oldPosition.x == newPosition.x && oldPosition.y == newPosition.y) ||
-            (encounteredEnemy != null && encounteredEnemy.tag == this.tag)))
+        if (!AllowSynergyMove && ((oldPosition.x == newPosition.x && oldPosition.y == newPosition.y) || (encounteredEnemy != null && encounteredEnemy.tag == this.tag)))
         {
             return false;
         }
@@ -350,7 +345,11 @@ public class PieceController : MonoBehaviour
                     // If an enemy piece is encountered
                     if (otherPiece != null && otherPiece.tag != this.tag)
                     {
-                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        if (otherPiece.name.Contains("MahoB"))
+                        {
+                            isValid = false;
+                        }
+                        else if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                         {
                             isValid = true;
                         }
@@ -454,6 +453,18 @@ public class PieceController : MonoBehaviour
                     }
                 }                   
         }
+        //custom bishops
+        if (this.name.Contains("MahoB"))
+        {
+            if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&
+                CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Diagonal) == 0)
+            {
+                if (excludeCheck || !IsInCheck(newPosition))
+                {
+                    isValid = true;
+                }
+            }
+        }
         //custom kings
         if (this.name.Contains("WarKing"))
         {
@@ -547,6 +558,24 @@ public class PieceController : MonoBehaviour
                             isValid = true;
                         }
                     }
+                }
+            }
+        }
+        if (this.name.Contains("CommandKing"))
+        {
+            // Normal king movement, no capture allowed
+            if (Mathf.Abs(oldPosition.x - newPosition.x) <= 1 && Mathf.Abs(oldPosition.y - newPosition.y) <= 1)
+            {
+                if (encounteredEnemy == null)  // cannot capture!
+                {
+                    if (excludeCheck || !IsInCheck(newPosition))
+                    {
+                        isValid = true;
+                    }
+                }
+                else
+                {
+                    isValid = false;  // can't capture at all
                 }
             }
         }

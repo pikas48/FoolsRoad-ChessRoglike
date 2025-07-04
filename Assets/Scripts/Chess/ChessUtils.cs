@@ -25,4 +25,11 @@ public static class ChessUtils
     {
         return new Vector3(c.x + MinCoord, c.y + MinCoord, z);
     }
+    public static Vector2Int WorldToCoord(Vector3 worldPos)
+    {
+        int file = Mathf.RoundToInt(worldPos.x - MinCoord);
+        int rank = Mathf.RoundToInt(worldPos.y - MinCoord);
+        return new Vector2Int(file, rank);
+    }
+
 }

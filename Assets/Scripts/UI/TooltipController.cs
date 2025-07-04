@@ -11,6 +11,8 @@ public class TooltipController : MonoBehaviour
 
     // small offset so mouse pointer doesn’t overlap text
     public Vector2 screenOffset = new Vector2(10, -10);
+    [Tooltip("How far in world units your canvas is from the camera")]
+    public float canvasPlaneDistance = 10f;
 
     void Awake()
     {
@@ -36,8 +38,12 @@ public class TooltipController : MonoBehaviour
                 string name = pc.gameObject.name.Replace("(Clone)", "");
                 tooltipText.text = name;
 
-                // 3) position & show
-                tooltipText.transform.position = (Vector2)Input.mousePosition + screenOffset;
+                // 3) position in world space
+                Vector3 screenPos = Input.mousePosition + (Vector3)screenOffset;
+                screenPos.z = canvasPlaneDistance;
+                Vector3 worldPos = mainCamera.ScreenToWorldPoint(screenPos);
+                tooltipText.transform.position = new Vector3(worldPos.x, worldPos.y, tooltipText.transform.position.z);
+
                 tooltipText.gameObject.SetActive(true);
                 return;
             }
@@ -46,4 +52,5 @@ public class TooltipController : MonoBehaviour
         // nothing hit → hide
         tooltipText.gameObject.SetActive(false);
     }
+
 }

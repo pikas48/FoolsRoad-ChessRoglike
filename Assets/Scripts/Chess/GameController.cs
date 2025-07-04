@@ -46,6 +46,9 @@ public class GameController : MonoBehaviour
     public static bool skipNextAICallToEndTurn = false;
     public PieceController LastWhiteMovedPiece;
 
+    public int CommandKingPoints = 3;
+    public Text CommandKingPointsText; // Assign in the Inspector
+
     private struct PieceState
     {
         public PieceController pc;
@@ -71,7 +74,169 @@ public class GameController : MonoBehaviour
         SnapshotBoard();
         StartingFEN = GenerateCurrentFEN();
         MoveHistory = "";
-    }    
+        UpdateCommandKingPointsUI();
+    }
+    public void UpdateCommandKingPointsUI()
+    {
+        if (CommandKingPointsText != null)
+            CommandKingPointsText.text = $"Command Points: {CommandKingPoints}";
+    }
+    public void OnCommandKingDefend()
+    {
+        if (CommandKingPoints <= 0) return;
+
+        StartCoroutine(HandleCommandKingDefend());
+    }
+    public void OnCommandKingAttack()
+    {
+        if (CommandKingPoints <= 0) return;
+
+        StartCoroutine(HandleCommandKingAttack());
+    }
+    IEnumerator HandleCommandKingDefend()
+    {
+        CommandKingPoints--;
+        UpdateCommandKingPointsUI();
+
+        // Find CommandKing on the active side
+        var piecesContainer = WhiteTurn ? WhitePieces : BlackPieces;
+        var commandKing = piecesContainer.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p.name.Contains("CommandKing"));
+
+        if (commandKing == null) yield break;
+
+        var commandKingPos = commandKing.transform.position;
+
+        // Let player pick up to 3 pawns
+        List<PieceController> chosenPawns = new List<PieceController>();
+        while (chosenPawns.Count < 3)
+        {
+            yield return new WaitUntil(() => SelectedPiece != null);
+
+            var pc = SelectedPiece.GetComponent<PieceController>();
+            if (pc != null && pc.name.Contains("Pawn") && pc.tag == commandKing.tag)
+            {
+                // Validate removing this pawn doesn't leave either king in check
+                if (!LeavesKingInCheckAfterRemove(pc))
+                {
+                    chosenPawns.Add(pc);
+                    DeselectPiece();
+                }
+                else
+                {
+                    Debug.Log("Cannot select that pawn—it would leave a king in check!");
+                    DeselectPiece();
+                }
+            }
+        }
+
+        // Now for each chosen pawn, pick an adjacent square around the CommandKing
+        foreach (var pawn in chosenPawns)
+        {
+            bool placed = false;
+            while (!placed)
+            {
+                yield return new WaitUntil(() => SelectedPiece == null);
+
+                // Wait for player to click on an empty adjacent square
+                yield return new WaitUntil(() => Input.GetMouseButtonDown(0));
+
+                Vector3 clickPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                clickPos.z = 0f;
+                Vector2Int gridCoord = ChessUtils.WorldToCoord(clickPos);
+                Vector3 targetPos = ChessUtils.CoordToWorld(gridCoord, 0f);
+
+                if (IsAdjacent(commandKingPos, targetPos) && GetPieceOnPosition(targetPos.x, targetPos.y) == null)
+                {
+                    pawn.transform.position = targetPos;
+                    placed = true;
+                }
+            }
+        }
+
+        EndTurn();
+    }
+    bool IsAdjacent(Vector3 a, Vector3 b)
+    {
+        return Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1;
+    }
+    bool LeavesKingInCheckAfterRemove(PieceController pawn)
+    {
+        // simulate removing this pawn
+        Vector3 oldPos = pawn.transform.position;
+        pawn.gameObject.SetActive(false);
+
+        bool result = false;
+        var whiteKing = WhitePieces.GetComponentsInChildren<PieceController>()
+                        .FirstOrDefault(p => p.name.Contains("King"));
+        var blackKing = BlackPieces.GetComponentsInChildren<PieceController>()
+                        .FirstOrDefault(p => p.name.Contains("King"));
+        if (whiteKing != null && whiteKing.IsInCheck(whiteKing.transform.position)) result = true;
+        if (blackKing != null && blackKing.IsInCheck(blackKing.transform.position)) result = true;
+
+        // restore
+        pawn.gameObject.SetActive(true);
+        pawn.transform.position = oldPos;
+
+        return result;
+    }
+    IEnumerator HandleCommandKingAttack()
+    {
+        CommandKingPoints--;
+        UpdateCommandKingPointsUI();
+
+        // Find CommandKing on the active side
+        var piecesContainer = WhiteTurn ? WhitePieces : BlackPieces;
+        var commandKing = piecesContainer.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p.name.Contains("CommandKing"));
+
+        if (commandKing == null) yield break;
+
+        // Wait for player to select enemy piece adjacent to CommandKing
+        PieceController targetEnemy = null;
+        while (targetEnemy == null)
+        {
+            yield return new WaitUntil(() => SelectedPiece != null);
+            var pc = SelectedPiece.GetComponent<PieceController>();
+            if (pc != null && pc.tag != commandKing.tag && IsAdjacent(commandKing.transform.position, pc.transform.position))
+            {
+                targetEnemy = pc;
+                DeselectPiece();
+            }
+            else
+            {
+                Debug.Log("Not a valid enemy target!");
+                DeselectPiece();
+            }
+        }
+
+        // Wait for player to select a friendly pawn
+        PieceController chosenPawn = null;
+        while (chosenPawn == null)
+        {
+            yield return new WaitUntil(() => SelectedPiece != null);
+            var pc = SelectedPiece.GetComponent<PieceController>();
+            if (pc != null && pc.tag == commandKing.tag && pc.name.Contains("Pawn"))
+            {
+                if (!LeavesKingInCheckAfterRemove(pc))
+                {
+                    chosenPawn = pc;
+                    DeselectPiece();
+                }
+                else
+                {
+                    Debug.Log("Cannot use this pawn—it would leave a king in check!");
+                    DeselectPiece();
+                }
+            }
+        }
+
+        // Move chosenPawn onto enemy square and destroy enemy
+        chosenPawn.transform.position = targetEnemy.transform.position;
+        Destroy(targetEnemy.gameObject);
+
+        EndTurn();
+    }
     void InitializeRandomSetup()
     {
         float min = ChessUtils.MinCoord;
@@ -721,28 +886,24 @@ public class GameController : MonoBehaviour
     {
         string name = pc.name.Trim();
         bool white = pc.tag == "White";
-        if (name.Contains("SpearP"))
-            return white ? 'P' : 'p';
-        if (name.Contains("ShieldWP"))
-            return white ? 'P' : 'p';
-        if (name.Contains("HdogP"))
-            return white ? 'P' : 'p';
-        if (pc.name.Contains("ArcherP")) return white ? 'P' : 'p';
+        if (pc.name.EndsWith("P")) return white ? 'P' : 'p';        
         if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
+
         if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
+        if (pc.name.EndsWith("K")) return white ? 'N' : 'n';
         if (pc.name.Contains("WardKnight")) return white ? 'N' : 'n';
-        if (pc.name.Contains("KGuardK")) return white ? 'N' : 'n';
-        if (pc.name.Contains("KEmmisK")) return white ? 'N' : 'n';
-        if (pc.name.Contains("CavalryK")) return white ? 'N' : 'n';
-        if (pc.name.Contains("CptK")) return white ? 'N' : 'n';
+        
 
         if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
-        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
-        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
-        if (pc.name.Contains("King")) return white ? 'K' : 'k';
-        if (pc.name.Contains("WarKing")) return white ? 'K' : 'k';
+        if (pc.name.EndsWith("B")) return white ? 'B' : 'b';
 
-        if (pc.name.Contains("BmKing")) return white ? 'K' : 'k'; 
+        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
+        if (pc.name.EndsWith("R")) return white ? 'R' : 'r';
+
+        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
+        if (pc.name.EndsWith("Q")) return white ? 'Q' : 'q';
+
+        if (pc.name.Contains("King")) return white ? 'K' : 'k';
 
         /*
         //kings==
@@ -765,19 +926,16 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("TestSubjP")) return white ? "TSP" : "tsp";
         if (pc.name.Contains("SlaveP")) return white ? "SLP" : "slp";
         if (pc.name.Contains("DevotP")) return white ? "DP" : "dp";
-        if (pc.name.Contains("AmbushP")) return white ? "AMP" : "amp";
+        
         if (pc.name.Contains("WolfP")) return white ? "WP" : "wp";
         if (pc.name.Contains("HdogP")) return white ? "HDP" : "hdp";
+
         //knights==
-        
-        
-        
-        
-        if (pc.name.Contains("KEmmisK")) return white ? "KEK" : "kek";
         if (pc.name.Contains("DkK")) return white ? "DKK" : "dkk";
         if (pc.name.Contains("TemplarK")) return white ? "TK" : "tk";
         if (pc.name.Contains("CentK")) return white ? "CENK" : "cenk";
         if (pc.name.Contains("WHorsenK")) return white ? "WHK" : "whk";
+
         //bishops==
         if (pc.name.Contains("ElepB")) return white ? "EB" : "eb";
         if (pc.name.Contains("MahoB")) return white ? "MB" : "mb";
@@ -789,6 +947,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("NecroB")) return white ? "NB" : "nb";
         if (pc.name.Contains("ArcbB")) return white ? "ARCB" : "arcb";
         if (pc.name.Contains("HunterB")) return white ? "HUB" : "hub";
+
         //rooks==
         if (pc.name.Contains("WallR")) return white ? "WR" : "wr";
         if (pc.name.Contains("WTowR")) return white ? "WTR" : "wtr";
@@ -801,6 +960,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("CamoufR")) return white ? "CR" : "cr";
         if (pc.name.Contains("BearR")) return white ? "BR" : "br";
         if (pc.name.Contains("CageR")) return white ? "CAGR" : "cagr";
+
         //queens==
         if (pc.name.Contains("Vizier")) return white ? "V" : "v";
         if (pc.name.Contains("DemoQ")) return white ? "DQ" : "dq";
@@ -818,14 +978,14 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
         //kings
-        if (go.name.Contains("CommandK")) return 7;
-        if (go.name.Contains("SorcK")) return 7;
-        if (go.name.Contains("SurvK")) return 7;
-        if (go.name.Contains("ArtiK")) return 12;
+        if (go.name.Contains("CommandKing")) return 7;
+        if (go.name.Contains("SorcKing")) return 7;
+        if (go.name.Contains("SurvKing")) return 7;
+        if (go.name.Contains("ArtiKing")) return 12;
         if (go.name.Contains("WarKing")) return 12;
-        if (go.name.Contains("NecroK")) return 12;
-        if (go.name.Contains("GodK")) return 12;
-        if (go.name.Contains("DuduK")) return 12;
+        if (go.name.Contains("NecroKing")) return 12;
+        if (go.name.Contains("GodKing")) return 12;
+        if (go.name.Contains("DuduKing")) return 12;
         if (go.name.Contains("BmKing")) return 12;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
