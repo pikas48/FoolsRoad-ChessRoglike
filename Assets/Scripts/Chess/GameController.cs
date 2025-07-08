@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using System.Text;
+using TMPro;
 
 using static UnityEngine.GraphicsBuffer;
 
@@ -46,8 +47,17 @@ public class GameController : MonoBehaviour
     public static bool skipNextAICallToEndTurn = false;
     public PieceController LastWhiteMovedPiece;
 
-    public int CommandKingPoints = 3;
-    public Text CommandKingPointsText; // Assign in the Inspector
+    public Button OrderButton;
+    public Button AttackButton;
+    public Button DefendButton;
+    public Button CancelButton;
+    private bool hasUsedCommandThisTurn = false;
+    private bool isCancellingCommandMode = false;
+    private PieceController attackChosenPawn = null;
+    private List<GameObject> attackHighlights = new List<GameObject>();
+    private bool isAttackSelectingPawn = false;
+
+
 
     private struct PieceState
     {
@@ -74,87 +84,236 @@ public class GameController : MonoBehaviour
         SnapshotBoard();
         StartingFEN = GenerateCurrentFEN();
         MoveHistory = "";
-        UpdateCommandKingPointsUI();
+        ShowOrder();
     }
-    public void UpdateCommandKingPointsUI()
+    public void ShowOrder()
     {
-        if (CommandKingPointsText != null)
-            CommandKingPointsText.text = $"Command Points: {CommandKingPoints}";
-    }
-    public void OnCommandKingDefend()
-    {
-        if (CommandKingPoints <= 0) return;
+        ClearAttackHighlights();
+        isAttackSelectingPawn = false;
+        if (attackChosenPawn != null)
+        {
+            attackChosenPawn.GetComponent<SpriteRenderer>().color = attackChosenPawn.OriginalColor;
+            attackChosenPawn = null;
+        }
 
-        StartCoroutine(HandleCommandKingDefend());
+        isCancellingCommandMode = true;
+        hasUsedCommandThisTurn = false;
+        DeselectPiece();        
+        if (IsWhiteCommandKing())
+        {
+            OrderButton.gameObject.SetActive(true);
+            AttackButton.gameObject.SetActive(false);
+            DefendButton.gameObject.SetActive(false);
+            CancelButton.gameObject.SetActive(false);
+        }
+        else
+        {
+            OrderButton.gameObject.SetActive(false);
+            AttackButton.gameObject.SetActive(false);
+            DefendButton.gameObject.SetActive(false);
+            CancelButton.gameObject.SetActive(false);
+        }
     }
-    public void OnCommandKingAttack()
+    private void ClearAttackHighlights()
     {
-        if (CommandKingPoints <= 0) return;
+        foreach (var h in attackHighlights)
+            Destroy(h);
+        attackHighlights.Clear();
+    }
+    private void ClearAttackSelection()
+    {
+        if (attackChosenPawn != null)
+        {
+            var sr = attackChosenPawn.GetComponent<SpriteRenderer>();
+            sr.color = attackChosenPawn.OriginalColor;
+            attackChosenPawn = null;
+        }
+        ClearMoveHighlights();
+    }
+    bool IsWhiteCommandKing()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (piece.name.Contains("CommandKing"))
+                return true;
+        }
+        return false;
+    }
+    public void ShowCommandOptions()
+    {
+        OrderButton.gameObject.SetActive(false);
+        AttackButton.gameObject.SetActive(true);
+        DefendButton.gameObject.SetActive(true);
+        CancelButton.gameObject.SetActive(true);
+        UpdateCommandButtonsInteractable();
+    }
+    public void UpdateCommandButtonsInteractable()
+    {
+        // Only allow attack/defend if it's White's turn
+        bool enable = WhiteTurn && !hasUsedCommandThisTurn;
+        AttackButton.interactable = enable;
+        DefendButton.interactable = enable;
+    }
+    public void OnCommandAttack()
+    {
+        if (hasUsedCommandThisTurn || !WhiteTurn) return;
 
+        hasUsedCommandThisTurn = true;
+        UpdateCommandButtonsInteractable();
+
+        Debug.Log("Attack command selected!");
         StartCoroutine(HandleCommandKingAttack());
     }
-    IEnumerator HandleCommandKingDefend()
+    IEnumerator HandleCommandKingAttack()
     {
-        CommandKingPoints--;
-        UpdateCommandKingPointsUI();
+        isCancellingCommandMode = false;
+        isAttackSelectingPawn = true;
 
-        // Find CommandKing on the active side
-        var piecesContainer = WhiteTurn ? WhitePieces : BlackPieces;
-        var commandKing = piecesContainer.GetComponentsInChildren<PieceController>()
+        Debug.Log("Attack command started!");
+        // Find CommandKing on the white side
+        var commandKing = WhitePieces.GetComponentsInChildren<PieceController>()
             .FirstOrDefault(p => p.name.Contains("CommandKing"));
 
-        if (commandKing == null) yield break;
-
-        var commandKingPos = commandKing.transform.position;
-
-        // Let player pick up to 3 pawns
-        List<PieceController> chosenPawns = new List<PieceController>();
-        while (chosenPawns.Count < 3)
+        if (commandKing == null)
         {
-            yield return new WaitUntil(() => SelectedPiece != null);
+            Debug.Log("No CommandKing found!");
+            yield break;
+        }
+
+        // 1. Let player pick a valid pawn
+        PieceController chosenPawn = null;
+        while (chosenPawn == null && !isCancellingCommandMode)
+        {
+            Debug.Log("Waiting for player to pick a valid pawn...");
+
+            yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
+            if (isCancellingCommandMode)
+            {
+                Debug.Log("Attack cancelled during pawn selection.");
+                yield break;
+            }
 
             var pc = SelectedPiece.GetComponent<PieceController>();
-            if (pc != null && pc.name.Contains("Pawn") && pc.tag == commandKing.tag)
+
+            if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
             {
-                // Validate removing this pawn doesn't leave either king in check
                 if (!LeavesKingInCheckAfterRemove(pc))
                 {
-                    chosenPawns.Add(pc);
-                    DeselectPiece();
+                    chosenPawn = pc;
+                    attackChosenPawn = pc;
+
+                    // Confirm final selection → clear board selection, keep highlight
+                    SelectedPiece = null;
+                    var sr = attackChosenPawn.GetComponent<SpriteRenderer>();
+                    sr.color = Color.yellow;
+
+                    Debug.Log($"Chosen Pawn: {pc.name} is locked in for attack!");
                 }
                 else
                 {
-                    Debug.Log("Cannot select that pawn—it would leave a king in check!");
+                    Debug.Log("Can't pick this pawn—it leaves a king in check!");
                     DeselectPiece();
                 }
             }
-        }
-
-        // Now for each chosen pawn, pick an adjacent square around the CommandKing
-        foreach (var pawn in chosenPawns)
-        {
-            bool placed = false;
-            while (!placed)
+            else
             {
-                yield return new WaitUntil(() => SelectedPiece == null);
-
-                // Wait for player to click on an empty adjacent square
-                yield return new WaitUntil(() => Input.GetMouseButtonDown(0));
-
-                Vector3 clickPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-                clickPos.z = 0f;
-                Vector2Int gridCoord = ChessUtils.WorldToCoord(clickPos);
-                Vector3 targetPos = ChessUtils.CoordToWorld(gridCoord, 0f);
-
-                if (IsAdjacent(commandKingPos, targetPos) && GetPieceOnPosition(targetPos.x, targetPos.y) == null)
-                {
-                    pawn.transform.position = targetPos;
-                    placed = true;
-                }
+                DeselectPiece();
             }
         }
+        isAttackSelectingPawn = false;
 
+        // Highlight adjacent enemy tiles
+        ClearAttackHighlights();
+
+        foreach (Transform enemy in BlackPieces.transform)
+        {
+            if (enemy == null || !enemy.gameObject.activeSelf) continue;
+            if (IsAdjacent(commandKing.transform.position, enemy.position))
+            {
+                var go = Instantiate(
+                    MoveHighlightPrefab,
+                    new Vector3(enemy.position.x, enemy.position.y, -0.5f),
+                    Quaternion.identity
+                );
+                attackHighlights.Add(go);
+            }
+        }
+        // 2. Let player pick an enemy adjacent to CommandKing
+        PieceController targetEnemy = null;
+        while (targetEnemy == null && !isCancellingCommandMode)
+        {
+            Debug.Log("Waiting for player to pick an enemy adjacent to CommandKing...");
+
+            yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
+            if (isCancellingCommandMode)
+            {
+                Debug.Log("Attack cancelled during enemy selection.");
+                yield break;
+            }
+
+
+            var pc = SelectedPiece.GetComponent<PieceController>();
+
+            if (pc != null && pc.tag == "Black")
+            {
+                if (IsAdjacent(commandKing.transform.position, pc.transform.position))
+                {
+                    targetEnemy = pc;
+                    Debug.Log($"Target Enemy: {pc.name}");
+                }
+                else
+                {
+                    Debug.Log("Enemy not adjacent to CommandKing!");
+                }
+            }
+
+            DeselectPiece();
+        }
+
+        // 3. Capture the enemy with the pawn
+        if (chosenPawn != null && targetEnemy != null)
+        {
+            chosenPawn.transform.position = targetEnemy.transform.position;
+            Destroy(targetEnemy.gameObject);
+            ClearAttackHighlights();
+
+            if (attackChosenPawn != null)
+            {
+                attackChosenPawn.GetComponent<SpriteRenderer>().color = attackChosenPawn.OriginalColor;
+                attackChosenPawn = null;
+            }
+
+        }
+        // 4. End turn
         EndTurn();
+    }
+    private void ShowEnemyAdjacents(PieceController commandKing)
+    {
+        ClearMoveHighlights();
+
+        foreach (Transform enemy in BlackPieces.transform)
+        {
+            if (!enemy.gameObject.activeSelf) continue;
+
+            if (IsAdjacent(commandKing.transform.position, enemy.position))
+            {
+                var go = Instantiate(
+                    MoveHighlightPrefab,
+                    new Vector3(enemy.position.x, enemy.position.y, -0.5f),
+                    Quaternion.identity
+                );
+                moveHighlights.Add(go);
+            }
+        }
+    }
+    public void OnCommandDefend()
+    {
+        if (hasUsedCommandThisTurn || !WhiteTurn) return;
+
+        hasUsedCommandThisTurn = true;
+        UpdateCommandButtonsInteractable();
+
+        Debug.Log("Defend command selected!");
     }
     bool IsAdjacent(Vector3 a, Vector3 b)
     {
@@ -179,64 +338,7 @@ public class GameController : MonoBehaviour
         pawn.transform.position = oldPos;
 
         return result;
-    }
-    IEnumerator HandleCommandKingAttack()
-    {
-        CommandKingPoints--;
-        UpdateCommandKingPointsUI();
-
-        // Find CommandKing on the active side
-        var piecesContainer = WhiteTurn ? WhitePieces : BlackPieces;
-        var commandKing = piecesContainer.GetComponentsInChildren<PieceController>()
-            .FirstOrDefault(p => p.name.Contains("CommandKing"));
-
-        if (commandKing == null) yield break;
-
-        // Wait for player to select enemy piece adjacent to CommandKing
-        PieceController targetEnemy = null;
-        while (targetEnemy == null)
-        {
-            yield return new WaitUntil(() => SelectedPiece != null);
-            var pc = SelectedPiece.GetComponent<PieceController>();
-            if (pc != null && pc.tag != commandKing.tag && IsAdjacent(commandKing.transform.position, pc.transform.position))
-            {
-                targetEnemy = pc;
-                DeselectPiece();
-            }
-            else
-            {
-                Debug.Log("Not a valid enemy target!");
-                DeselectPiece();
-            }
-        }
-
-        // Wait for player to select a friendly pawn
-        PieceController chosenPawn = null;
-        while (chosenPawn == null)
-        {
-            yield return new WaitUntil(() => SelectedPiece != null);
-            var pc = SelectedPiece.GetComponent<PieceController>();
-            if (pc != null && pc.tag == commandKing.tag && pc.name.Contains("Pawn"))
-            {
-                if (!LeavesKingInCheckAfterRemove(pc))
-                {
-                    chosenPawn = pc;
-                    DeselectPiece();
-                }
-                else
-                {
-                    Debug.Log("Cannot use this pawn—it would leave a king in check!");
-                    DeselectPiece();
-                }
-            }
-        }
-
-        // Move chosenPawn onto enemy square and destroy enemy
-        chosenPawn.transform.position = targetEnemy.transform.position;
-        Destroy(targetEnemy.gameObject);
-
-        EndTurn();
-    }
+    }    
     void InitializeRandomSetup()
     {
         float min = ChessUtils.MinCoord;
@@ -522,6 +624,21 @@ public class GameController : MonoBehaviour
     }
     void HandlePieceClick(GameObject clicked)
     {
+        if (isAttackSelectingPawn)
+        {
+            // If we've already picked the pawn, ignore further White piece clicks entirely
+            if (attackChosenPawn != null && clicked == attackChosenPawn.gameObject)
+                return;
+
+            // Only accept White pawns for initial selection
+            var pc = clicked.GetComponent<PieceController>();
+            if (attackChosenPawn == null && pc != null && pc.tag == "White" && pc.name.Contains("P"))
+            {
+                SelectedPiece = clicked;
+            }
+            // Ignore anything else in this mode
+            return;
+        }
         // nothing selected select
         if (SelectedPiece == null)
         {
@@ -547,8 +664,28 @@ public class GameController : MonoBehaviour
     public void SelectPiece(GameObject piece)
     {
         bool blackPlayerTurn = !WhiteTurn && !BlackIsAI;
+
+        if (isAttackSelectingPawn)
+        {
+            // Attack-pawn picking mode: don't show move highlights at all
+            if (attackChosenPawn != null)
+            {
+                // We've already picked the attack pawn - ignore further selections
+                return;
+            }
+
+            // Only allow selection of White pawns
+            var pc = piece.GetComponent<PieceController>();
+            if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
+            {
+                DeselectPiece();
+                SelectedPiece = piece;
+            }
+            return;
+        }
+
         if ((piece.tag == "White" && WhiteTurn) ||
-        (piece.tag == "Black" && blackPlayerTurn))
+            (piece.tag == "Black" && blackPlayerTurn))
         {
             DeselectPiece();
             SelectedPiece = piece;
@@ -562,16 +699,32 @@ public class GameController : MonoBehaviour
     public void DeselectPiece()
     {
         if (SelectedPiece == null) return;
+
+        // If the piece being deselected is the chosen attack pawn, don't clear its highlight
+        if (attackChosenPawn != null && SelectedPiece == attackChosenPawn.gameObject)
+        {
+            SelectedPiece = null;
+            return;
+        }
+
         var sr = SelectedPiece.GetComponent<SpriteRenderer>();
         var pc = SelectedPiece.GetComponent<PieceController>();
-        sr.color = pc.OriginalColor;
+
+        // Don't reset color if this is the attackChosenPawn
+        if (attackChosenPawn == null || SelectedPiece != attackChosenPawn.gameObject)
+        {
+            sr.color = pc.OriginalColor;
+        }
+
         var p = SelectedPiece.transform.position;
         SelectedPiece.transform.position = new Vector3(p.x, p.y, 0);
+
         SelectedPiece = null;
         ClearMoveHighlights();
     }
     private void ShowMoveHighlights()
     {
+        if (isAttackSelectingPawn) return;
         ClearMoveHighlights();
         var pc = SelectedPiece.GetComponent<PieceController>();
         foreach (Transform square in Board.transform)
@@ -681,6 +834,8 @@ public class GameController : MonoBehaviour
             if (kingIsInCheck) Checkmate();
             else Stalemate();
         }
+        hasUsedCommandThisTurn = false;
+        UpdateCommandButtonsInteractable();
     }
     IEnumerator DoAIMove()
     {
