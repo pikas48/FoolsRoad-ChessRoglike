@@ -7,6 +7,7 @@ using Random = UnityEngine.Random;
 
 public class PieceController : MonoBehaviour
 {
+    #region Refs
     public GameController GameController;
     public GameObject WhitePieces;
     public GameObject BlackPieces;
@@ -39,7 +40,7 @@ public class PieceController : MonoBehaviour
     public bool ForceInstantMove = false;
     [HideInInspector]
     public bool IsShielded = false;
-
+    #endregion
     //
     void Awake()
     {
@@ -73,6 +74,8 @@ public class PieceController : MonoBehaviour
             sr.color = Color.cyan;
         else if (GameController.SelectedPiece == this.gameObject)
             sr.color = Color.yellow;
+        else if (GameController.attackChosenPawn != null && GameController.attackChosenPawn == this)
+            sr.color = Color.yellow;
         else
             sr.color = OriginalColor;
         if (MovingY || MovingX)
@@ -87,7 +90,7 @@ public class PieceController : MonoBehaviour
             }
         }
     }
-    public bool MovePiece(Vector3 newPosition, bool castling = false)
+    public bool MovePiece(Vector3 newPosition, bool castling = false, bool force = false)
     {
         GameObject encounteredEnemy = null;
         // keep z constant
@@ -95,6 +98,7 @@ public class PieceController : MonoBehaviour
         this.oldPosition = transform.position;
         if (ForceInstantMove)
         {
+            // For developer or special cases only
             transform.position = newPosition;
             return true;
         }
@@ -103,8 +107,13 @@ public class PieceController : MonoBehaviour
             ApplyWardKShield(newPosition);
         }
         // validate move (or castle)…
-        if (castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
+        if (force || castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
         {
+            if (force && encounteredEnemy == null)
+            {
+                // Force mode: manually check if enemy is on target
+                encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+            }
             // CavalryK special path capture
             if (this.name.Contains("CavalryK"))
             {

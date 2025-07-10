@@ -11,6 +11,7 @@ using static UnityEngine.GraphicsBuffer;
 
 public class GameController : MonoBehaviour
 {
+    #region References
     public GameObject Board;
     public GameObject WhitePieces;
     public GameObject BlackPieces;
@@ -53,12 +54,13 @@ public class GameController : MonoBehaviour
     public Button CancelButton;
     private bool hasUsedCommandThisTurn = false;
     private bool isCancellingCommandMode = false;
-    private PieceController attackChosenPawn = null;
+    public PieceController attackChosenPawn = null;
     private List<GameObject> attackHighlights = new List<GameObject>();
     private bool isAttackSelectingPawn = false;
-
-
-
+    public int CommandPoints = 3;
+    public TMP_Text CommandPointsText;
+    private bool isAttackPointReserved = false;
+    #endregion
     private struct PieceState
     {
         public PieceController pc;
@@ -85,9 +87,22 @@ public class GameController : MonoBehaviour
         StartingFEN = GenerateCurrentFEN();
         MoveHistory = "";
         ShowOrder();
+        UpdateCommandPointsUI();
+    }
+    public void UpdateCommandPointsUI()
+    {
+        if (CommandPointsText != null)
+            CommandPointsText.text = $"Command Points: {CommandPoints}";
     }
     public void ShowOrder()
     {
+        if (isAttackPointReserved)
+        {
+            isAttackPointReserved = false;
+            Debug.Log("Attack command cancelled—refunding command point!");
+            UpdateCommandPointsUI();
+        }
+
         ClearAttackHighlights();
         isAttackSelectingPawn = false;
         if (attackChosenPawn != null)
@@ -150,13 +165,20 @@ public class GameController : MonoBehaviour
     public void UpdateCommandButtonsInteractable()
     {
         // Only allow attack/defend if it's White's turn
-        bool enable = WhiteTurn && !hasUsedCommandThisTurn;
+        bool enable = WhiteTurn && !hasUsedCommandThisTurn && CommandPoints > 0;
         AttackButton.interactable = enable;
         DefendButton.interactable = enable;
     }
     public void OnCommandAttack()
     {
         if (hasUsedCommandThisTurn || !WhiteTurn) return;
+        if (CommandPoints <= 0)
+        {
+            Debug.Log("No Command Points left!");
+            return;
+        }
+
+        isAttackPointReserved = true;
 
         hasUsedCommandThisTurn = true;
         UpdateCommandButtonsInteractable();
@@ -179,7 +201,19 @@ public class GameController : MonoBehaviour
             Debug.Log("No CommandKing found!");
             yield break;
         }
-
+        PieceController checkingEnemy = null;
+        foreach (Transform enemy in BlackPieces.transform)
+        {
+            var pc = enemy.GetComponent<PieceController>();
+            if (pc != null && pc.ValidateMovement(pc.transform.position, commandKing.transform.position, out _, true))
+            {
+                if (IsAdjacent(commandKing.transform.position, pc.transform.position))
+                {
+                    checkingEnemy = pc;
+                    break;
+                }
+            }
+        }
         // 1. Let player pick a valid pawn
         PieceController chosenPawn = null;
         while (chosenPawn == null && !isCancellingCommandMode)
@@ -197,7 +231,8 @@ public class GameController : MonoBehaviour
 
             if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
             {
-                if (!LeavesKingInCheckAfterRemove(pc))
+                if (!LeavesKingInCheckAfterRemove(pc) || checkingEnemy != null)
+
                 {
                     chosenPawn = pc;
                     attackChosenPawn = pc;
@@ -251,30 +286,67 @@ public class GameController : MonoBehaviour
                 yield break;
             }
 
-
             var pc = SelectedPiece.GetComponent<PieceController>();
 
             if (pc != null && pc.tag == "Black")
             {
                 if (IsAdjacent(commandKing.transform.position, pc.transform.position))
                 {
+                    Debug.Log($"Testing if moving {attackChosenPawn.name} to {pc.name} leaves King in check...");
+
+                    // Store original states
+                    Vector3 pawnOldPos = attackChosenPawn.transform.position;
+                    Vector3 enemyOldPos = pc.transform.position;
+                    bool enemyWasActive = pc.gameObject.activeSelf;
+
+                    ////////////////////////////////////
+                    // Simulate: remove enemy, move pawn
+                    pc.gameObject.SetActive(false);
+                    attackChosenPawn.transform.position = enemyOldPos;
+
+                    // Build list of ignored pieces (captured enemy)
+                    var ignored = new GameObject[] { pc.gameObject };
+
+                    // Check both kings ignoring the captured enemy
+                    bool ourKingInCheck = commandKing.IsInCheck(commandKing.transform.position, ignored);
+
+                    // Find enemy king
+                    var enemyKing = BlackPieces.GetComponentsInChildren<PieceController>()
+                        .FirstOrDefault(p => p.name.Contains("King"));
+                    bool enemyKingInCheck = enemyKing != null && enemyKing.IsInCheck(enemyKing.transform.position, ignored);
+
+                    // Restore
+                    pc.gameObject.SetActive(enemyWasActive);
+                    attackChosenPawn.transform.position = pawnOldPos;
+
+                    if (ourKingInCheck || enemyKingInCheck)
+                    {
+                        Debug.Log("Move would leave a king in check! Can't pick this enemy!");
+                        continue;
+                    }
+
+                    // Accept this enemy target
                     targetEnemy = pc;
-                    Debug.Log($"Target Enemy: {pc.name}");
                 }
                 else
                 {
                     Debug.Log("Enemy not adjacent to CommandKing!");
                 }
             }
-
             DeselectPiece();
         }
-
         // 3. Capture the enemy with the pawn
         if (chosenPawn != null && targetEnemy != null)
         {
-            chosenPawn.transform.position = targetEnemy.transform.position;
-            Destroy(targetEnemy.gameObject);
+            Debug.Log($">>> Moving pawn {chosenPawn.name} to capture {targetEnemy.name}");
+
+            chosenPawn.MovePiece(targetEnemy.transform.position, force: true);
+            if (isAttackPointReserved)
+            {
+                CommandPoints--;
+                isAttackPointReserved = false;
+                UpdateCommandPointsUI();
+            }
             ClearAttackHighlights();
 
             if (attackChosenPawn != null)
@@ -624,21 +696,29 @@ public class GameController : MonoBehaviour
     }
     void HandlePieceClick(GameObject clicked)
     {
-        if (isAttackSelectingPawn)
+        if (attackChosenPawn != null || isAttackSelectingPawn)
         {
-            // If we've already picked the pawn, ignore further White piece clicks entirely
-            if (attackChosenPawn != null && clicked == attackChosenPawn.gameObject)
-                return;
-
-            // Only accept White pawns for initial selection
-            var pc = clicked.GetComponent<PieceController>();
-            if (attackChosenPawn == null && pc != null && pc.tag == "White" && pc.name.Contains("P"))
+            // Phase 1: selecting the pawn
+            if (attackChosenPawn == null && isAttackSelectingPawn)
             {
-                SelectedPiece = clicked;
+                var pc = clicked.GetComponent<PieceController>();
+                if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
+                {
+                    SelectedPiece = clicked;
+                }
             }
-            // Ignore anything else in this mode
+            // Phase 2: selecting the enemy
+            else if (attackChosenPawn != null)
+            {
+                var pc = clicked.GetComponent<PieceController>();
+                if (pc != null && pc.tag == "Black")
+                {
+                    SelectedPiece = clicked;
+                }
+            }
             return;
         }
+
         // nothing selected select
         if (SelectedPiece == null)
         {
