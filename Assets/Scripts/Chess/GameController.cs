@@ -61,6 +61,7 @@ public class GameController : MonoBehaviour
     public TMP_Text CommandPointsText;
     private bool isAttackPointReserved = false;
     #endregion
+
     private struct PieceState
     {
         public PieceController pc;
