@@ -60,6 +60,12 @@ public class GameController : MonoBehaviour
     public int CommandPoints = 3;
     public TMP_Text CommandPointsText;
     private bool isAttackPointReserved = false;
+
+    private bool isDefendSelectingPawn = false;
+    public PieceController defendChosenPawn = null;
+    private bool isDefendPointReserved = false;
+    private List<GameObject> defendHighlights = new List<GameObject>();
+
     #endregion
 
     private struct PieceState
@@ -103,6 +109,21 @@ public class GameController : MonoBehaviour
             Debug.Log("Attack command cancelled—refunding command point!");
             UpdateCommandPointsUI();
         }
+        if (isDefendPointReserved)
+        {
+            isDefendPointReserved = false;
+            Debug.Log("Defend command cancelled—refunding command point!");
+            UpdateCommandPointsUI();
+        }
+        ClearDefendHighlights();
+        isDefendSelectingPawn = false;
+        if (defendChosenPawn != null)
+        {
+            var sr = defendChosenPawn.GetComponent<SpriteRenderer>();
+            sr.color = defendChosenPawn.OriginalColor;
+            defendChosenPawn = null;
+        }
+
 
         ClearAttackHighlights();
         isAttackSelectingPawn = false;
@@ -382,11 +403,232 @@ public class GameController : MonoBehaviour
     public void OnCommandDefend()
     {
         if (hasUsedCommandThisTurn || !WhiteTurn) return;
+        if (CommandPoints <= 0)
+        {
+            Debug.Log("No Command Points left!");
+            return;
+        }
+
+        isDefendPointReserved = true;
 
         hasUsedCommandThisTurn = true;
         UpdateCommandButtonsInteractable();
 
         Debug.Log("Defend command selected!");
+        StartCoroutine(HandleCommandKingDefend());
+    }
+    IEnumerator HandleCommandKingDefend()
+    {
+        isCancellingCommandMode = false;
+        isDefendSelectingPawn = true;
+
+        Debug.Log("Defend mode started!");
+
+        // 1) Find CommandKing
+        var commandKing = WhitePieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p.name.Contains("CommandKing"));
+        if (commandKing == null)
+        {
+            Debug.Log("No CommandKing found!");
+            yield break;
+        }
+
+        // 2) Find checking enemy (Q/R/B more than 1 tile away)
+        PieceController checkingEnemy = null;
+        foreach (Transform enemy in BlackPieces.transform)
+        {
+            var pc = enemy.GetComponent<PieceController>();
+            if (pc != null &&
+                (pc.name.Contains("Queen") || pc.name.Contains("Rook") || pc.name.Contains("Bishop")) &&
+                pc.ValidateMovement(pc.transform.position, commandKing.transform.position, out _, true))
+            {
+                if (!IsAdjacent(commandKing.transform.position, pc.transform.position))
+                {
+                    checkingEnemy = pc;
+                    break;
+                }
+            }
+        }
+        if (checkingEnemy == null)
+        {
+            Debug.Log("No valid checking enemy found!");
+            yield break;
+        }
+
+        Debug.Log("Enemy in check detected: " + checkingEnemy.name);
+
+        // 3) Let player pick a pawn
+        while (defendChosenPawn == null && !isCancellingCommandMode)
+        {
+            yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
+            if (isCancellingCommandMode) yield break;
+
+            var pc = SelectedPiece.GetComponent<PieceController>();
+            if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
+            {
+                defendChosenPawn = pc;
+                SelectedPiece = null;
+                Debug.Log("Pawn selected for defense: " + pc.name);
+            }
+            else
+            {
+                DeselectPiece();
+            }
+        }
+        isDefendSelectingPawn = false;
+
+        // 4) Highlight the tiles between enemy and CommandKing
+        ClearDefendHighlights();
+
+        Vector2Int kingCoord = ChessUtils.WorldToCoord(commandKing.transform.position);
+        Vector2Int enemyCoord = ChessUtils.WorldToCoord(checkingEnemy.transform.position);
+        int dx = enemyCoord.x - kingCoord.x;
+        int dy = enemyCoord.y - kingCoord.y;
+        int sx = dx == 0 ? 0 : dx / Mathf.Abs(dx);
+        int sy = dy == 0 ? 0 : dy / Mathf.Abs(dy);
+
+        Vector2Int pawnCoord = ChessUtils.WorldToCoord(defendChosenPawn.transform.position);
+        Vector2Int cursor = kingCoord + new Vector2Int(sx, sy);
+        List<Vector2Int> blockCoords = new List<Vector2Int>();
+
+        while (cursor != enemyCoord)
+        {
+            if (cursor == pawnCoord)
+            {
+                cursor += new Vector2Int(sx, sy);
+                continue;  // skip highlighting the pawn's own tile
+            }
+
+            blockCoords.Add(cursor);
+            Vector3 world = ChessUtils.CoordToWorld(cursor, -0.5f);
+            var go = Instantiate(MoveHighlightPrefab, world, Quaternion.identity);
+            defendHighlights.Add(go);
+
+            cursor += new Vector2Int(sx, sy);
+        }
+
+        if (blockCoords.Count == 0)
+        {
+            Debug.Log("No valid blocking squares found.");
+            yield break;
+        }
+
+        // 5) Let player pick a square
+        Vector2Int? selectedCoord = null;
+        while (!selectedCoord.HasValue && !isCancellingCommandMode)
+        {
+            yield return new WaitUntil(() => Input.GetMouseButtonDown(0) || isCancellingCommandMode);
+            if (isCancellingCommandMode) yield break;
+
+            Vector3 clickWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            clickWorld.z = -0.5f;
+            Vector2Int clickedCoord = ChessUtils.WorldToCoord(clickWorld);
+
+            // Reject selecting own current tile
+            if (clickedCoord == pawnCoord)
+            {
+                Debug.Log("Can't select your own current tile.");
+                continue;
+            }
+
+            if (blockCoords.Contains(clickedCoord))
+            {
+                selectedCoord = clickedCoord;
+            }
+        }
+
+        if (!selectedCoord.HasValue) yield break;
+
+        Debug.Log($"Target square chosen for defense at coord: {selectedCoord.Value}");
+
+        // 6) Check that the target square is empty BEFORE moving
+        Vector3 snappedTarget = ChessUtils.CoordToWorld(selectedCoord.Value, defendChosenPawn.transform.position.z);
+        var occupant = GetPieceOnPosition(snappedTarget.x, snappedTarget.y);
+        if (occupant != null)
+        {
+            Debug.Log("Defend move target is occupied. Aborting.");
+            yield break;
+        }
+
+        // Extra safety: prevent moving to own square (redundant but safe)
+        if (selectedCoord.Value == pawnCoord)
+        {
+            Debug.Log("Defend move rejected: can't move to own square!");
+            yield break;
+        }
+
+        // 7) Validate move does not leave kings in check (simulate move)
+        Vector3 pawnOldPos = defendChosenPawn.transform.position;
+        defendChosenPawn.transform.position = snappedTarget;
+
+        var ignored = new GameObject[] { };
+        bool ourKingInCheck = commandKing.IsInCheck(commandKing.transform.position, ignored);
+        var enemyKing = BlackPieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p.name.Contains("King"));
+        bool enemyKingInCheck = enemyKing != null && enemyKing.IsInCheck(enemyKing.transform.position, ignored);
+
+        // NEW: ensure this move doesn't newly check the enemy king
+        if (enemyKing != null)
+        {
+            bool wouldCheckEnemyKing = DoesPawnThreatenEnemyKing(defendChosenPawn, enemyKing, snappedTarget);
+
+
+            if (wouldCheckEnemyKing)
+            {
+                Debug.Log("Invalid defend move: would check the enemy king after moving!");
+                defendChosenPawn.transform.position = pawnOldPos;
+                ShowOrder();
+                yield break;
+            }
+        }
+
+        // Restore pawn position after simulation
+        defendChosenPawn.transform.position = pawnOldPos;
+
+        if (ourKingInCheck || enemyKingInCheck)
+        {
+            Debug.Log("Invalid move: would leave king in check.");
+            ShowOrder();
+            yield break;
+        }
+
+        // 8) Perform the actual move (no teleport!)
+        defendChosenPawn.ForceInstantMove = false;
+        defendChosenPawn.MovePiece(snappedTarget, force: true);
+
+
+
+        if (isDefendPointReserved)
+        {
+            CommandPoints--;
+            isDefendPointReserved = false;
+            UpdateCommandPointsUI();
+        }
+
+        ClearDefendHighlights();
+
+        if (defendChosenPawn != null)
+        {
+            var sr = defendChosenPawn.GetComponent<SpriteRenderer>();
+            sr.color = defendChosenPawn.OriginalColor;
+            defendChosenPawn = null;
+        }
+
+        Debug.Log("Defend action completed!");
+
+        EndTurn();
+    }
+    private bool DoesPawnThreatenEnemyKing(PieceController pawn, PieceController enemyKing, Vector3 targetPosition)
+    {
+        if (pawn == null || enemyKing == null) return false;
+
+        return pawn.ValidateMovement(targetPosition, enemyKing.transform.position, out _, true);
+    }
+    private void ClearDefendHighlights()
+    {
+        foreach (var h in defendHighlights)
+            Destroy(h);
+        defendHighlights.Clear();
     }
     bool IsAdjacent(Vector3 a, Vector3 b)
     {
@@ -716,6 +958,15 @@ public class GameController : MonoBehaviour
                 {
                     SelectedPiece = clicked;
                 }
+            }
+            return;
+        }
+        if (isDefendSelectingPawn)
+        {
+            var pc = clicked.GetComponent<PieceController>();
+            if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
+            {
+                SelectedPiece = clicked;
             }
             return;
         }
@@ -1412,11 +1663,15 @@ public class GameController : MonoBehaviour
     }
     GameObject GetPieceOnPosition(float x, float y)
     {
+        // Convert the input position to grid coordinates
+        Vector2Int targetCoord = ChessUtils.WorldToCoord(new Vector3(x, y, 0));
+
         // Check White pieces
         foreach (Transform t in WhitePieces.transform)
         {
             if (!t.gameObject.activeSelf) continue;
-            if (Mathf.Approximately(t.position.x, x) && Mathf.Approximately(t.position.y, y))
+            Vector2Int pieceCoord = ChessUtils.WorldToCoord(t.position);
+            if (pieceCoord == targetCoord)
                 return t.gameObject;
         }
 
@@ -1424,12 +1679,14 @@ public class GameController : MonoBehaviour
         foreach (Transform t in BlackPieces.transform)
         {
             if (!t.gameObject.activeSelf) continue;
-            if (Mathf.Approximately(t.position.x, x) && Mathf.Approximately(t.position.y, y))
+            Vector2Int pieceCoord = ChessUtils.WorldToCoord(t.position);
+            if (pieceCoord == targetCoord)
                 return t.gameObject;
         }
 
         return null;
     }
+
 }
 
 /*

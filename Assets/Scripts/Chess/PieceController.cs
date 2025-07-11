@@ -74,7 +74,8 @@ public class PieceController : MonoBehaviour
             sr.color = Color.cyan;
         else if (GameController.SelectedPiece == this.gameObject)
             sr.color = Color.yellow;
-        else if (GameController.attackChosenPawn != null && GameController.attackChosenPawn == this)
+        else if ((GameController.attackChosenPawn != null && GameController.attackChosenPawn == this) ||
+         (GameController.defendChosenPawn != null && GameController.defendChosenPawn == this))
             sr.color = Color.yellow;
         else
             sr.color = OriginalColor;
@@ -114,6 +115,12 @@ public class PieceController : MonoBehaviour
                 // Force mode: manually check if enemy is on target
                 encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
             }
+            if (force && encounteredEnemy == this.gameObject)
+            {
+                Debug.LogWarning($"[MovePiece] Rejecting forced move to own square: {name}");
+                return false;
+            }
+
             // CavalryK special path capture
             if (this.name.Contains("CavalryK"))
             {
