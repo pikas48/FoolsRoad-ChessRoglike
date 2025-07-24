@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 public static class ChessUtils
 {
-    public const float MinCoord = -3.5f;  // your LowestRankY / LowestFileX
-    // e.g. (x=-3.5,y=-3.5) → "a1"
+    public const float MinCoord = -3.5f;  // LowestRankY / LowestFileX
+    // (x=-3.5,y=-3.5) → "a1"
     public static string PosToUCI(Vector3 pos)
     {
         int file = Mathf.RoundToInt(pos.x - MinCoord); // 0..7
@@ -12,7 +12,7 @@ public static class ChessUtils
         char fileChar = (char)('a' + file);
         return $"{fileChar}{rank}";
     }
-    // e.g. "e7e5" → [(4,6),(4,4)]
+    // e7e5 [(4,6),(4,4)]
     public static Vector2Int[] UCIToCoords(string uci)
     {
         Vector2Int[] outp = new Vector2Int[2];

@@ -11,7 +11,7 @@ using static UnityEngine.GraphicsBuffer;
 
 public class GameController : MonoBehaviour
 {
-    #region References
+    #region
     public GameObject Board;
     public GameObject WhitePieces;
     public GameObject BlackPieces;
@@ -66,6 +66,12 @@ public class GameController : MonoBehaviour
     private bool isDefendPointReserved = false;
     private List<GameObject> defendHighlights = new List<GameObject>();
 
+    public GameObject HidingBushPrefab;
+    public Button SetHidingSpotButton;
+    public Button CancelHidingButton;
+    public bool isHidingSpotMode = false;
+    private List<GameObject> activeBushes = new();
+
     #endregion
 
     private struct PieceState
@@ -94,12 +100,102 @@ public class GameController : MonoBehaviour
         StartingFEN = GenerateCurrentFEN();
         MoveHistory = "";
         ShowOrder();
+        
+
+        int vizierCount = 0;
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (piece.name.Contains("Vizier") && piece.gameObject.activeSelf)
+            {
+                vizierCount++;
+            }
+        }
+        CommandPoints += vizierCount * 2;
+
+        SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
+
         UpdateCommandPointsUI();
     }
     public void UpdateCommandPointsUI()
     {
-        if (CommandPointsText != null)
+        if (CommandPointsText == null) return;
+
+        bool hasCommandKing = IsWhiteCommandKing();
+
+        CommandPointsText.gameObject.SetActive(hasCommandKing);
+
+        if (hasCommandKing)
             CommandPointsText.text = $"Command Points: {CommandPoints}";
+    }
+    public void OnSetHidingSpot()
+    {
+        var survKing = WhitePieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p.name.Contains("SurvKing"));
+
+        if (survKing == null || survKing.IsInCheck(survKing.transform.position))
+        {
+            Debug.Log("Cannot set hiding spot — SurvKing missing or in check.");
+            return;
+        }
+
+        StartCoroutine(OrderHidingSpot());
+    }
+    IEnumerator OrderHidingSpot()
+    {
+        isHidingSpotMode = true;
+        CancelHidingButton.gameObject.SetActive(true);
+        SetHidingSpotButton.gameObject.SetActive(false);
+        DeselectPiece();
+
+        // Wait for mouse release after activation
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+
+        while (isHidingSpotMode == true)
+        {
+            // If cancel is pressed, exit immediately
+            if (!isHidingSpotMode)
+            {                
+                CancelHidingButton.gameObject.SetActive(false);
+                SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
+                yield break;
+            }
+
+            if (Input.GetMouseButtonDown(0) &&
+                !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+            {
+                Vector3 clickWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                clickWorld.z = -0.5f;
+
+                Vector2Int coord = ChessUtils.WorldToCoord(clickWorld);
+                Vector3 snappedPos = ChessUtils.CoordToWorld(coord, -0.5f);
+
+                if (GetPieceOnPosition(snappedPos.x, snappedPos.y) == null)
+                {
+                    var bush = Instantiate(HidingBushPrefab, snappedPos, Quaternion.identity);
+                    activeBushes.Add(bush);
+
+                    isHidingSpotMode = false;                    
+                    SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
+                    EndTurn();
+                    CancelHidingButton.gameObject.SetActive(false);
+                    yield break;
+                }
+                else
+                {
+                    Debug.Log("Can't place hiding bush on occupied tile.");
+                }
+            }
+            yield return null;
+        }
+    }
+    public void OnCancelHidingSpot()
+    {
+        if (!isHidingSpotMode) return;
+
+        isHidingSpotMode = false;
+        CancelHidingButton.gameObject.SetActive(false);
+        SetHidingSpotButton.gameObject.SetActive(true);
+        Debug.Log("Hiding spot mode cancelled.");
     }
     public void ShowOrder()
     {
@@ -124,7 +220,6 @@ public class GameController : MonoBehaviour
             defendChosenPawn = null;
         }
 
-
         ClearAttackHighlights();
         isAttackSelectingPawn = false;
         if (attackChosenPawn != null)
@@ -135,7 +230,8 @@ public class GameController : MonoBehaviour
 
         isCancellingCommandMode = true;
         hasUsedCommandThisTurn = false;
-        DeselectPiece();        
+        DeselectPiece();       
+        
         if (IsWhiteCommandKing())
         {
             OrderButton.gameObject.SetActive(true);
@@ -837,6 +933,13 @@ public class GameController : MonoBehaviour
         {
             if (!t.gameObject.activeSelf) continue;
             var pc = t.GetComponent<PieceController>();
+
+            if (pc.IsInBush() && pc.tag == "White" && WhiteTurn == false && !t.name.Contains("King"))
+            {
+                // White piece hiding from Black's POV — skip unless it's a king
+                continue;
+            }            
+
             if (pc.IsShielded && WhiteTurn)
             {
                 continue;
@@ -905,11 +1008,12 @@ public class GameController : MonoBehaviour
     }
     // Update is called once per frame
     void Update()
-    {
+    {        
         if (UndoWhiteButton != null) UndoWhiteButton.interactable = WhiteTurn;
         // keep the inspector field in sync
         lastMoveCapturedInspector = LastMoveCaptured;
-        if (!Input.GetMouseButtonDown(0)) return;
+        if (!Input.GetMouseButtonDown(0)) return;        
+
         // Fire a 2D‐ray through the mouse
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         RaycastHit2D[] hits = Physics2D.GetRayIntersectionAll(ray);
@@ -1299,6 +1403,15 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
+    bool IsWhiteSurvKing()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (piece.name.Contains("SurvKing") && piece.gameObject.activeSelf)
+                return true;
+        }
+        return false;
+    }
     void Stalemate()
     {
         Debug.Log("Stalemate!");
@@ -1389,6 +1502,7 @@ public class GameController : MonoBehaviour
 
         if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
         if (pc.name.EndsWith("Q")) return white ? 'Q' : 'q';
+        if (pc.name.Contains("Vizier")) return white ? 'Q' : 'q';
 
         if (pc.name.Contains("King")) return white ? 'K' : 'k';
 
@@ -1449,7 +1563,7 @@ public class GameController : MonoBehaviour
         if (pc.name.Contains("CageR")) return white ? "CAGR" : "cagr";
 
         //queens==
-        if (pc.name.Contains("Vizier")) return white ? "V" : "v";
+        
         if (pc.name.Contains("DemoQ")) return white ? "DQ" : "dq";
         if (pc.name.Contains("SaintesQ")) return white ? "SQ" : "sq";
         if (pc.name.Contains("HuntresQ")) return white ? "HQ" : "hq";

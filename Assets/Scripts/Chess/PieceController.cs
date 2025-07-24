@@ -317,10 +317,23 @@ public class PieceController : MonoBehaviour
         bool isValid = false;
 
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.GetComponent<PieceController>().IsShielded)
         {
             // Cannot capture a shielded piece
             return false;
+        }
+        // If trying to move to a hidden piece and I'm NOT the King
+        if (encounteredEnemy != null)
+        {
+            var pc = encounteredEnemy.GetComponent<PieceController>();
+            if (pc != null &&
+                pc.IsInBush() &&
+                pc.tag != this.tag &&                      // is enemy
+                !this.name.Contains("King"))              // only King can see hidden
+            {
+                return false; // can't target hidden enemy
+            }
         }
         // Early return only if not synergy move
         if (!AllowSynergyMove && ((oldPosition.x == newPosition.x && oldPosition.y == newPosition.y) || (encounteredEnemy != null && encounteredEnemy.tag == this.tag)))
@@ -433,7 +446,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }        
-        if (this.name.Contains("Rook") || this.name.Contains("Queen"))
+        if (this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier"))
         {
             // If the path is a straight horizontal or vertical line
             if ((oldPosition.x == newPosition.x && CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0) ||
@@ -445,7 +458,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("Bishop") || this.name.Contains("Queen"))
+        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier"))
         {
             // If the path is a straight diagonal line
             if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&
@@ -1226,6 +1239,11 @@ public class PieceController : MonoBehaviour
             }
         }
         return isValid;
+    }
+    public bool IsInBush()
+    {
+        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.1f);
+        return hits.Any(h => h.CompareTag("HidingBush"));
     }
     private void ApplyWardKShield(Vector3 center)
     {
