@@ -27,7 +27,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8026937025171944054}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.5, y: -2.5, z: 0}
+  m_LocalPosition: {x: -3.5, y: -2.5, z: 0}
   m_LocalScale: {x: 3, y: 3, z: 1.5}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -134,4 +134,7 @@ MonoBehaviour:
   DoubleStep: 0
   MovingY: 0
   MovingX: 0
-  x: 1
+  OriginalColor: {r: 0, g: 0, b: 0, a: 0}
+  AllowSynergyMove: 0
+  ForceInstantMove: 0
+  IsShielded: 0

@@ -205,7 +205,8 @@ public class PieceController : MonoBehaviour
                     return true;
                 }
                 // ───── ShieldWP “retaliation w/ move‐safety” ─────
-                if ((encounteredEnemy.name.EndsWith("P") || encounteredEnemy.name.Contains("Pawn")) &&
+                var enemyType = encounteredEnemy.GetComponent<PieceType>()?.TypeName;
+                if ((enemyType == "Pawn" || encounteredEnemy.name.Contains("Pawn")) &&
                     (name.Contains("Knight") || name.Contains("Bishop") || name.Contains("Pawn")))
                 {
                     // 1) destroy the pawn that was just taken
@@ -446,7 +447,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }        
-        if (this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier"))
+        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier"))
         {
             // If the path is a straight horizontal or vertical line
             if ((oldPosition.x == newPosition.x && CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0) ||
@@ -1242,6 +1243,8 @@ public class PieceController : MonoBehaviour
     }
     public bool IsInBush()
     {
+        if (this.tag != "White")
+            return false;
         Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 0.1f);
         return hits.Any(h => h.CompareTag("HidingBush"));
     }
@@ -1270,13 +1273,17 @@ public class PieceController : MonoBehaviour
                 Vector3 testPos = ChessUtils.CoordToWorld(new Vector2Int(nf, nr), center.z);
                 GameObject maybeKnight = GetPieceOnPosition(testPos.x, testPos.y);
 
-                if (maybeKnight != null &&
-                    maybeKnight.tag == this.tag &&
-                    (maybeKnight.name.Contains("Knight") || maybeKnight.name.EndsWith("K") ||
-                    maybeKnight.name.Contains("WarKing")))
+                if (maybeKnight != null && maybeKnight.tag == this.tag)
                 {
-                    maybeKnight.GetComponent<PieceController>().IsShielded = true;
+                    var pt = maybeKnight.GetComponent<PieceType>();
+
+                    if ((pt != null && (pt.TypeName == "Knight" || pt.TypeName == "WardKnight")) ||
+                        maybeKnight.name.Contains("WarKing"))
+                    {
+                        maybeKnight.GetComponent<PieceController>().IsShielded = true;
+                    }
                 }
+
             }
         }
     }
