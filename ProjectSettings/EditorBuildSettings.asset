@@ -17,4 +17,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/menus/GameOverScene.unity
     guid: 6d0b63acbe56c974caac665a2b754638
+  - enabled: 1
+    path: Assets/Scenes/RegStart.unity
+    guid: ed60acaf7548d354684bfbdb771f3534
+  - enabled: 1
+    path: Assets/Scenes/Main.unity
+    guid: ea13a39973e881b48930bd9e3f82e4ad
   m_configObjects: {}

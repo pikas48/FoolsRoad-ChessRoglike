@@ -4,6 +4,8 @@ using Cinemachine;
 using System.Collections;
 using TMPro;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+
 
 
 public class OpeningSequenceController : MonoBehaviour
@@ -54,6 +56,9 @@ public class OpeningSequenceController : MonoBehaviour
 
     public GameObject title;
 
+    private int selectedClassIndex = 0;
+    private string[] battleSceneNames = { "RegStart" };
+
     #endregion
 
     void Start()
@@ -101,6 +106,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
+        selectedClassIndex = index;
         Debug.Log("Class selected: " + index);
 
         // Step 1: go to idle cam and show roadmap
@@ -113,8 +119,8 @@ public class OpeningSequenceController : MonoBehaviour
 
         // Offset animation only
         Vector3 animPos = buttonPos;
-        animPos.x -= 1f;
-        animPos.y -= 1f;
+        animPos.x -= 2f;
+        animPos.y -= 2f;
 
         stampAnimator.transform.position = animPos;
 
@@ -134,7 +140,6 @@ public class OpeningSequenceController : MonoBehaviour
                 
         StartCoroutine(FlipToBattle());
     }
-
     IEnumerator FlipToBattle()
     {
         stampAnimator.gameObject.SetActive(false);
@@ -143,10 +148,8 @@ public class OpeningSequenceController : MonoBehaviour
         bookAnimator.SetTrigger("Flip");
 
         roadMapObject.SetActive(false);
-
         
         stampSpriteObject.SetActive(false);
-
 
         // Hide class selection UI
         chooseText.SetActive(false);
@@ -194,6 +197,29 @@ public class OpeningSequenceController : MonoBehaviour
 
         // 3) disable the fade graphic when done
         StartCoroutine(DisableFadeAfter());
+
+        string sceneToLoad = battleSceneNames[selectedClassIndex];
+        StartCoroutine(LoadBattleSceneAdditive(sceneToLoad));
+    }
+    IEnumerator LoadBattleSceneAdditive(string sceneName)
+    {
+        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
+        while (!asyncLoad.isDone)
+            yield return null;
+
+        Scene loadedScene = SceneManager.GetSceneByName(sceneName);
+        GameObject[] rootObjects = loadedScene.GetRootGameObjects();
+
+        foreach (GameObject obj in rootObjects)
+        {
+            if (obj.name == "BoardRoot") // Match the name from your scene
+            {
+                obj.transform.position = boardObject.transform.position;
+                ChessUtils.InitializeBoardOrigin(obj.transform.position);
+                break;
+            }
+        }
+        boardObject.SetActive(false);
     }
     IEnumerator DisableFadeAfter()
     {

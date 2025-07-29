@@ -2610,7 +2610,7 @@ MonoBehaviour:
   SelectedPiece: {fileID: 0}
   WhiteTurn: 1
   StockfishAI: {fileID: 0}
-  BlackIsAI: 0
+  BlackIsAI: 1
   RandomizeWhitePieces: 0
   RandomizeBlackPieces: 0
   WhitePiecesCount: 8

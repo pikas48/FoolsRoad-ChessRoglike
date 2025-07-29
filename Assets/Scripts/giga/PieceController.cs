@@ -214,8 +214,8 @@ public class PieceController : MonoBehaviour
                     if (tag == "White") GameController.LastMoveCaptured = true;
 
                     // 2) find any ShieldWP immediately left/right of that square
-                    int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                    int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                    int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinFileCoord);
+                    int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinRankCoord);
                     foreach (var d in new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0) })
                     {
                         var sc = new Vector2Int(capFile + d.x, capRank + d.y);
@@ -267,8 +267,8 @@ public class PieceController : MonoBehaviour
                 // SlaveP “solidarity”
                 if (encounteredEnemy.name.Contains("SlaveP"))
                 {
-                    int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                    int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                    int capFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinFileCoord);
+                    int capRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinRankCoord);
                     var dirs = new[] { new Vector2Int(-1, 0), new Vector2Int(1, 0) };
                     var candidates = new List<GameObject>();
                     foreach (var d in dirs)
@@ -671,12 +671,12 @@ public class PieceController : MonoBehaviour
                 Transform myKing = GetKingTransform();
                 if (myKing != null && myKing.tag == this.tag)
                 {
-                    int kingFile = Mathf.RoundToInt(myKing.position.x - ChessUtils.MinCoord);
-                    int kingRank = Mathf.RoundToInt(myKing.position.y - ChessUtils.MinCoord);
+                    int kingFile = Mathf.RoundToInt(myKing.position.x - ChessUtils.MinFileCoord);
+                    int kingRank = Mathf.RoundToInt(myKing.position.y - ChessUtils.MinRankCoord);
 
                     // Those 3 target squares are: x -1, x, x+1 @ rank-1
-                    int targetFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                    int targetRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+                    int targetFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinFileCoord);
+                    int targetRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinRankCoord);
 
                     bool inSpecialRow = targetRank == kingRank - 1;
                     bool inSpecialFile = targetFile >= kingFile - 1 && targetFile <= kingFile + 1;
@@ -735,10 +735,10 @@ public class PieceController : MonoBehaviour
             bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
 
             // Convert to grid coordinates (if needed)
-            int oldFile = Mathf.RoundToInt(oldPosition.x - ChessUtils.MinCoord);
-            int oldRank = Mathf.RoundToInt(oldPosition.y - ChessUtils.MinCoord);
-            int newFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-            int newRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+            int oldFile = Mathf.RoundToInt(oldPosition.x - ChessUtils.MinFileCoord);
+            int oldRank = Mathf.RoundToInt(oldPosition.y - ChessUtils.MinRankCoord);
+            int newFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinFileCoord);
+            int newRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinRankCoord);
 
             GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
 
@@ -863,11 +863,11 @@ public class PieceController : MonoBehaviour
                         {
                             // compute all intervening squares
                             Vector2Int kC = new Vector2Int(
-                                Mathf.RoundToInt(kingT.position.x - ChessUtils.MinCoord),
-                                Mathf.RoundToInt(kingT.position.y - ChessUtils.MinCoord));
+                                Mathf.RoundToInt(kingT.position.x - ChessUtils.MinFileCoord),
+                                Mathf.RoundToInt(kingT.position.y - ChessUtils.MinRankCoord));
                             Vector2Int eC = new Vector2Int(
-                                Mathf.RoundToInt(enemy.position.x - ChessUtils.MinCoord),
-                                Mathf.RoundToInt(enemy.position.y - ChessUtils.MinCoord));
+                                Mathf.RoundToInt(enemy.position.x - ChessUtils.MinFileCoord),
+                                Mathf.RoundToInt(enemy.position.y - ChessUtils.MinRankCoord));
                             int dx = eC.x - kC.x, dy = eC.y - kC.y;
                             int sx = dx == 0 ? 0 : dx / Mathf.Abs(dx);
                             int sy = dy == 0 ? 0 : dy / Mathf.Abs(dy);
@@ -881,8 +881,8 @@ public class PieceController : MonoBehaviour
 
                             // only allow block if we land on one of those squares
                             Vector2Int target = new Vector2Int(
-                                Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord),
-                                Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord));
+                                Mathf.RoundToInt(newPosition.x - ChessUtils.MinFileCoord),
+                                Mathf.RoundToInt(newPosition.y - ChessUtils.MinRankCoord));
                             if (between.Contains(target))
                             {
                                 // **new**: ensure that, *after* moving, the king is not in check
@@ -1258,8 +1258,8 @@ public class PieceController : MonoBehaviour
         }
 
         // Protect adjacent knights
-        int file = Mathf.RoundToInt(center.x - ChessUtils.MinCoord);
-        int rank = Mathf.RoundToInt(center.y - ChessUtils.MinCoord);
+        int file = Mathf.RoundToInt(center.x - ChessUtils.MinFileCoord);
+        int rank = Mathf.RoundToInt(center.y - ChessUtils.MinRankCoord);
 
         for (int dx = -1; dx <= 1; dx++)
         {
@@ -1289,10 +1289,10 @@ public class PieceController : MonoBehaviour
     }
     private void CapturePawnsOnCavalryPath(Vector3 from, Vector3 to)
     {
-        int startFile = Mathf.RoundToInt(from.x - ChessUtils.MinCoord);
-        int startRank = Mathf.RoundToInt(from.y - ChessUtils.MinCoord);
-        int endFile = Mathf.RoundToInt(to.x - ChessUtils.MinCoord);
-        int endRank = Mathf.RoundToInt(to.y - ChessUtils.MinCoord);
+        int startFile = Mathf.RoundToInt(from.x - ChessUtils.MinFileCoord);
+        int startRank = Mathf.RoundToInt(from.y - ChessUtils.MinRankCoord);
+        int endFile = Mathf.RoundToInt(to.x - ChessUtils.MinFileCoord);
+        int endRank = Mathf.RoundToInt(to.y - ChessUtils.MinRankCoord);
 
         int currentFile = startFile;
         int currentRank = startRank;
@@ -1533,9 +1533,12 @@ public class PieceController : MonoBehaviour
     }
     private void SnapToGrid()
     {
-        float min = ChessUtils.MinCoord;
-        float x = Mathf.Round((transform.position.x - min)) + min;
-        float y = Mathf.Round((transform.position.y - min)) + min;
+        float fileMin = ChessUtils.MinFileCoord;
+        float rankMin = ChessUtils.MinRankCoord;
+
+        float x = Mathf.Round(transform.position.x - fileMin) + fileMin;
+        float y = Mathf.Round(transform.position.y - rankMin) + rankMin;
+
         transform.position = new Vector3(x, y, transform.position.z);
     }
     void Promote()
