@@ -1218,8 +1218,22 @@ public class GameController : MonoBehaviour
     }
     public void EndTurn()
     {
+        if (WhiteTurn && IsBlackOnlyKingRemaining())
+        {
+            Debug.Log("Black has only the King left — triggering checkmate.");
+            CheckmateByValue(true); // White wins
+            return;
+        }
+
+        if (!WhiteTurn && IsWhiteOnlyKingRemaining())
+        {
+            Debug.Log("White has only the King left — triggering checkmate.");
+            CheckmateByValue(false); // Black wins
+            return;
+        }
         // Flip the active side
         WhiteTurn = !WhiteTurn;
+        
         bool wasWhite = WhiteTurn;
         if (WhiteTurn)
         {
@@ -1293,9 +1307,10 @@ public class GameController : MonoBehaviour
         {
             if (kingIsInCheck) Checkmate();
             else Stalemate();
-        }
+        }        
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
+
     }
     IEnumerator DoAIMove()
     {
@@ -1457,7 +1472,19 @@ public class GameController : MonoBehaviour
             SceneManager.LoadScene("GameOverScene");
         }
     }
-    // Call at Start and after each White move finishes
+    void CheckmateByValue(bool whiteWins)
+    {
+        Debug.Log("Checkmate (explicit)!");
+
+        if (whiteWins)
+        {
+            SceneManager.LoadScene("VictoryScene");
+        }
+        else
+        {
+            SceneManager.LoadScene("GameOverScene");
+        }
+    }
     void SnapshotBoard()
     {
         var snap = new BoardSnapshot();
@@ -1611,6 +1638,26 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("VetQ")) return 11;
 
         return 0;
+    }
+    bool IsBlackOnlyKingRemaining()
+    {
+        foreach (Transform piece in BlackPieces.transform)
+        {
+            if (piece.name.Contains("King")) continue;
+            if (piece.gameObject.activeSelf)
+                return false;
+        }
+        return true;
+    }
+    bool IsWhiteOnlyKingRemaining()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (piece.name.Contains("King")) continue;
+            if (piece.gameObject.activeSelf)
+                return false;
+        }
+        return true;
     }
     void TryHdogPMove()
     {

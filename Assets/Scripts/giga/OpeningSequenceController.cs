@@ -8,6 +8,7 @@ using UnityEngine.EventSystems;
 
 public class OpeningSequenceController : MonoBehaviour
 {
+    #region
     [Header("Initial Fade-In")]
     public Image fadeOverlay;
     public float fadeInDuration = 3f;
@@ -52,6 +53,8 @@ public class OpeningSequenceController : MonoBehaviour
 
 
     public GameObject title;
+
+    #endregion
 
     void Start()
     {
