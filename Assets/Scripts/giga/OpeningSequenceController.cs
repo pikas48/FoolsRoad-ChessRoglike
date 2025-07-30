@@ -53,11 +53,12 @@ public class OpeningSequenceController : MonoBehaviour
     public Animator stampAnimator;          // Animator with stamp animation
     public GameObject stampSpriteObject;    // Static stamp sprite GameObject
 
+    private int currentRoadmapIndex = 2;
+
 
     public GameObject title;
 
     #endregion
-
     void Start()
     {
         StartCoroutine(FadeIn());
@@ -82,7 +83,7 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(idleCam);
     }
-    void OnStartClicked()
+    public void OnStartClicked()
     {
         startButton.gameObject.SetActive(false);
         bookAnimator.SetTrigger("Flip");
@@ -101,6 +102,16 @@ public class OpeningSequenceController : MonoBehaviour
         foreach (var btn in classButtons)
             btn.SetActive(true);
     }
+    IEnumerator AfterSecondFlip()
+    {
+        yield return new WaitForSeconds(pageFlipDuration);
+        // Show class selection instead
+        ActivateCam(battleCam);
+
+        StartCoroutine(ShowAfterBlend(battleButton.gameObject));
+
+        StartCoroutine(ShowAfterBlend(startBattleButton.gameObject));
+    }
     public void OnClassSelected(int index)
     {        
         Debug.Log("Class selected: " + index);
@@ -108,7 +119,7 @@ public class OpeningSequenceController : MonoBehaviour
         // Step 1: go to idle cam and show roadmap
         ActivateCam(idleCam);
         roadMapObject.SetActive(true);
-        HighlightFirstRoadmapRow();
+        HighlightRoadmapRow();
 
         GameObject clicked = EventSystem.current.currentSelectedGameObject;
         Vector3 buttonPos = clicked.transform.position;
@@ -126,6 +137,27 @@ public class OpeningSequenceController : MonoBehaviour
         // Step 2: play flip animation and then switch to battle cam
         StartCoroutine(StampAndContinue(buttonPos));
     }
+    public void OnBackClicked()
+    {
+        backButton.interactable = false;
+        backButton.gameObject.SetActive(false);
+        startBattleButton.gameObject.SetActive(false);
+        boardObject.SetActive(false);
+        // blend back to IdleCam
+        ActivateCam(idleCam);
+        // after blend, flip & loop
+        StartCoroutine(BackToFlip());
+        currentRoadmapIndex += 2;
+        HighlightRoadmapRow();
+        roadMapObject.SetActive(true);
+    }
+    IEnumerator BackToFlip()
+    {
+        yield return new WaitForSeconds(camBlendDuration);
+        roadMapObject.SetActive(false);
+        bookAnimator.SetTrigger("Flip");
+        StartCoroutine(AfterSecondFlip());
+    }
     IEnumerator StampAndContinue(Vector3 position)
     {
         yield return new WaitForSeconds(0.3f); // adjust to match your animation timing
@@ -136,7 +168,7 @@ public class OpeningSequenceController : MonoBehaviour
                 
         StartCoroutine(FlipToBattle());
     }
-    IEnumerator FlipToBattle()
+    public IEnumerator FlipToBattle()
     {
         stampAnimator.gameObject.SetActive(false);
 
@@ -156,15 +188,16 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(battleCam);
 
-        battleButton.gameObject.SetActive(true);
+        /*battleButton.gameObject.SetActive(true);
         battleButton.interactable = true;
 
         startBattleButton.gameObject.SetActive(true);
-        startBattleButton.interactable = true;
+        startBattleButton.interactable = true;*/
+        StartCoroutine(ShowAfterBlend(battleButton.gameObject));
 
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject));
     }
-    void OnBattleClicked()
+    public void OnBattleClicked()
     {
         // disable Battle so it can’t be spammed
         battleButton.interactable = false;
@@ -180,9 +213,10 @@ public class OpeningSequenceController : MonoBehaviour
         ActivateCam(bottomCam);
         StartCoroutine(DeactivateAfterBlend(battleButton.gameObject));
     }
-    void OnStartBattleClicked()
+    public void OnStartBattleClicked()
     {
         startBattleButton.interactable = false;
+        startBattleButton.gameObject.SetActive(false);
 
         // 1) turn on the board
         boardObject.SetActive(true);
@@ -198,32 +232,15 @@ public class OpeningSequenceController : MonoBehaviour
     {
         yield return new WaitForSeconds(fadeDuration);
         fadeEffectAnimator.gameObject.SetActive(false);
-    }
-    void OnBackClicked()
-    {
-        backButton.interactable = false;
-        backButton.gameObject.SetActive(false);
-        startBattleButton.gameObject.SetActive(false);
-        boardObject.SetActive(false);
-        // blend back to IdleCam
-        ActivateCam(idleCam);
-        // after blend, flip & loop
-        StartCoroutine(BackToFlip());
-    }
-    IEnumerator BackToFlip()
-    {
-        yield return new WaitForSeconds(camBlendDuration);
-        bookAnimator.SetTrigger("Flip");
-        StartCoroutine(AfterFlip());
-    }
+    }    
     IEnumerator DeactivateAfterBlend(GameObject go)
     {
-        yield return new WaitForSeconds(camBlendDuration);
+        yield return new WaitForSeconds(2);
         go.SetActive(false);
     }
     IEnumerator ShowAfterBlend(GameObject go)
     {
-        yield return new WaitForSeconds(camBlendDuration);
+        yield return new WaitForSeconds(2f);
         go.SetActive(true);
         var btn = go.GetComponent<Button>();
         if (btn != null) btn.interactable = true;
@@ -254,15 +271,22 @@ public class OpeningSequenceController : MonoBehaviour
         fadeOverlay.color = color;
         fadeOverlay.gameObject.SetActive(false); // clean up if you want
     }
-    void HighlightFirstRoadmapRow()
+    void HighlightRoadmapRow()
     {
-        // Split the roadmap text by lines
         string[] lines = roadmapText.text.Split('\n');
 
-        if (lines.Length > 0)
+        for (int i = 0; i < lines.Length; i++)
         {
-            lines[2] = $"~~~{lines[2]}~~~";
-            roadmapText.text = string.Join("\n", lines);  // Rebuild the full text
+            // Remove previous highlights if any
+            lines[i] = lines[i].Replace("~~~", "");
         }
+
+        if (currentRoadmapIndex < lines.Length)
+        {
+            lines[currentRoadmapIndex] = $"~~~{lines[currentRoadmapIndex]}~~~";
+        }
+
+        roadmapText.text = string.Join("\n", lines);
     }
+
 }

@@ -16,6 +16,7 @@ public class GameController : MonoBehaviour
     public GameObject WhitePieces;
     public GameObject BlackPieces;
     public GameObject SelectedPiece;
+    public OpeningSequenceController openingSequenceController;
     public bool WhiteTurn = true;
     public string StartingFEN { get; private set; }
     [Header("Stockfish AI")]
@@ -41,9 +42,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private bool lastMoveCapturedInspector;
     [Header("Move Highlight")]
     public GameObject MoveHighlightPrefab;
-    private List<GameObject> moveHighlights = new List<GameObject>();
-    [Header("Undo Testing")]
-    public Button UndoWhiteButton;    // assign in Inspector
+    private List<GameObject> moveHighlights = new List<GameObject>();    
     // when true, Skip the EndTurn() inside DoAIMove to avoid a second toggle
     public static bool skipNextAICallToEndTurn = false;
     public PieceController LastWhiteMovedPiece;
@@ -1032,8 +1031,7 @@ public class GameController : MonoBehaviour
     }
     // Update is called once per frame
     void Update()
-    {        
-        if (UndoWhiteButton != null) UndoWhiteButton.interactable = WhiteTurn;
+    {                
         // keep the inspector field in sync
         lastMoveCapturedInspector = LastMoveCaptured;
         if (!Input.GetMouseButtonDown(0)) return;        
@@ -1458,11 +1456,12 @@ public class GameController : MonoBehaviour
     }
     void Checkmate()
     {
-        Debug.Log("Checkmate!");        
+        Debug.Log("Checkmate!");
+        openingSequenceController.OnBattleClicked();
         //   WhiteTurn == false  it’s Black’s turn → Black was mated 
         //   WhiteTurn == true   it’s White’s turn  → White was mated
 
-        if (!WhiteTurn)
+        /*if (!WhiteTurn)
         {
             // White checkmated Black show Victory screen
             SceneManager.LoadScene("VictoryScene");
@@ -1471,20 +1470,21 @@ public class GameController : MonoBehaviour
         {
             // Black checkmated White show You Lost / Retry screen
             SceneManager.LoadScene("GameOverScene");
-        }
+        }*/
     }
     void CheckmateByValue(bool whiteWins)
     {
         Debug.Log("Checkmate (explicit)!");
+        openingSequenceController.OnBattleClicked();
 
-        if (whiteWins)
+        /*if (whiteWins)
         {
             SceneManager.LoadScene("VictoryScene");
         }
         else
         {
             SceneManager.LoadScene("GameOverScene");
-        }
+        }*/
     }
     void SnapshotBoard()
     {
