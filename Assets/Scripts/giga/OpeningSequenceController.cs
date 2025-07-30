@@ -56,9 +56,6 @@ public class OpeningSequenceController : MonoBehaviour
 
     public GameObject title;
 
-    private int selectedClassIndex = 0;
-    private string[] battleSceneNames = { "RegStart" };
-
     #endregion
 
     void Start()
@@ -105,8 +102,7 @@ public class OpeningSequenceController : MonoBehaviour
             btn.SetActive(true);
     }
     public void OnClassSelected(int index)
-    {
-        selectedClassIndex = index;
+    {        
         Debug.Log("Class selected: " + index);
 
         // Step 1: go to idle cam and show roadmap
@@ -196,30 +192,7 @@ public class OpeningSequenceController : MonoBehaviour
         fadeEffectAnimator.SetTrigger("Fade");
 
         // 3) disable the fade graphic when done
-        StartCoroutine(DisableFadeAfter());
-
-        string sceneToLoad = battleSceneNames[selectedClassIndex];
-        StartCoroutine(LoadBattleSceneAdditive(sceneToLoad));
-    }
-    IEnumerator LoadBattleSceneAdditive(string sceneName)
-    {
-        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
-        while (!asyncLoad.isDone)
-            yield return null;
-
-        Scene loadedScene = SceneManager.GetSceneByName(sceneName);
-        GameObject[] rootObjects = loadedScene.GetRootGameObjects();
-
-        foreach (GameObject obj in rootObjects)
-        {
-            if (obj.name == "BoardRoot") // Match the name from your scene
-            {
-                obj.transform.position = boardObject.transform.position;
-                ChessUtils.InitializeBoardOrigin(obj.transform.position);
-                break;
-            }
-        }
-        boardObject.SetActive(false);
+        StartCoroutine(DisableFadeAfter());        
     }
     IEnumerator DisableFadeAfter()
     {

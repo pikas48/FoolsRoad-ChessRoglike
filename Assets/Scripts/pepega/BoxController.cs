@@ -5,18 +5,17 @@ using UnityEngine;
 public class BoxController : MonoBehaviour
 {
     public GameController GameController;
-    
+    public float HighestRankY = 3.5f;
+    public float LowestRankY = -3.5f;
+
     // Use this for initialization
     void Start()
     {
         if (GameController == null) GameController = FindObjectOfType<GameController>();
 
-        float fileMin = ChessUtils.MinFileCoord;
-        float rankMin = ChessUtils.MinRankCoord;
-
         string algebraicName = "";
-        algebraicName += (char)(this.transform.position.x - fileMin + 'A');
-        algebraicName += Mathf.RoundToInt(this.transform.position.y - rankMin + 1);
+        algebraicName += (char)(this.transform.position.x - LowestRankY + 'A');
+        algebraicName += this.transform.position.y - LowestRankY + 1;
 
         this.transform.parent.name = algebraicName;
     }

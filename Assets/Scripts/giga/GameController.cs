@@ -775,16 +775,15 @@ public class GameController : MonoBehaviour
     }    
     void InitializeRandomSetup()
     {
-        float fileMin = ChessUtils.MinFileCoord;
-        float rankMin = ChessUtils.MinRankCoord;
+        float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
         // White rows (unchanged) …
         var whiteSquares = allSquares
-        .Where(p => Mathf.Approximately(p.y, rankMin) || Mathf.Approximately(p.y, rankMin + 1))
-        .ToList();
-        // Black rows: ranks 7 and 8
-        var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, rankMin + 6)).ToList();
-        var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, rankMin + 7)).ToList();
+        .Where(p => Mathf.Approximately(p.y, min) || Mathf.Approximately(p.y, min + 1))
+            .ToList();
+        // Black rows: rank 7 + 8
+        var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
+        var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
 
         // remove e8 so only the King can go there
         Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
@@ -970,8 +969,8 @@ public class GameController : MonoBehaviour
                 continue;
             }
             // compute file/rank 0..7
-            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinFileCoord);
-            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinRankCoord);
+            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
             char code = GetFENCode(pc);
             if ("prnbqkPRNBQK".IndexOf(code) >= 0)
             {
@@ -993,8 +992,8 @@ public class GameController : MonoBehaviour
             {
                 continue;
             }
-            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinFileCoord);
-            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinRankCoord);
+            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
             char code = GetFENCode(pc);
             if ("prnbqkPRNBQK".IndexOf(code) >= 0)
             {
@@ -1691,8 +1690,8 @@ public class GameController : MonoBehaviour
         Debug.Log($"[HdogP] Found {hdogs.Count} HdogP pieces.");
 
         // 3. Get king's grid coords
-        int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinFileCoord);
-        int kRank = Mathf.RoundToInt(whiteKing.position.y - ChessUtils.MinRankCoord);
+        int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinCoord);
+        int kRank = Mathf.RoundToInt(whiteKing.position.y - ChessUtils.MinCoord);
 
         // 4. List of potential adjacent empty squares
         var potentialSquares = new List<Vector2Int>();
