@@ -5,9 +5,6 @@ using System.Collections;
 using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
-
-
-
 public class OpeningSequenceController : MonoBehaviour
 {
     #region
@@ -23,6 +20,7 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("Roadmap Display")]
     public float roadmapDisplayTime = 2.3f; // How long roadmap is shown
     public TextMeshProUGUI roadmapText; // Roadmap text UI
+    public GameObject roadMapObject; // Roadmap UI object
 
     [Header("Cameras")]
     public CinemachineVirtualCamera idleCam; // Idle camera
@@ -36,24 +34,27 @@ public class OpeningSequenceController : MonoBehaviour
 
     [Header("UI Buttons")]
     public Button startButton; // "Play" button
-    public Button battleButton; // Battle button
-    public Button backButton; // Back button
-
-    public GameObject roadMapObject; // Roadmap UI object
+    public Button gotoshopButton; // Shop button
+    public Button nextBattleButton; // Next Battle button    
 
     [Header("Battle Start")]
     public Button startBattleButton; // Start battle button
     public GameObject boardObject; // Board sprite object
+
+    [Header("Burn Anim")]
     public Animator fadeEffectAnimator; // Animator for fade effect
     public float fadeDuration = 1f; // Fade animation duration
 
     [Header("Stamp Effect")]
     public Animator stampAnimator; // Animator for stamp effect
-    public GameObject stampSpriteObject; // Static stamp sprite
+    public GameObject stampSpriteObject; // Static stamp sprite    
 
-    public TextMeshProUGUI battleCountText; // Battle count display
-
+    [Header("GameController")]
+    public GameController gameController; // Reference to GameController for loading scenes
+    
+    [Header("idk")]
     public GameObject title; // Title UI object
+    public TextMeshProUGUI battleCountText; // Battle count display
     #endregion
 
     void Start()
@@ -66,12 +67,12 @@ public class OpeningSequenceController : MonoBehaviour
 
         // Add button listeners
         startButton.onClick.AddListener(OnStartClicked);
-        battleButton.onClick.AddListener(OnBattleClicked);
-        backButton.onClick.AddListener(OnBackClicked);
+        gotoshopButton.onClick.AddListener(OnGoToShopClicked);
+        nextBattleButton.onClick.AddListener(OnNextBattleClicked);
 
-        // Hide battle and back buttons initially
-        battleButton.gameObject.SetActive(false);
-        backButton.gameObject.SetActive(false);
+        // Hide shop and next battle buttons initially
+        gotoshopButton.gameObject.SetActive(false);
+        nextBattleButton.gameObject.SetActive(false);
 
         // Setup battle start button
         startBattleButton.onClick.AddListener(OnStartBattleClicked);
@@ -94,23 +95,7 @@ public class OpeningSequenceController : MonoBehaviour
         Destroy(title, 0.2f); // Destroy title after short delay
 
         StartCoroutine(AfterFlip()); // Continue after flip
-    }
-    IEnumerator AfterFlip()
-    {
-        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
-        ActivateCam(selectClassCam); // Switch to class selection camera
-        chooseText.SetActive(true); // Show choose text
-        foreach (var btn in classButtons)
-            btn.SetActive(true); // Show all class buttons
-    }
-    IEnumerator AfterSecondFlip()
-    {
-        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
-        ActivateCam(battleCam); // Switch to battle camera
-
-        StartCoroutine(ShowAfterBlend(battleButton.gameObject)); // Show battle button after blend
-        StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
-    }
+    }    
     public void OnClassSelected(int index)
     {
         Debug.Log("Class selected: " + index); // Log selected class
@@ -134,18 +119,72 @@ public class OpeningSequenceController : MonoBehaviour
 
         StartCoroutine(StampAndContinue(buttonPos)); // Continue after stamp
     }
-    public void OnBackClicked()
+    public void OnStartBattleClicked()
     {
-        backButton.interactable = false; // Disable back button
-        backButton.gameObject.SetActive(false); // Hide back button
+        if (ProgressTracker.BattleCount == 0)  gameController.SaveCurrentWhiteLayout(0);
+        else gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
+
+        startBattleButton.interactable = false; // Disable start battle button
         startBattleButton.gameObject.SetActive(false); // Hide start battle button
-        boardObject.SetActive(false); // Hide board
+
+        boardObject.SetActive(true); // Show board
+
+        fadeEffectAnimator.gameObject.SetActive(true); // Show fade effect
+        fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
+
+        StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
+    }
+    //GO TO SHOP = WIN
+    public void OnGoToShopClicked()
+    {
+        gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
+
+        gotoshopButton.interactable = false; // Disable battle button
+        startBattleButton.interactable = false; // Disable start battle button
+
+        fadeEffectAnimator.gameObject.SetActive(false); // Hide fade effect
+
+        nextBattleButton.interactable = true; // Enable back button
+        nextBattleButton.gameObject.SetActive(true); // Show back button
+
+        ActivateCam(bottomCam); // Switch to bottom camera
+        StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
+    }
+    public void OnNextBattleClicked()
+    {
+        ProgressTracker.IncrementBattle();
+        UpdateBattleCountDisplay();
+        gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);   // Save new layout        
+
+        nextBattleButton.interactable = false; // Disable back button
+        nextBattleButton.gameObject.SetActive(false); // Hide back button
+
+        startBattleButton.gameObject.SetActive(false); // Hide start battle button
+        boardObject.SetActive(false); // Hide board        
 
         ActivateCam(idleCam); // Switch to idle camera
 
         StartCoroutine(BackToFlip()); // Continue after blend
         HighlightRoadmapRow(); // Highlight roadmap
         roadMapObject.SetActive(true); // Show roadmap
+
+        gameController.LoadWhiteLayout(ProgressTracker.BattleCount); // Load new layout for next battle
+    }    
+    IEnumerator AfterFlip()
+    {
+        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
+        ActivateCam(selectClassCam); // Switch to class selection camera
+        chooseText.SetActive(true); // Show choose text
+        foreach (var btn in classButtons)
+            btn.SetActive(true); // Show all class buttons
+    }
+    IEnumerator AfterSecondFlip()
+    {
+        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
+        ActivateCam(battleCam); // Switch to battle camera
+
+        StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
+        StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
     }
     IEnumerator BackToFlip()
     {
@@ -181,34 +220,9 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(battleCam); // Switch to battle camera
 
-        StartCoroutine(ShowAfterBlend(battleButton.gameObject)); // Show battle button after blend
+        StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
-    }
-    public void OnBattleClicked()
-    {
-        battleButton.interactable = false; // Disable battle button
-        startBattleButton.interactable = false; // Disable start battle button
-
-        fadeEffectAnimator.gameObject.SetActive(false); // Hide fade effect
-
-        backButton.interactable = true; // Enable back button
-        backButton.gameObject.SetActive(true); // Show back button
-
-        ActivateCam(bottomCam); // Switch to bottom camera
-        StartCoroutine(DeactivateAfterBlend(battleButton.gameObject)); // Hide battle button after blend
-    }
-    public void OnStartBattleClicked()
-    {
-        startBattleButton.interactable = false; // Disable start battle button
-        startBattleButton.gameObject.SetActive(false); // Hide start battle button
-
-        boardObject.SetActive(true); // Show board
-
-        fadeEffectAnimator.gameObject.SetActive(true); // Show fade effect
-        fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
-
-        StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
-    }
+    }    
     IEnumerator DisableFadeAfter()
     {
         yield return new WaitForSeconds(fadeDuration); // Wait for fade animation

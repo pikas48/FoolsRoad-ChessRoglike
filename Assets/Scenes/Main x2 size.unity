@@ -840,7 +840,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &156258629
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3037,6 +3037,7 @@ MonoBehaviour:
   camBlendDuration: 2
   roadmapDisplayTime: 2
   roadmapText: {fileID: 156258630}
+  roadMapObject: {fileID: 156258628}
   idleCam: {fileID: 87875501}
   battleCam: {fileID: 188457038}
   bottomCam: {fileID: 973456311}
@@ -3044,17 +3045,17 @@ MonoBehaviour:
   chooseText: {fileID: 1418899038}
   classButtons: []
   startButton: {fileID: 893641952}
-  battleButton: {fileID: 1541793479}
-  backButton: {fileID: 1233343361}
-  roadMapObject: {fileID: 156258628}
+  gotoshopButton: {fileID: 1541793479}
+  nextBattleButton: {fileID: 1233343361}
   startBattleButton: {fileID: 2119214475}
   boardObject: {fileID: 2010157977}
   fadeEffectAnimator: {fileID: 1363987114}
   fadeDuration: 2
   stampAnimator: {fileID: 689085123}
   stampSpriteObject: {fileID: 218054297}
-  battleCountText: {fileID: 158439878}
+  gameController: {fileID: 1380550323}
   title: {fileID: 1888236402}
+  battleCountText: {fileID: 158439878}
 --- !u!4 &641214419
 Transform:
   m_ObjectHideFlags: 0
@@ -4467,7 +4468,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: AfterWin
+  m_text: NextBattle
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1a33a93d0d9f1f94abcd30a0e91895a6, type: 2}
   m_sharedMaterial: {fileID: -363342398835845643, guid: 1a33a93d0d9f1f94abcd30a0e91895a6,
@@ -4534,7 +4535,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 1
+  m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &900365736
@@ -5120,7 +5121,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: BatelWon.exe
+  m_text: GoToShop
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1a33a93d0d9f1f94abcd30a0e91895a6, type: 2}
   m_sharedMaterial: {fileID: -363342398835845643, guid: 1a33a93d0d9f1f94abcd30a0e91895a6,
@@ -5261,7 +5262,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 973456310}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -7.3, y: -14.4, z: 0}
+  m_LocalPosition: {x: -7.3, y: -5.14, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -7169,7 +7170,7 @@ GameObject:
   - component: {fileID: 1233343362}
   - component: {fileID: 1233343361}
   m_Layer: 5
-  m_Name: BackButton
+  m_Name: NextBattleButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7275,7 +7276,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -6.942402, y: -6.21}
+  m_AnchoredPosition: {x: -6.942402, y: -1.5799999}
   m_SizeDelta: {x: 12.865, y: 3.056}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1298370898
@@ -9798,7 +9799,7 @@ GameObject:
   - component: {fileID: 1541793480}
   - component: {fileID: 1541793479}
   m_Layer: 5
-  m_Name: BattleButton
+  m_Name: GoToShopButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
