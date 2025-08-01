@@ -15,7 +15,10 @@ public class DevTools : MonoBehaviour
         StartCoroutine(FirstSkip());
     }
     public IEnumerator FirstSkip()
-    {        
+    {
+        ProgressTracker.ResetBattleCount();
+        openingSequenceController.UpdateBattleCountDisplay();
+
         openingSequenceController.OnStartClicked();
         yield return new WaitForSeconds(0.5f);
         openingSequenceController.OnClassSelected(0);

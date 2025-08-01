@@ -12,97 +12,99 @@ using static UnityEngine.GraphicsBuffer;
 public class GameController : MonoBehaviour
 {
     #region
-    public GameObject Board;
-    public GameObject WhitePieces;
-    public GameObject BlackPieces;
-    public GameObject SelectedPiece;
-    public OpeningSequenceController openingSequenceController;
-    public bool WhiteTurn = true;
-    public string StartingFEN { get; private set; }
+    public GameObject Board; // Chess board GameObject
+    public GameObject WhitePieces; // Container for white pieces
+    public GameObject BlackPieces; // Container for black pieces
+    public GameObject SelectedPiece; // Currently selected piece
+    public OpeningSequenceController openingSequenceController; // Reference to opening sequence UI
+    public bool WhiteTurn = true; // Is it white's turn?
+    public string StartingFEN { get; private set; } // Current FEN string
     [Header("Stockfish AI")]
-    public StockfishClient StockfishAI;
+    public StockfishClient StockfishAI; // Reference to Stockfish chess engine
     [Tooltip("If true, Black is controlled by Stockfish; if false, Black moves are manual")]
-    public bool BlackIsAI = true;
-    string MoveHistory = "";
+    public bool BlackIsAI = true; // Is black controlled by AI?
+    string MoveHistory = ""; // Move history in UCI format
     [Header("Random Setup")]
     [Tooltip("If true, will randomly place pieces at Start")]
-    public bool RandomizeWhitePieces = false;
+    public bool RandomizeWhitePieces = false; // Randomize white pieces
     [Tooltip("If true, will place only a random subset of pieces")]
-    public bool RandomizeBlackPieces = false;
+    public bool RandomizeBlackPieces = false; // Randomize black pieces
     [Tooltip("How many White pieces to place if RandomSubset is true")]
-    public int WhitePiecesCount = 16;
+    public int WhitePiecesCount = 16; // Number of white pieces to place
     [Tooltip("How many Black pieces to place if RandomSubset is true")]
-    public int BlackPiecesCount = 16;
+    public int BlackPiecesCount = 16; // Number of black pieces to place
     [Header("Value-Based Black Setup")]
     [Tooltip("If true, will place Black pieces to match White’s total material value ±1")]
-    public bool RandomizeBlackByValue = false;
-    public static bool LastMoveCaptured { get; set; } = false;
+    public bool RandomizeBlackByValue = false; // Match black material value to white
+    public static bool LastMoveCaptured { get; set; } = false; // Was last move a capture?
     [Header("Debug (Read-only)")]
     [Tooltip("Mirrors LastMoveCaptured at runtime")]
-    [SerializeField] private bool lastMoveCapturedInspector;
+    [SerializeField] private bool lastMoveCapturedInspector; // Inspector mirror for LastMoveCaptured
     [Header("Move Highlight")]
-    public GameObject MoveHighlightPrefab;
-    private List<GameObject> moveHighlights = new List<GameObject>();    
-    // when true, Skip the EndTurn() inside DoAIMove to avoid a second toggle
-    public static bool skipNextAICallToEndTurn = false;
-    public PieceController LastWhiteMovedPiece;
+    public GameObject MoveHighlightPrefab; // Prefab for move highlights
+    private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlights
+                                                                      // when true, Skip the EndTurn() inside DoAIMove to avoid a second toggle
+    public static bool skipNextAICallToEndTurn = false; // Used to prevent double end turn
+    public PieceController LastWhiteMovedPiece; // Reference to last white piece moved
 
-    public Button OrderButton;
-    public Button AttackButton;
-    public Button DefendButton;
-    public Button CancelButton;
-    private bool hasUsedCommandThisTurn = false;
-    private bool isCancellingCommandMode = false;
-    public PieceController attackChosenPawn = null;
-    private List<GameObject> attackHighlights = new List<GameObject>();
-    private bool isAttackSelectingPawn = false;
-    public int CommandPoints = 3;
-    public TMP_Text CommandPointsText;
-    private bool isAttackPointReserved = false;
+    public Button OrderButton; // Command UI button
+    public Button AttackButton; // Attack UI button
+    public Button DefendButton; // Defend UI button
+    public Button CancelButton; // Cancel command UI button
+    private bool hasUsedCommandThisTurn = false; // Has a command been used this turn?
+    private bool isCancellingCommandMode = false; // Is command mode being cancelled?
+    public PieceController attackChosenPawn = null; // Pawn chosen for attack command
+    private List<GameObject> attackHighlights = new List<GameObject>(); // Attack highlights
+    private bool isAttackSelectingPawn = false; // Is attack pawn selection active?
+    public int CommandPoints = 3; // Command points available
+    public TMP_Text CommandPointsText; // UI text for command points
+    private bool isAttackPointReserved = false; // Is attack point reserved?
 
-    private bool isDefendSelectingPawn = false;
-    public PieceController defendChosenPawn = null;
-    private bool isDefendPointReserved = false;
-    private List<GameObject> defendHighlights = new List<GameObject>();
+    private bool isDefendSelectingPawn = false; // Is defend pawn selection active?
+    public PieceController defendChosenPawn = null; // Pawn chosen for defend command
+    private bool isDefendPointReserved = false; // Is defend point reserved?
+    private List<GameObject> defendHighlights = new List<GameObject>(); // Defend highlights
 
-    public Text BushUsesText;
-    private int remainingBushUses = 3;
-    public GameObject HidingBushPrefab;
-    public Button SetHidingSpotButton;
-    public Button CancelHidingButton;
-    public bool isHidingSpotMode = false;
-    private List<GameObject> activeBushes = new();
+    public Text BushUsesText; // UI text for bush uses
+    private int remainingBushUses = 3; // Remaining bush uses
+    public GameObject HidingBushPrefab; // Prefab for hiding bush
+    public Button SetHidingSpotButton; // Button to set hiding spot
+    public Button CancelHidingButton; // Button to cancel hiding spot
+    public bool isHidingSpotMode = false; // Is hiding spot mode active?
+    private List<GameObject> activeBushes = new(); // List of active bushes
 
     #endregion
 
+    // Struct to store piece state for undo/history
     private struct PieceState
     {
-        public PieceController pc;
-        public Vector3 pos;
-        public bool active;
+        public PieceController pc; // Piece controller
+        public Vector3 pos; // Position
+        public bool active; // Is active
     }
+    // Class to store board snapshot for undo/history
     private class BoardSnapshot
     {
-        public List<PieceState> whiteStates = new();
-        public List<PieceState> blackStates = new();
+        public List<PieceState> whiteStates = new(); // White piece states
+        public List<PieceState> blackStates = new(); // Black piece states
     }
-    private List<BoardSnapshot> whiteHistory = new();
-    // Use this for initialization
+    private List<BoardSnapshot> whiteHistory = new(); // History of board states
+    // Called on game start
     void Start()
     {
-        WhiteTurn = true;
-        SelectedPiece = null;
-        // find engine component in scene
-        StockfishAI = FindObjectOfType<StockfishClient>();
+        WhiteTurn = true; // Set white's turn
+        SelectedPiece = null; // No piece selected
+        StockfishAI = FindObjectOfType<StockfishClient>(); // Find Stockfish AI in scene
 
+        // If random setup is enabled, initialize pieces
         if (RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue)
             InitializeRandomSetup();
-        SnapshotBoard();
-        StartingFEN = GenerateCurrentFEN();
-        MoveHistory = "";
-        ShowOrder();
-        
+        SnapshotBoard(); // Save initial board state
+        StartingFEN = GenerateCurrentFEN(); // Generate FEN for current position
+        MoveHistory = ""; // Clear move history
+        ShowOrder(); // Show command order UI
 
+        // Count Vizier pieces for extra command points
         int vizierCount = 0;
         foreach (Transform piece in WhitePieces.transform)
         {
@@ -111,24 +113,26 @@ public class GameController : MonoBehaviour
                 vizierCount++;
             }
         }
-        CommandPoints += vizierCount * 2;
+        CommandPoints += vizierCount * 2; // Add bonus command points
 
-        SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
+        SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing()); // Enable hiding spot button if SurvKing exists
 
-        UpdateCommandPointsUI();
-        UpdateBushUsesUI();
+        UpdateCommandPointsUI(); // Update command points UI
+        UpdateBushUsesUI(); // Update bush uses UI
     }
+    // Update command points UI text
     public void UpdateCommandPointsUI()
     {
         if (CommandPointsText == null) return;
 
-        bool hasCommandKing = IsWhiteCommandKing();
+        bool hasCommandKing = IsWhiteCommandKing(); // Check for CommandKing
 
-        CommandPointsText.gameObject.SetActive(hasCommandKing);
+        CommandPointsText.gameObject.SetActive(hasCommandKing); // Show/hide UI
 
         if (hasCommandKing)
             CommandPointsText.text = $"Command Points: {CommandPoints}";
     }
+    // Update bush uses UI text
     public void UpdateBushUsesUI()
     {
         bool hasSurvKing = WhitePieces.GetComponentsInChildren<PieceController>()
@@ -142,6 +146,7 @@ public class GameController : MonoBehaviour
                 BushUsesText.text = $"Hiding Bushes Left: {remainingBushUses}";
         }
     }
+    // Called when hiding spot button is pressed
     public void OnSetHidingSpot()
     {
         if (remainingBushUses <= 0)
@@ -158,28 +163,29 @@ public class GameController : MonoBehaviour
             return;
         }
 
-        StartCoroutine(OrderHidingSpot());
+        StartCoroutine(OrderHidingSpot()); // Start hiding spot coroutine
     }
+    // Coroutine for hiding spot placement
     IEnumerator OrderHidingSpot()
     {
-        isHidingSpotMode = true;
-        CancelHidingButton.gameObject.SetActive(true);
-        SetHidingSpotButton.gameObject.SetActive(false);
-        DeselectPiece();
+        isHidingSpotMode = true; // Enable hiding spot mode
+        CancelHidingButton.gameObject.SetActive(true); // Show cancel button
+        SetHidingSpotButton.gameObject.SetActive(false); // Hide set button
+        DeselectPiece(); // Deselect any selected piece
 
-        // Wait for mouse release after activation
-        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+        yield return new WaitUntil(() => !Input.GetMouseButton(0)); // Wait for mouse release
 
         while (isHidingSpotMode == true)
         {
             // If cancel is pressed, exit immediately
             if (!isHidingSpotMode)
-            {                
+            {
                 CancelHidingButton.gameObject.SetActive(false);
                 SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
                 yield break;
             }
 
+            // On left mouse click, place bush if tile is empty
             if (Input.GetMouseButtonDown(0) &&
                 !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
             {
@@ -194,7 +200,7 @@ public class GameController : MonoBehaviour
                     var bush = Instantiate(HidingBushPrefab, snappedPos, Quaternion.identity);
                     activeBushes.Add(bush);
 
-                    isHidingSpotMode = false;                    
+                    isHidingSpotMode = false;
                     SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
                     EndTurn();
                     CancelHidingButton.gameObject.SetActive(false);
@@ -210,6 +216,7 @@ public class GameController : MonoBehaviour
             yield return null;
         }
     }
+    // Called when cancel hiding spot button is pressed
     public void OnCancelHidingSpot()
     {
         if (!isHidingSpotMode) return;
@@ -219,6 +226,7 @@ public class GameController : MonoBehaviour
         SetHidingSpotButton.gameObject.SetActive(true);
         Debug.Log("Hiding spot mode cancelled.");
     }
+    // Show command order UI and reset command state
     public void ShowOrder()
     {
         if (isAttackPointReserved)
@@ -252,8 +260,9 @@ public class GameController : MonoBehaviour
 
         isCancellingCommandMode = true;
         hasUsedCommandThisTurn = false;
-        DeselectPiece();       
-        
+        DeselectPiece();
+
+        // Show/hide command buttons based on CommandKing presence
         if (IsWhiteCommandKing())
         {
             OrderButton.gameObject.SetActive(true);
@@ -269,12 +278,14 @@ public class GameController : MonoBehaviour
             CancelButton.gameObject.SetActive(false);
         }
     }
+    // Destroy all attack highlights
     private void ClearAttackHighlights()
     {
         foreach (var h in attackHighlights)
             Destroy(h);
         attackHighlights.Clear();
     }
+    // Clear attack pawn selection and highlights
     private void ClearAttackSelection()
     {
         if (attackChosenPawn != null)
@@ -285,6 +296,7 @@ public class GameController : MonoBehaviour
         }
         ClearMoveHighlights();
     }
+    // Check if white has a CommandKing
     bool IsWhiteCommandKing()
     {
         foreach (Transform piece in WhitePieces.transform)
@@ -294,6 +306,7 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
+    // Show command options UI
     public void ShowCommandOptions()
     {
         OrderButton.gameObject.SetActive(false);
@@ -302,13 +315,14 @@ public class GameController : MonoBehaviour
         CancelButton.gameObject.SetActive(true);
         UpdateCommandButtonsInteractable();
     }
+    // Enable/disable command buttons based on turn and points
     public void UpdateCommandButtonsInteractable()
     {
-        // Only allow attack/defend if it's White's turn
         bool enable = WhiteTurn && !hasUsedCommandThisTurn && CommandPoints > 0;
         AttackButton.interactable = enable;
         DefendButton.interactable = enable;
     }
+    // Called when attack command is chosen
     public void OnCommandAttack()
     {
         if (hasUsedCommandThisTurn || !WhiteTurn) return;
@@ -326,6 +340,7 @@ public class GameController : MonoBehaviour
         Debug.Log("Attack command selected!");
         StartCoroutine(HandleCommandKingAttack());
     }
+    // Coroutine for handling attack command
     IEnumerator HandleCommandKingAttack()
     {
         isCancellingCommandMode = false;
@@ -372,12 +387,10 @@ public class GameController : MonoBehaviour
             if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
             {
                 if (!LeavesKingInCheckAfterRemove(pc) || checkingEnemy != null)
-
                 {
                     chosenPawn = pc;
                     attackChosenPawn = pc;
 
-                    // Confirm final selection → clear board selection, keep highlight
                     SelectedPiece = null;
                     var sr = attackChosenPawn.GetComponent<SpriteRenderer>();
                     sr.color = Color.yellow;
@@ -439,7 +452,6 @@ public class GameController : MonoBehaviour
                     Vector3 enemyOldPos = pc.transform.position;
                     bool enemyWasActive = pc.gameObject.activeSelf;
 
-                    ////////////////////////////////////
                     // Simulate: remove enemy, move pawn
                     pc.gameObject.SetActive(false);
                     attackChosenPawn.transform.position = enemyOldPos;
@@ -499,6 +511,7 @@ public class GameController : MonoBehaviour
         // 4. End turn
         EndTurn();
     }
+    // Show highlights for enemy pieces adjacent to CommandKing
     private void ShowEnemyAdjacents(PieceController commandKing)
     {
         ClearMoveHighlights();
@@ -518,6 +531,7 @@ public class GameController : MonoBehaviour
             }
         }
     }
+    // Called when defend command is chosen
     public void OnCommandDefend()
     {
         if (hasUsedCommandThisTurn || !WhiteTurn) return;
@@ -535,6 +549,7 @@ public class GameController : MonoBehaviour
         Debug.Log("Defend command selected!");
         StartCoroutine(HandleCommandKingDefend());
     }
+    // Coroutine for handling defend command
     IEnumerator HandleCommandKingDefend()
     {
         isCancellingCommandMode = false;
@@ -690,7 +705,6 @@ public class GameController : MonoBehaviour
         {
             bool wouldCheckEnemyKing = DoesPawnThreatenEnemyKing(defendChosenPawn, enemyKing, snappedTarget);
 
-
             if (wouldCheckEnemyKing)
             {
                 Debug.Log("Invalid defend move: would check the enemy king after moving!");
@@ -714,8 +728,6 @@ public class GameController : MonoBehaviour
         defendChosenPawn.ForceInstantMove = false;
         defendChosenPawn.MovePiece(snappedTarget, force: true);
 
-
-
         if (isDefendPointReserved)
         {
             CommandPoints--;
@@ -736,25 +748,28 @@ public class GameController : MonoBehaviour
 
         EndTurn();
     }
+    // Check if pawn would threaten enemy king after move
     private bool DoesPawnThreatenEnemyKing(PieceController pawn, PieceController enemyKing, Vector3 targetPosition)
     {
         if (pawn == null || enemyKing == null) return false;
 
         return pawn.ValidateMovement(targetPosition, enemyKing.transform.position, out _, true);
     }
+    // Destroy all defend highlights
     private void ClearDefendHighlights()
     {
         foreach (var h in defendHighlights)
             Destroy(h);
         defendHighlights.Clear();
     }
+    // Check if two positions are adjacent
     bool IsAdjacent(Vector3 a, Vector3 b)
     {
         return Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1;
     }
+    // Simulate removing pawn and check if king is left in check
     bool LeavesKingInCheckAfterRemove(PieceController pawn)
     {
-        // simulate removing this pawn
         Vector3 oldPos = pawn.transform.position;
         pawn.gameObject.SetActive(false);
 
@@ -766,12 +781,12 @@ public class GameController : MonoBehaviour
         if (whiteKing != null && whiteKing.IsInCheck(whiteKing.transform.position)) result = true;
         if (blackKing != null && blackKing.IsInCheck(blackKing.transform.position)) result = true;
 
-        // restore
         pawn.gameObject.SetActive(true);
         pawn.transform.position = oldPos;
 
         return result;
-    }    
+    }
+    // Randomly initialize board setup
     void InitializeRandomSetup()
     {
         float min = ChessUtils.MinCoord;
@@ -821,7 +836,7 @@ public class GameController : MonoBehaviour
         }
         // Build the pool of squares
         var blackSquares = new List<Vector3>(rank7);
-        blackSquares.AddRange(rank8);        
+        blackSquares.AddRange(rank8);
         // —— VALUE BASED BLACK SETUP ——
         if (RandomizeBlackByValue)
         {
@@ -873,7 +888,7 @@ public class GameController : MonoBehaviour
             {
                 p.SetActive(false);
                 Destroy(p);
-            }            
+            }
             //  Place and activate chosen pieces
             foreach (var piece in chosen.OrderBy(_ => Random.value))
             {
@@ -902,7 +917,7 @@ public class GameController : MonoBehaviour
             //  Destroy the unselected pieces
             var toDestroy = allNonKingBlack.Except(blackList).ToList();
             foreach (var piece in toDestroy)
-            {                
+            {
                 Destroy(piece);
             }
             //  Place the selected pieces on random squares
@@ -918,17 +933,17 @@ public class GameController : MonoBehaviour
         }
         // —— KINGS ——  
         var whiteKing = WhitePieces.transform.Find("White King");
-    if (whiteKing != null)
-    {
-        whiteKing.gameObject.SetActive(true);
-        whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0), whiteKing.position.z);
-    }
-    var blackKing = BlackPieces.transform.Find("Black King");
-    if (blackKing != null)
-    {
-        blackKing.gameObject.SetActive(true);
-        blackKing.position = kingHome;
-    }
+        if (whiteKing != null)
+        {
+            whiteKing.gameObject.SetActive(true);
+            whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0), whiteKing.position.z);
+        }
+        var blackKing = BlackPieces.transform.Find("Black King");
+        if (blackKing != null)
+        {
+            blackKing.gameObject.SetActive(true);
+            blackKing.position = kingHome;
+        }
         // —— LOG MATERIAL VALUES ——  
         int whiteMaterial = WhitePieces.transform
             .Cast<Transform>()
@@ -940,12 +955,13 @@ public class GameController : MonoBehaviour
             .Sum(t => GetPieceValue(t.gameObject));
         Debug.Log($"[RandomSetup] White total = {whiteMaterial}, Black total = {blackMaterial}");
         // —— CLEANUP ——  
-    DeselectPiece();
-    SelectedPiece = null;
-    StartingFEN = GenerateCurrentFEN();
-    MoveHistory = "";
-    WhiteTurn = true;
+        DeselectPiece();
+        SelectedPiece = null;
+        StartingFEN = GenerateCurrentFEN();
+        MoveHistory = "";
+        WhiteTurn = true;
     }
+    // Generate FEN string for current board state
     string GenerateCurrentFEN()
     {
         // 1) Build an empty 8×8 grid
@@ -961,7 +977,7 @@ public class GameController : MonoBehaviour
             {
                 // White piece hiding from Black's POV — skip unless it's a king
                 continue;
-            }            
+            }
 
             if (pc.IsShielded && WhiteTurn)
             {
@@ -1029,12 +1045,11 @@ public class GameController : MonoBehaviour
 
         return sb.ToString();
     }
-    // Update is called once per frame
+    // Called every frame
     void Update()
-    {                
-        // keep the inspector field in sync
-        lastMoveCapturedInspector = LastMoveCaptured;
-        if (!Input.GetMouseButtonDown(0)) return;        
+    {
+        lastMoveCapturedInspector = LastMoveCaptured; // Sync inspector field
+        if (!Input.GetMouseButtonDown(0)) return;
 
         // Fire a 2D‐ray through the mouse
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -1063,6 +1078,7 @@ public class GameController : MonoBehaviour
                          .MovePiece(box.transform.position);
         }
     }
+    // Handle clicking on a piece
     void HandlePieceClick(GameObject clicked)
     {
         if (isHidingSpotMode) return;
@@ -1120,6 +1136,7 @@ public class GameController : MonoBehaviour
         SelectedPiece.GetComponent<PieceController>()
                      .MovePiece(clicked.transform.position);
     }
+    // Select a piece and show highlights
     public void SelectPiece(GameObject piece)
     {
         bool blackPlayerTurn = !WhiteTurn && !BlackIsAI;
@@ -1155,6 +1172,7 @@ public class GameController : MonoBehaviour
             ShowMoveHighlights();
         }
     }
+    // Deselect currently selected piece
     public void DeselectPiece()
     {
         if (SelectedPiece == null) return;
@@ -1181,6 +1199,7 @@ public class GameController : MonoBehaviour
         SelectedPiece = null;
         ClearMoveHighlights();
     }
+    // Show move highlights for selected piece
     private void ShowMoveHighlights()
     {
         if (isAttackSelectingPawn) return;
@@ -1202,12 +1221,14 @@ public class GameController : MonoBehaviour
             }
         }
     }
+    // Destroy all move highlights
     private void ClearMoveHighlights()
     {
         foreach (var h in moveHighlights)
             Destroy(h);
         moveHighlights.Clear();
     }
+    // Remove all shield flags from pieces
     private void ClearAllWardKShields()
     {
         foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
@@ -1215,6 +1236,7 @@ public class GameController : MonoBehaviour
         foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
             pc.IsShielded = false;
     }
+    // End the current turn and handle turn logic
     public void EndTurn()
     {
         if (WhiteTurn && IsBlackOnlyKingRemaining())
@@ -1232,7 +1254,7 @@ public class GameController : MonoBehaviour
         }
         // Flip the active side
         WhiteTurn = !WhiteTurn;
-        
+
         bool wasWhite = WhiteTurn;
         if (WhiteTurn)
         {
@@ -1284,7 +1306,7 @@ public class GameController : MonoBehaviour
                     if (blackInCheck) Checkmate();
                     else Stalemate();
                     return;
-                }                
+                }
                 StartCoroutine(DoAIMove());
             }
             return;
@@ -1306,11 +1328,12 @@ public class GameController : MonoBehaviour
         {
             if (kingIsInCheck) Checkmate();
             else Stalemate();
-        }        
+        }
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
 
     }
+    // Coroutine for AI move
     IEnumerator DoAIMove()
     {
         const int MAX_AI_RETRIES = 50;
@@ -1416,6 +1439,7 @@ public class GameController : MonoBehaviour
         if (!skipNextAICallToEndTurn)
             EndTurn();
     }
+    // Check if any pieces are currently moving
     private bool AnyPiecesMoving()
     {
         foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
@@ -1424,10 +1448,12 @@ public class GameController : MonoBehaviour
             if (pc.IsMoving()) return true;
         return false;
     }
+    // Add move to history
     public void AppendToHistory(string uciMove)
-    {        
+    {
         MoveHistory += uciMove + " ";
     }
+    // Check if a piece has any valid moves
     bool HasValidMoves(GameObject piece)
     {
         PieceController pieceController = piece.GetComponent<PieceController>();
@@ -1435,12 +1461,13 @@ public class GameController : MonoBehaviour
         foreach (Transform square in Board.transform)
         {
             if (pieceController.ValidateMovement(piece.transform.position, new Vector3(square.position.x, square.position.y, piece.transform.position.z), out encounteredEnemy))
-            {                
+            {
                 return true;
             }
         }
         return false;
     }
+    // Check if SurvKing exists for white
     bool IsWhiteSurvKing()
     {
         foreach (Transform piece in WhitePieces.transform)
@@ -1450,42 +1477,54 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
+    // Handle stalemate
     void Stalemate()
     {
         Debug.Log("Stalemate!");
     }
+    // Handle checkmate
     void Checkmate()
     {
         Debug.Log("Checkmate!");
-        openingSequenceController.OnBattleClicked();
         //   WhiteTurn == false  it’s Black’s turn → Black was mated 
         //   WhiteTurn == true   it’s White’s turn  → White was mated
 
-        /*if (!WhiteTurn)
+        if (!WhiteTurn)
         {
+            ProgressTracker.IncrementBattle();
+
             // White checkmated Black show Victory screen
-            SceneManager.LoadScene("VictoryScene");
+            openingSequenceController.OnBattleClicked();
+
+            openingSequenceController.UpdateBattleCountDisplay();
         }
         else
         {
             // Black checkmated White show You Lost / Retry screen
             SceneManager.LoadScene("GameOverScene");
-        }*/
+            ProgressTracker.ResetBattleCount();
+        }
     }
+    // Handle checkmate by value
     void CheckmateByValue(bool whiteWins)
     {
         Debug.Log("Checkmate (explicit)!");
-        openingSequenceController.OnBattleClicked();
 
-        /*if (whiteWins)
+        if (whiteWins)
         {
-            SceneManager.LoadScene("VictoryScene");
+            ProgressTracker.IncrementBattle();
+
+            openingSequenceController.OnBattleClicked();
+
+            openingSequenceController.UpdateBattleCountDisplay();
         }
         else
         {
             SceneManager.LoadScene("GameOverScene");
-        }*/
+            ProgressTracker.ResetBattleCount();
+        }
     }
+    // Save current board state for undo/history
     void SnapshotBoard()
     {
         var snap = new BoardSnapshot();
@@ -1505,6 +1544,7 @@ public class GameController : MonoBehaviour
             });
         whiteHistory.Add(snap);
     }
+    // Undo last white turn
     public void UndoLastWhiteTurn()
     {
         if (!WhiteTurn || whiteHistory.Count < 2) return;
@@ -1512,42 +1552,42 @@ public class GameController : MonoBehaviour
         whiteHistory.RemoveAt(whiteHistory.Count - 1);
         var snap = whiteHistory[^1];
 
-            // restore White pieces (skip any that no longer exist)
-            foreach (var ps in snap.whiteStates)
+        // restore White pieces (skip any that no longer exist)
+        foreach (var ps in snap.whiteStates)
+        {
+            if (ps.pc != null)
             {
-                    if (ps.pc != null)               
-                    {
-                        ps.pc.transform.position = ps.pos;
-                        ps.pc.gameObject.SetActive(ps.active);
-                    }
+                ps.pc.transform.position = ps.pos;
+                ps.pc.gameObject.SetActive(ps.active);
             }
-            // restore Black pieces
-            foreach (var ps in snap.blackStates)
+        }
+        // restore Black pieces
+        foreach (var ps in snap.blackStates)
+        {
+            if (ps.pc != null)
             {
-                    if (ps.pc != null)
-                    {
-                            ps.pc.transform.position = ps.pos;
-                            ps.pc.gameObject.SetActive(ps.active);
-                    }
+                ps.pc.transform.position = ps.pos;
+                ps.pc.gameObject.SetActive(ps.active);
             }
+        }
 
         DeselectPiece();
         ClearMoveHighlights();
     }
+    // Get FEN code for a piece
     char GetFENCode(PieceController pc)
     {
         string name = pc.name.Trim();
         string type = pc.GetComponent<PieceType>()?.TypeName;
         bool white = pc.tag == "White";
-        if (pc.name.EndsWith("P")) return white ? 'P' : 'p';        
+        if (pc.name.EndsWith("P")) return white ? 'P' : 'p';
         if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
         if (type == "Pawn") return white ? 'P' : 'p';
 
-        if (type == "Knight") return white ? 'N' : 'n';        
+        if (type == "Knight") return white ? 'N' : 'n';
         if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
         if (pc.name.EndsWith("K")) return white ? 'N' : 'n';
         if (pc.name.Contains("WardKnight")) return white ? 'N' : 'n';
-        
 
         if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
         if (pc.name.EndsWith("B")) return white ? 'B' : 'b';
@@ -1567,6 +1607,7 @@ public class GameController : MonoBehaviour
         throw new System.NotSupportedException($"No FEN mapping for “{type}”");
         throw new System.NotSupportedException($"No FEN mapping for “{pc.name}”");
     }
+    // Get material value for a piece
     int GetPieceValue(GameObject go)
     {
         if (go.name.Contains("Pawn")) return 1;
@@ -1640,6 +1681,7 @@ public class GameController : MonoBehaviour
 
         return 0;
     }
+    // Check if only black king remains
     bool IsBlackOnlyKingRemaining()
     {
         foreach (Transform piece in BlackPieces.transform)
@@ -1650,6 +1692,7 @@ public class GameController : MonoBehaviour
         }
         return true;
     }
+    // Check if only white king remains
     bool IsWhiteOnlyKingRemaining()
     {
         foreach (Transform piece in WhitePieces.transform)
@@ -1660,6 +1703,7 @@ public class GameController : MonoBehaviour
         }
         return true;
     }
+    // Try special HdogP move for BmKing
     void TryHdogPMove()
     {
         Debug.Log("[HdogP] Trying to trigger synergy...");
@@ -1791,9 +1835,9 @@ public class GameController : MonoBehaviour
             }
         }
     }
+    // Get piece at given board position
     GameObject GetPieceOnPosition(float x, float y)
     {
-        // Convert the input position to grid coordinates
         Vector2Int targetCoord = ChessUtils.WorldToCoord(new Vector3(x, y, 0));
 
         // Check White pieces
@@ -1816,7 +1860,6 @@ public class GameController : MonoBehaviour
 
         return null;
     }
-
 }
 
 /*
