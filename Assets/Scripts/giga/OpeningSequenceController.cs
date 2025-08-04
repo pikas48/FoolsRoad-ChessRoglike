@@ -124,6 +124,8 @@ public class OpeningSequenceController : MonoBehaviour
         if (ProgressTracker.BattleCount == 0)  gameController.SaveCurrentWhiteLayout(0);
         else gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
 
+        gameController.InitializeRandomSetup();
+
         startBattleButton.interactable = false; // Disable start battle button
         startBattleButton.gameObject.SetActive(false); // Hide start battle button
 
@@ -137,6 +139,11 @@ public class OpeningSequenceController : MonoBehaviour
     //GO TO SHOP = WIN
     public void OnGoToShopClicked()
     {
+        gameController.IsInShopPhase = true; 
+        
+        gameController.UpdateCoinUI();
+        gameController.GoToShop(); // Load shop scene
+
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
 
         gotoshopButton.interactable = false; // Disable battle button
@@ -152,6 +159,10 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnNextBattleClicked()
     {
+        gameController.IsInShopPhase = false;
+
+        gameController.UpdateCoinUI();
+
         ProgressTracker.IncrementBattle();
         UpdateBattleCountDisplay();
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);   // Save new layout        

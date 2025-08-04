@@ -69,6 +69,8 @@ public class PieceController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (GameController.IsInShopPhase) return;
+
         var sr = GetComponent<SpriteRenderer>();
         if (IsShielded)
             sr.color = Color.cyan;
@@ -93,6 +95,8 @@ public class PieceController : MonoBehaviour
     }
     public bool MovePiece(Vector3 newPosition, bool castling = false, bool force = false)
     {
+        if (GameController.IsInShopPhase) return false;
+
         GameObject encounteredEnemy = null;
         // keep z constant
         newPosition.z = transform.position.z;

@@ -11,41 +11,64 @@ using static UnityEngine.GraphicsBuffer;
 public class GameController : MonoBehaviour
 {
     #region //FIELDS//
+    //
+    #region GAME SETTINGS
+    [Header("Game Settings")]
     public GameObject Board; // Chess board GameObject
     public GameObject WhitePieces; // Container for white pieces
     public GameObject BlackPieces; // Container for black pieces
     public GameObject SelectedPiece; // Currently selected piece
     public OpeningSequenceController openingSequenceController; // Reference to opening sequence UI
+    public bool isHidingSpotMode = false; // Is hiding spot mode active?
     public bool WhiteTurn = true; // Is it white's turn?
+    public bool IsInShopPhase = false;
+    public int CommandPoints = 3; // Command points available
+    [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")]
+    public List<GameObject> BlackPrefabs;
+    #endregion
+    //
+    #region AI
     public string StartingFEN { get; private set; } // Current FEN string
     [Header("Stockfish AI")]
     public StockfishClient StockfishAI; // Reference to Stockfish chess engine
     [Tooltip("If true, Black is controlled by Stockfish; if false, Black moves are manual")]
     public bool BlackIsAI = true; // Is black controlled by AI?
     string MoveHistory = ""; // Move history in UCI format
+    #endregion
+    //
+    #region RANDOM SETUP
     [Header("Random Setup")]
     [Tooltip("If true, will randomly place pieces at Start")]
     public bool RandomizeWhitePieces = false; // Randomize white pieces
     [Tooltip("If true, will place only a random subset of pieces")]
     public bool RandomizeBlackPieces = false; // Randomize black pieces
+    [Tooltip("If true, Black spawns based on BattleCount value using prefabs")]
+    public bool UseBattleValueBlack = false;
     [Tooltip("How many White pieces to place if RandomSubset is true")]
     public int WhitePiecesCount = 16; // Number of white pieces to place
     [Tooltip("How many Black pieces to place if RandomSubset is true")]
     public int BlackPiecesCount = 16; // Number of black pieces to place
-    [Header("Value-Based Black Setup")]
     [Tooltip("If true, will place Black pieces to match White’s total material value ±1")]
-    public bool RandomizeBlackByValue = false; // Match black material value to white
+    public bool RandomizeBlackByValue = false; // Match black material value to white   
+    #endregion
+    //
+    #region idk
     public static bool LastMoveCaptured { get; set; } = false; // Was last move a capture?
+    #endregion
+    //
+    #region HELPERS
     [Header("Debug (Read-only)")]
     [Tooltip("Mirrors LastMoveCaptured at runtime")]
     [SerializeField] private bool lastMoveCapturedInspector; // Inspector mirror for LastMoveCaptured
     [Header("Move Highlight")]
     public GameObject MoveHighlightPrefab; // Prefab for move highlights
-    private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlights
-                                                                      // when true, Skip the EndTurn() inside DoAIMove to avoid a second toggle
+    private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlights                                                                    
     public static bool skipNextAICallToEndTurn = false; // Used to prevent double end turn
     public PieceController LastWhiteMovedPiece; // Reference to last white piece moved
-
+    #endregion
+    //
+    #region user interface elements
+    [Header("Command UI")]
     public Button OrderButton; // Command UI button
     public Button AttackButton; // Attack UI button
     public Button DefendButton; // Defend UI button
@@ -54,28 +77,46 @@ public class GameController : MonoBehaviour
     private bool isCancellingCommandMode = false; // Is command mode being cancelled?
     public PieceController attackChosenPawn = null; // Pawn chosen for attack command
     private List<GameObject> attackHighlights = new List<GameObject>(); // Attack highlights
-    private bool isAttackSelectingPawn = false; // Is attack pawn selection active?
-    public int CommandPoints = 3; // Command points available
+    private bool isAttackSelectingPawn = false; // Is attack pawn selection active?    
     public TMP_Text CommandPointsText; // UI text for command points
     private bool isAttackPointReserved = false; // Is attack point reserved?
-
     private bool isDefendSelectingPawn = false; // Is defend pawn selection active?
     public PieceController defendChosenPawn = null; // Pawn chosen for defend command
     private bool isDefendPointReserved = false; // Is defend point reserved?
     private List<GameObject> defendHighlights = new List<GameObject>(); // Defend highlights
-
     public Text BushUsesText; // UI text for bush uses
     private int remainingBushUses = 3; // Remaining bush uses
     public GameObject HidingBushPrefab; // Prefab for hiding bush
     public Button SetHidingSpotButton; // Button to set hiding spot
-    public Button CancelHidingButton; // Button to cancel hiding spot
-    public bool isHidingSpotMode = false; // Is hiding spot mode active?
+    public Button CancelHidingButton; // Button to cancel hiding spot    
     private List<GameObject> activeBushes = new(); // List of active bushes
-
     private List<BoardSnapshot> whiteHistory = new(); // History of board states
+    
+    [Header("shop")]
+    [SerializeField] private TMP_Text coinText;
+    [SerializeField] private Transform shopPieceHolder;
+    [SerializeField] private List<GameObject> whitePiecePrefabs; // includes pawns, knights, etc.
 
+    [System.Serializable]
+    public class BattleValueMapping
+    {
+        public int BattleNumber;
+        public int TargetValue;
+    }
+
+    [Tooltip("List of target black material values for each battle number")]
+    public List<BattleValueMapping> BattleValueTable;
     #endregion
-
+    //
+    #region UI POPUPS
+    [Header("UI Popups")]
+    [SerializeField] private GameObject popupPanel;
+    [SerializeField] private TMPro.TextMeshProUGUI popupText;
+    private int kingMoveAttemptCount = 0;
+    #endregion
+    //
+    #endregion
+    ///////////////
     #region //NO IDEA//
     // Struct to store piece state for undo/history
     private struct PieceState
@@ -91,7 +132,7 @@ public class GameController : MonoBehaviour
         public List<PieceState> blackStates = new(); // Black piece states
     }
     #endregion
-
+    ///////////////
     #region //UI//
     // Update command points UI text
     public void UpdateCommandPointsUI()
@@ -119,8 +160,63 @@ public class GameController : MonoBehaviour
                 BushUsesText.text = $"Hiding Bushes Left: {remainingBushUses}";
         }
     }
-    #endregion
+    public void ShowPopup()
+    {
+        if (popupPanel != null && popupText != null)
+        {
+            CancelInvoke(nameof(HidePopup));
+            string message;
+            if (kingMoveAttemptCount == 0)
+                message = "moving the king breaks ai";
+            else if (kingMoveAttemptCount == 1)
+                message = "please stop";
+            else if (kingMoveAttemptCount > 1 && kingMoveAttemptCount < 5)
+                message = "I said please";
+            else if (kingMoveAttemptCount == 5)
+                message = "you can do it just try 5 more times";
+            else if (kingMoveAttemptCount == 6)
+                message = "4!!!!";
+            else if (kingMoveAttemptCount == 7)
+                message = "3!!!";
+            else if (kingMoveAttemptCount == 8)
+                message = "2!!";
+            else if (kingMoveAttemptCount == 9)
+                message = "1!";
+            else
+                message = "fk you";
 
+            kingMoveAttemptCount++;
+            popupText.text = message;
+            popupPanel.SetActive(true);
+            StartCoroutine(ShakePopup(popupPanel.transform, 0.3f, 0.3f));
+
+            Invoke(nameof(HidePopup), 5); // hide after seconds
+        }
+    }
+    private IEnumerator ShakePopup(Transform target, float duration, float magnitude)
+    {
+        Vector3 originalPos = target.localPosition;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            float x = Random.Range(-1f, 1f) * magnitude;
+            float y = Random.Range(-1f, 1f) * magnitude;
+
+            target.localPosition = originalPos + new Vector3(x, y, 0);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        target.localPosition = originalPos;
+    }
+    private void HidePopup()
+    {
+        if (popupPanel != null)
+            popupPanel.SetActive(false);
+    }    
+    #endregion
+    ///////////////
     #region //COMMAND KING//
     // Show command order UI and reset command state
     public void ShowOrder()
@@ -645,7 +741,7 @@ public class GameController : MonoBehaviour
         EndTurn();
     }
     #endregion
-
+    ///////////////
     #region //SURV KING//
     // Check if SurvKing exists for white
     bool IsWhiteSurvKing()
@@ -739,7 +835,7 @@ public class GameController : MonoBehaviour
     }
     // Check if pawn would threaten enemy king after move
     #endregion
-
+    ///////////////
     #region //CLICK HANDLES//
     // Handle clicking on a piece
     void HandlePieceClick(GameObject clicked)
@@ -802,6 +898,8 @@ public class GameController : MonoBehaviour
     // Select a piece and show highlights
     public void SelectPiece(GameObject piece)
     {
+        if (IsInShopPhase) return;
+
         bool blackPlayerTurn = !WhiteTurn && !BlackIsAI;
 
         if (isAttackSelectingPawn)
@@ -865,6 +963,7 @@ public class GameController : MonoBehaviour
     // Show move highlights for selected piece
     private void ShowMoveHighlights()
     {
+        if (IsInShopPhase) return;
         if (isAttackSelectingPawn) return;
         ClearMoveHighlights();
         var pc = SelectedPiece.GetComponent<PieceController>();
@@ -893,8 +992,20 @@ public class GameController : MonoBehaviour
     }
     // Remove all shield flags from pieces
     #endregion
-
+    ///////////////
     #region //HELPERS//
+    public bool IsTileOccupiedByWhite(Vector2Int coord, GameObject ignore)
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf || t.gameObject == ignore) continue;
+
+            Vector2Int other = ChessUtils.WorldToCoord(t.position);
+            if (other == coord) return true;
+        }
+        return false;
+    }
+
     private bool DoesPawnThreatenEnemyKing(PieceController pawn, PieceController enemyKing, Vector3 targetPosition)
     {
         if (pawn == null || enemyKing == null) return false;
@@ -1167,7 +1278,7 @@ public class GameController : MonoBehaviour
         whiteHistory.Add(snap);
     }
     #endregion
-
+    ///////////////
     #region //AI//
     // Generate FEN string for current board state
     string GenerateCurrentFEN()
@@ -1287,7 +1398,7 @@ public class GameController : MonoBehaviour
         throw new System.NotSupportedException($"No FEN mapping for “{pc.name}”");
     }
     // Get material value for a piece
-    int GetPieceValue(GameObject go)
+    public int GetPieceValue(GameObject go)
     {
         if (go.name.Contains("Pawn")) return 1;
         if (go.name.Contains("Knight")) return 3;
@@ -1467,7 +1578,7 @@ public class GameController : MonoBehaviour
             EndTurn();
     }
     #endregion
-
+    ///////////////
     #region //ENDERS//
     // End the current turn and handle turn logic
     public void EndTurn()
@@ -1582,6 +1693,8 @@ public class GameController : MonoBehaviour
         {
             // White checkmated Black show Victory screen
             openingSequenceController.OnGoToShopClicked();
+
+            GoToShop();
         }
         else
         {
@@ -1598,28 +1711,39 @@ public class GameController : MonoBehaviour
         if (whiteWins)
         {
             openingSequenceController.OnGoToShopClicked();
+
+            GoToShop();
         }
         else
         {
             SceneManager.LoadScene("GameOverScene");
             ProgressTracker.ResetBattleCount();
         }
-    }
+    }    
     #endregion
-
+    ///////////////
     #region //START & UPDATE//
+    bool ShouldInitialize()
+    {
+        return RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue || UseBattleValueBlack;
+    }
+
     // Called on game start
     void Start()
     {
+        ProgressTracker.Coins = 0; // Reset coins   
+        UpdateCoinUI();
         ProgressTracker.ResetBattleCount();
 
         WhiteTurn = true; // Set white's turn
         SelectedPiece = null; // No piece selected
         StockfishAI = FindObjectOfType<StockfishClient>(); // Find Stockfish AI in scene
 
-        // If random setup is enabled, initialize pieces
-        if (RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue)
+        if (ShouldInitialize() && SceneManager.GetActiveScene().name != "test1")
+        {
             InitializeRandomSetup();
+        }
+
         SnapshotBoard(); // Save initial board state
         StartingFEN = GenerateCurrentFEN(); // Generate FEN for current position
         MoveHistory = ""; // Clear move history
@@ -1642,8 +1766,9 @@ public class GameController : MonoBehaviour
         UpdateBushUsesUI(); // Update bush uses UI
     }
     // Randomly initialize board setup
-    void InitializeRandomSetup()
+    public void InitializeRandomSetup()
     {
+        #region
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
         // White rows (unchanged) …
@@ -1689,11 +1814,17 @@ public class GameController : MonoBehaviour
                 );
             }
         }
+        #endregion
         // Build the pool of squares
         var blackSquares = new List<Vector3>(rank7);
         blackSquares.AddRange(rank8);
+        // -- Battle Value based Black setup --   
+        if (UseBattleValueBlack)
+        {
+            SetupBlackByBattleValue();
+        }
         // —— VALUE BASED BLACK SETUP ——
-        if (RandomizeBlackByValue)
+        else if (RandomizeBlackByValue)
         {
             //  Build list of white (non-king) that are active
             var whiteActive = WhitePieces.transform
@@ -1711,7 +1842,7 @@ public class GameController : MonoBehaviour
                 .Select(t => t.gameObject)
                 .Where(go => !go.name.Contains("King"))
                 .ToList();
-            //  Try random subsets until sum ∈ [lower,upper]
+            //  Try random subsets until sum [lower,upper]
             List<GameObject> chosen = null;
             const int MAX_ATTEMPTS = 100;
             for (int i = 0; i < MAX_ATTEMPTS; i++)
@@ -1786,7 +1917,8 @@ public class GameController : MonoBehaviour
                 piece.SetActive(true);
             }
         }
-        // —— KINGS ——  
+        // —— KINGS ——
+        #region
         var whiteKing = WhitePieces.transform.Find("White King");
         if (whiteKing != null)
         {
@@ -1809,12 +1941,104 @@ public class GameController : MonoBehaviour
             .Where(t => !t.name.Contains("King") && t.gameObject.activeSelf)
             .Sum(t => GetPieceValue(t.gameObject));
         Debug.Log($"[RandomSetup] White total = {whiteMaterial}, Black total = {blackMaterial}");
+        #endregion
         // —— CLEANUP ——  
         DeselectPiece();
         SelectedPiece = null;
         StartingFEN = GenerateCurrentFEN();
         MoveHistory = "";
         WhiteTurn = true;
+    }
+    void SetupBlackByBattleValue()
+    {
+        // Clean up existing black non-king pieces
+        foreach (Transform child in BlackPieces.transform)
+        {
+            if (!child.name.Contains("King"))
+            {
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+        }
+        // 1. Set value based on battle count
+        int battleCount = ProgressTracker.BattleCount;
+
+        // Manually define your value targets per battle
+        Dictionary<int, int> valueTable = new Dictionary<int, int>()
+    {
+        { 0, 14 },
+        { 1, 12 },
+        { 2, 14 },
+        { 3, 16 },
+        // Add more as needed
+    };
+
+        int targetValue = valueTable.ContainsKey(battleCount) ? valueTable[battleCount] : 10;
+
+        // 2. Get black squares (except e8)
+        float min = ChessUtils.MinCoord;
+        var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
+        var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
+        var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
+        Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
+        rank8.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
+
+        var blackSquares = new List<Vector3>(rank7);
+        blackSquares.AddRange(rank8);
+
+        // 3. Filter prefabs (exclude king)
+        var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
+
+        const int MAX_ATTEMPTS = 200;
+        List<GameObject> chosenCombo = null;
+        System.Random rnd = new System.Random();
+
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
+        {
+            var shuffled = nonKingPrefabs.OrderBy(_ => rnd.Next()).ToList();
+
+            // Build a list with potential duplicates (simulate real game: multiple pawns, etc.)
+            List<GameObject> pool = new List<GameObject>();
+            for (int i = 0; i < 6; i++) // try up to 6 duplicates
+                pool.AddRange(shuffled);
+
+            // Try all combinations by adding one at a time
+            var temp = new List<GameObject>();
+            int sum = 0;
+
+            foreach (var prefab in pool)
+            {
+                int v = GetPieceValue(prefab);
+                if (sum + v > targetValue) continue;
+
+                temp.Add(prefab);
+                sum += v;
+
+                if (sum == targetValue)
+                {
+                    chosenCombo = new List<GameObject>(temp);
+                    break;
+                }
+            }
+            if (chosenCombo != null)
+                break;
+        }
+        if (chosenCombo == null)
+        {
+            Debug.LogWarning($"[SetupBlackByBattleValue] No piece combo found for value {targetValue}");
+            return;
+        }
+        foreach (var prefab in chosenCombo.OrderBy(_ => Random.value))
+        {
+            if (blackSquares.Count == 0) break;
+
+            int idx = Random.Range(0, blackSquares.Count);
+            var pos = blackSquares[idx];
+            blackSquares.RemoveAt(idx);
+
+            var inst = Instantiate(prefab, pos, Quaternion.identity, BlackPieces.transform);
+            inst.SetActive(true);
+        }
     }
     // Called every frame
     void Update()
@@ -1898,7 +2122,51 @@ public class GameController : MonoBehaviour
         Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
     }
     #endregion
+    ///////////////
+    #region //SHOP//
+    public void UpdateCoinUI()
+    {
+        coinText.text = $"Coins: {ProgressTracker.Coins}";
+    }
+    void ShowRandomShopPieces()
+    {
+        foreach (Transform child in shopPieceHolder)
+            Destroy(child.gameObject);
 
+        for (int i = 0; i < 3; i++)
+        {
+            GameObject prefab = ChooseRandomShopPiece();
+            var instance = Instantiate(prefab, shopPieceHolder);
+            instance.AddComponent<ShopDraggable>(); // drag to board
+            instance.name = prefab.name;
+        }
+    }
+    GameObject ChooseRandomShopPiece()
+    {
+        // Add weighted randomization here
+        return whitePiecePrefabs[Random.Range(0, whitePiecePrefabs.Count)];
+    }
+    int GetBattleReward(int battleCount)
+    {
+        if (battleCount >= 0 && battleCount <= 4)
+            return 6;
+        else if (battleCount >= 5 && battleCount <= 9)
+            return 9;
+        else
+            return 12;
+    }
+    public void GoToShop()
+    {
+        int reward = GetBattleReward(ProgressTracker.BattleCount);
+        ProgressTracker.Coins += reward;
+
+        UpdateCoinUI();
+
+        IsInShopPhase = true;
+        ShowRandomShopPieces();
+        UpdateCoinUI();
+    }
+    #endregion
 }
 
 /*

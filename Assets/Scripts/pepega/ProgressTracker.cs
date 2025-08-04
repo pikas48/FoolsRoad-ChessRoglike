@@ -18,4 +18,7 @@ public static class ProgressTracker
     {
         PlayerPrefs.SetInt("BattleCount", 0);
     }
+
+    public static int Coins = 0;
+
 }
