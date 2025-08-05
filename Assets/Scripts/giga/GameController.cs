@@ -8,6 +8,7 @@ using System.Text;
 using TMPro;
 
 using static UnityEngine.GraphicsBuffer;
+using UnityEngine.Purchasing;
 public class GameController : MonoBehaviour
 {
     #region //FIELDS//
@@ -95,7 +96,8 @@ public class GameController : MonoBehaviour
     [Header("shop")]
     [SerializeField] private TMP_Text coinText;
     [SerializeField] private Transform shopPieceHolder;
-    [SerializeField] private List<GameObject> whitePiecePrefabs; // includes pawns, knights, etc.
+    [SerializeField] private List<ShopPieceEntry> shopPiecePool;
+    [SerializeField] private GameObject shopAreaVisual;
 
     [System.Serializable]
     public class BattleValueMapping
@@ -170,17 +172,17 @@ public class GameController : MonoBehaviour
                 message = "moving the king breaks ai";
             else if (kingMoveAttemptCount == 1)
                 message = "please stop";
-            else if (kingMoveAttemptCount > 1 && kingMoveAttemptCount < 5)
+            else if (kingMoveAttemptCount > 1 && kingMoveAttemptCount < 4)
                 message = "I said please";
-            else if (kingMoveAttemptCount == 5)
+            else if (kingMoveAttemptCount == 4)
                 message = "you can do it just try 5 more times";
-            else if (kingMoveAttemptCount == 6)
+            else if (kingMoveAttemptCount == 5)
                 message = "4!!!!";
-            else if (kingMoveAttemptCount == 7)
+            else if (kingMoveAttemptCount == 6)
                 message = "3!!!";
-            else if (kingMoveAttemptCount == 8)
+            else if (kingMoveAttemptCount == 7)
                 message = "2!!";
-            else if (kingMoveAttemptCount == 9)
+            else if (kingMoveAttemptCount == 8)
                 message = "1!";
             else
                 message = "fk you";
@@ -1005,7 +1007,6 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
-
     private bool DoesPawnThreatenEnemyKing(PieceController pawn, PieceController enemyKing, Vector3 targetPosition)
     {
         if (pawn == null || enemyKing == null) return false;
@@ -1693,8 +1694,6 @@ public class GameController : MonoBehaviour
         {
             // White checkmated Black show Victory screen
             openingSequenceController.OnGoToShopClicked();
-
-            GoToShop();
         }
         else
         {
@@ -1711,8 +1710,6 @@ public class GameController : MonoBehaviour
         if (whiteWins)
         {
             openingSequenceController.OnGoToShopClicked();
-
-            GoToShop();
         }
         else
         {
@@ -2127,25 +2124,7 @@ public class GameController : MonoBehaviour
     public void UpdateCoinUI()
     {
         coinText.text = $"Coins: {ProgressTracker.Coins}";
-    }
-    void ShowRandomShopPieces()
-    {
-        foreach (Transform child in shopPieceHolder)
-            Destroy(child.gameObject);
-
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject prefab = ChooseRandomShopPiece();
-            var instance = Instantiate(prefab, shopPieceHolder);
-            instance.AddComponent<ShopDraggable>(); // drag to board
-            instance.name = prefab.name;
-        }
-    }
-    GameObject ChooseRandomShopPiece()
-    {
-        // Add weighted randomization here
-        return whitePiecePrefabs[Random.Range(0, whitePiecePrefabs.Count)];
-    }
+    }      
     int GetBattleReward(int battleCount)
     {
         if (battleCount >= 0 && battleCount <= 4)
@@ -2157,14 +2136,102 @@ public class GameController : MonoBehaviour
     }
     public void GoToShop()
     {
+        Debug.Log("Going to shop phase...");
+        if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
+
+        GenerateShopPieces();
+
         int reward = GetBattleReward(ProgressTracker.BattleCount);
         ProgressTracker.Coins += reward;
 
         UpdateCoinUI();
+    }
+    public void GenerateShopPieces()
+    {
+        foreach (Transform child in shopPieceHolder)
+        {
+            Destroy(child.gameObject); // clear old pieces
+        }
 
-        IsInShopPhase = true;
-        ShowRandomShopPieces();
-        UpdateCoinUI();
+        float spacing = 1.5f; // adjust for your piece size
+        int pieceCount = 3;
+        Vector3 center = shopAreaVisual.transform.position;
+        float startX = center.x - ((pieceCount - 1) * spacing / 2f);
+
+        for (int i = 0; i < 3; i++)
+        {
+            ShopPieceEntry entry = GetRandomShopPiece();
+            GameObject prefab = entry.prefab;
+
+            GameObject newPiece = Instantiate(prefab, shopPieceHolder);
+
+            newPiece.name = prefab.name;
+            newPiece.SetActive(true);
+            newPiece.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z); // local to parent
+            newPiece.transform.localScale = prefab.transform.localScale;
+
+            Debug.Log("Shop piece: " + newPiece.name);
+        }
+    }
+    ShopPieceEntry GetRandomShopPiece()
+    {
+        string kingName = GetCurrentKingName();
+
+        ShopPieceEntry.RequiredKingType currentKing = ShopPieceEntry.RequiredKingType.RegularKing;
+
+        if (kingName == "SurvKing") currentKing = ShopPieceEntry.RequiredKingType.SurvKing;
+        else if (kingName == "CommandKing") currentKing = ShopPieceEntry.RequiredKingType.CommandKing;
+        else if (kingName == "WarKing") currentKing = ShopPieceEntry.RequiredKingType.WarKing;
+        else if (kingName == "SorcKing") currentKing = ShopPieceEntry.RequiredKingType.SorcKing;
+        else if (kingName == "NecroKing") currentKing = ShopPieceEntry.RequiredKingType.NecroKing;
+        else if (kingName == "ArtiKing") currentKing = ShopPieceEntry.RequiredKingType.ArtiKing;
+        else if (kingName == "GodKing") currentKing = ShopPieceEntry.RequiredKingType.GodKing;
+        else if (kingName == "DuduKing") currentKing = ShopPieceEntry.RequiredKingType.DuduKing;
+        else if (kingName == "BmKing") currentKing = ShopPieceEntry.RequiredKingType.BmKing;
+
+        List<(ShopPieceEntry entry, int weight)> validEntries = new();
+
+        foreach (var entry in shopPiecePool)
+        {
+            if (entry.requiredKing != ShopPieceEntry.RequiredKingType.Any &&
+                entry.requiredKing != currentKing)
+                continue;
+
+            int weight = entry.GetWeightForKing(currentKing);
+            if (weight > 0)
+                validEntries.Add((entry, weight));
+        }
+
+        int totalWeight = validEntries.Sum(e => e.weight);
+        if (totalWeight == 0)
+            return shopPiecePool[0]; // fallback
+
+        int rand = Random.Range(0, totalWeight);
+        int current = 0;
+
+        foreach (var (entry, weight) in validEntries)
+        {
+            current += weight;
+            if (rand < current)
+                return entry;
+        }
+
+        return validEntries[0].entry; // fallback
+    }
+    string GetCurrentKingName()
+    {
+        foreach (Transform child in WhitePieces.transform)
+        {
+            if (child.name.Contains("King"))
+            {
+                string cleanedName = child.name.Replace("(Clone)", "").Trim();
+
+                if (cleanedName == "White King")
+                    return "RegularKing";
+                return cleanedName;
+            }
+        }
+        return "RegularKing"; // fallback
     }
     #endregion
 }

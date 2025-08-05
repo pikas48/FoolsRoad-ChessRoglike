@@ -139,12 +139,10 @@ public class OpeningSequenceController : MonoBehaviour
     //GO TO SHOP = WIN
     public void OnGoToShopClicked()
     {
-        gameController.IsInShopPhase = true; 
-        
-        gameController.UpdateCoinUI();
-        gameController.GoToShop(); // Load shop scene
+        gameController.IsInShopPhase = true;
 
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
+        gameController.GoToShop(); // Load shop scene
 
         gotoshopButton.interactable = false; // Disable battle button
         startBattleButton.interactable = false; // Disable start battle button
@@ -285,7 +283,7 @@ public class OpeningSequenceController : MonoBehaviour
             lines[i] = lines[i].Replace("~~~", ""); // Remove previous highlights
         }
 
-        int highlightIndex = ProgressTracker.BattleCount + 2; // Calculate highlight index
+        int highlightIndex = ProgressTracker.BattleCount + 1; // Calculate highlight index
 
         if (highlightIndex < lines.Length)
         {

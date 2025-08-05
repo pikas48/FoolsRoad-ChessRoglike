@@ -47,8 +47,12 @@ public class PieceController : MonoBehaviour
         GameController = FindObjectOfType<GameController>();
         WhitePieces = GameController.WhitePieces;
         BlackPieces = GameController.BlackPieces;
-        transform.SetParent(
-            (tag == "White" ? WhitePieces : BlackPieces).transform, worldPositionStays: true);
+        if (!FindObjectOfType<GameController>().IsInShopPhase)
+        {
+            transform.SetParent(
+                (tag == "White" ? WhitePieces : BlackPieces).transform,
+                worldPositionStays: true);
+        }
         // Store original color
         var sr = GetComponent<SpriteRenderer>();
         if (sr != null)

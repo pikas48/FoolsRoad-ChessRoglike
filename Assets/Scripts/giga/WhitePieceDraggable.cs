@@ -33,6 +33,12 @@ public class WhitePieceDraggable : MonoBehaviour
         if (!gc.IsInShopPhase) return;
 
         Vector2Int coord = ChessUtils.WorldToCoord(transform.position);
+
+        bool overBoard = coord.x >= 0 && coord.x < 8 && coord.y >= 0 && coord.y < 2;
+        bool fromShop = transform.parent != gc.WhitePieces.transform;
+
+        int cost = gc.GetPieceValue(gameObject);
+
         if (gameObject.name.Contains("King"))
         {
             if (coord != new Vector2Int(4, 0)) // e1
@@ -42,24 +48,47 @@ public class WhitePieceDraggable : MonoBehaviour
                 return;
             }
         }
-        else
+        else if (overBoard)
         {
-            if (coord.x < 0 || coord.x > 7 || coord.y < 0 || coord.y > 1)
-            {
-                transform.position = originalPos; // cancel move
-                return;
-            }
-
             if (gc.IsTileOccupiedByWhite(coord, this.gameObject))
             {
-                transform.position = originalPos; // go back if occupied
+                transform.position = originalPos;
+            }
+            else if (fromShop)
+            {
+                if (ProgressTracker.Coins >= cost)
+                {
+                    ProgressTracker.Coins -= cost;
+                    gc.UpdateCoinUI();
+                    transform.position = ChessUtils.CoordToWorld(coord, transform.position.z);
+                    transform.SetParent(gc.WhitePieces.transform);
+                }
+                else
+                {
+                    transform.position = originalPos;
+                }
             }
             else
             {
                 transform.position = ChessUtils.CoordToWorld(coord, transform.position.z);
             }
-        }        
+        }
+        else
+        {
+            // Selling: drop anywhere outside board
+            if (!fromShop)
+            {
+                ProgressTracker.Coins += cost;
+                gc.UpdateCoinUI();
+                Destroy(this.gameObject);
+            }
+            else
+            {
+                transform.position = originalPos;
+            }
+        }
     }
+
 
     Vector3 GetMouseWorldPos()
     {
