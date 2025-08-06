@@ -26,6 +26,7 @@ public class GameController : MonoBehaviour
     public int CommandPoints = 3; // Command points available
     [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")]
     public List<GameObject> BlackPrefabs;
+    public List<GameObject> WhitePiecePrefabs;
     #endregion
     //
     #region AI
@@ -98,16 +99,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private Transform shopPieceHolder;
     [SerializeField] private List<ShopPieceEntry> shopPiecePool;
     [SerializeField] private GameObject shopAreaVisual;
-
-    [System.Serializable]
-    public class BattleValueMapping
-    {
-        public int BattleNumber;
-        public int TargetValue;
-    }
-
-    [Tooltip("List of target black material values for each battle number")]
-    public List<BattleValueMapping> BattleValueTable;
+    [SerializeField] private GameObject shopSlotPrefab;    
     #endregion
     //
     #region UI POPUPS
@@ -1656,6 +1648,7 @@ public class GameController : MonoBehaviour
             }
             return;
         }
+
         // Otherwise (White’s turn), clear double‐step flags, check for stalemate/checkmate
         bool kingIsInCheck = false;
         bool hasValidMoves = false;
@@ -1698,7 +1691,7 @@ public class GameController : MonoBehaviour
         else
         {
             // Black checkmated White show You Lost / Retry screen
-            SceneManager.LoadScene("GameOverScene");
+            SceneManager.LoadScene("Main x2 size");
             ProgressTracker.ResetBattleCount();
         }
     }
@@ -1713,7 +1706,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            SceneManager.LoadScene("GameOverScene");
+            SceneManager.LoadScene("Main x2 size");
             ProgressTracker.ResetBattleCount();
         }
     }    
@@ -1724,7 +1717,6 @@ public class GameController : MonoBehaviour
     {
         return RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue || UseBattleValueBlack;
     }
-
     // Called on game start
     void Start()
     {
@@ -1963,10 +1955,10 @@ public class GameController : MonoBehaviour
         // Manually define your value targets per battle
         Dictionary<int, int> valueTable = new Dictionary<int, int>()
     {
-        { 0, 14 },
+        { 0, 6 },
         { 1, 12 },
-        { 2, 14 },
-        { 3, 16 },
+        { 2, 18 },
+        { 3, 24 },
         // Add more as needed
     };
 
@@ -2070,25 +2062,41 @@ public class GameController : MonoBehaviour
                          .MovePiece(box.transform.position);
         }
     }
+    [System.Serializable]
+    public class PiecePosition
+    {
+        public string prefabName;
+        public Vector3 position;
+    }
+    [System.Serializable]
+    public class BoardLayout
+    {
+        public List<PiecePosition> whitePieces = new();
+    }
     public void SaveCurrentWhiteLayout(int battleNumber)
     {
         var layout = new BoardLayout();
 
         foreach (Transform piece in WhitePieces.transform)
         {
-            if (piece.gameObject.activeSelf)
+            if (!piece.gameObject.activeSelf) continue;
+
+            string rawName = piece.name.Replace("(Clone)", "").Trim();
+            int parenIndex = rawName.IndexOf(" (");
+            if (parenIndex != -1)
+                rawName = rawName.Substring(0, parenIndex).Trim();
+
+            layout.whitePieces.Add(new PiecePosition
             {
-                layout.whitePieces.Add(new PiecePosition
-                {
-                    name = piece.name,
-                    position = piece.position
-                });
-            }
+                prefabName = rawName,
+                position = piece.position
+            });
         }
 
         string json = JsonUtility.ToJson(layout);
         PlayerPrefs.SetString($"Layout_{battleNumber}", json);
         PlayerPrefs.Save();
+
         Debug.Log($"[SAVE] Layout_{battleNumber} saved with {layout.whitePieces.Count} pieces.");
     }
     public void LoadWhiteLayout(int battleNumber)
@@ -2099,23 +2107,29 @@ public class GameController : MonoBehaviour
             Debug.LogWarning($"[LOAD] Layout_{battleNumber} is empty or missing.");
             return;
         }
+
         var layout = JsonUtility.FromJson<BoardLayout>(json);
 
-        foreach (Transform piece in WhitePieces.transform)
-            piece.gameObject.SetActive(false);
+        // Destroy all existing white pieces
+        foreach (Transform child in WhitePieces.transform)
+            Destroy(child.gameObject);
+
         int placed = 0;
         foreach (var data in layout.whitePieces)
         {
-            foreach (Transform piece in WhitePieces.transform)
+            GameObject prefab = WhitePiecePrefabs.FirstOrDefault(p => p.name == data.prefabName);
+            if (prefab != null)
             {
-                if (piece.name == data.name)
-                {
-                    piece.position = data.position;
-                    piece.gameObject.SetActive(true);
-                    break;
-                }
+                GameObject piece = Instantiate(prefab, data.position, Quaternion.identity, WhitePieces.transform);
+                piece.name = prefab.name;
+                placed++;
+            }
+            else
+            {
+                Debug.LogWarning($"[LOAD] Missing prefab: {data.prefabName}");
             }
         }
+
         Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
     }
     #endregion
@@ -2123,7 +2137,9 @@ public class GameController : MonoBehaviour
     #region //SHOP//
     public void UpdateCoinUI()
     {
-        coinText.text = $"Coins: {ProgressTracker.Coins}";
+        if (IsInShopPhase && coinText != null)
+            coinText.text = $"Spoils: {ProgressTracker.Coins}";
+        else coinText.text = "";
     }      
     int GetBattleReward(int battleCount)
     {
@@ -2137,6 +2153,7 @@ public class GameController : MonoBehaviour
     public void GoToShop()
     {
         Debug.Log("Going to shop phase...");
+
         if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
 
         GenerateShopPieces();
@@ -2145,6 +2162,24 @@ public class GameController : MonoBehaviour
         ProgressTracker.Coins += reward;
 
         UpdateCoinUI();
+
+        foreach (Transform black in BlackPieces.transform)
+        {
+            if (!black.gameObject.activeSelf) continue;
+
+            Vector2Int coord = ChessUtils.WorldToCoord(black.position);
+            if (coord.y <= 2) // Ranks 1 and 2
+            {
+                Vector3 newPos = black.position;
+                newPos.y += 3f; // Move upward by 3 tiles
+                black.position = newPos;
+            }
+        }
+    }
+    public void ExitShop()
+    {
+        if (shopAreaVisual != null)
+            shopAreaVisual.SetActive(false);
     }
     public void GenerateShopPieces()
     {
@@ -2153,24 +2188,70 @@ public class GameController : MonoBehaviour
             Destroy(child.gameObject); // clear old pieces
         }
 
-        float spacing = 1.5f; // adjust for your piece size
+        float spacing = 2.3f; // adjust for your piece size
         int pieceCount = 3;
         Vector3 center = shopAreaVisual.transform.position;
         float startX = center.x - ((pieceCount - 1) * spacing / 2f);
+
+        shopSlots.Clear();
 
         for (int i = 0; i < 3; i++)
         {
             ShopPieceEntry entry = GetRandomShopPiece();
             GameObject prefab = entry.prefab;
 
-            GameObject newPiece = Instantiate(prefab, shopPieceHolder);
+            // Instantiate slot background
+            GameObject slot = Instantiate(shopSlotPrefab, shopPieceHolder);
+            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z);
 
+            shopSlots.Add(slot); // store for coroutine
+
+            // Find "PieceHolder" child inside the slot to place the piece
+            Transform holder = slot.transform.Find("PieceHolder");
+            if (holder == null)
+            {
+                Debug.LogWarning("PieceHolder child not found in shopSlotPrefab!");
+                continue;
+            }
+
+            GameObject newPiece = Instantiate(prefab, holder);
             newPiece.name = prefab.name;
             newPiece.SetActive(true);
-            newPiece.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z); // local to parent
+            newPiece.transform.localPosition = Vector3.zero;
             newPiece.transform.localScale = prefab.transform.localScale;
 
+            newPiece.SetActive(false);
+
             Debug.Log("Shop piece: " + newPiece.name);
+        }
+        StartCoroutine(PlayBurnRevealSequence());
+    }
+    private List<GameObject> shopSlots = new List<GameObject>();
+
+    private IEnumerator PlayBurnRevealSequence()
+    {
+        float burnDuration = 0.8f; // match your anim
+        float initialDelay = 1f;
+        yield return new WaitForSeconds(initialDelay);
+
+        foreach (GameObject slot in shopSlots)
+        {
+            Transform burn = slot.transform.Find("BurnOverlay");
+            Transform pieceHolder = slot.transform.Find("PieceHolder");
+
+            if (burn != null)
+            {
+                Animator burnAnim = burn.GetComponent<Animator>();
+                if (burnAnim != null)
+                    burnAnim.Play("SlotBurnReveal", 0, 0f);
+            }
+            if (pieceHolder != null)
+            {
+                foreach (Transform piece in pieceHolder)
+                    piece.gameObject.SetActive(true);
+            }
+            // Reveal piece after delay
+            yield return new WaitForSeconds(burnDuration);
         }
     }
     ShopPieceEntry GetRandomShopPiece()

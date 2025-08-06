@@ -61,6 +61,7 @@ public class WhitePieceDraggable : MonoBehaviour
                     ProgressTracker.Coins -= cost;
                     gc.UpdateCoinUI();
                     transform.position = ChessUtils.CoordToWorld(coord, transform.position.z);
+                    gameObject.tag = "White";
                     transform.SetParent(gc.WhitePieces.transform);
                 }
                 else

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2893013091045993399}
   - component: {fileID: 2893013091045993384}
   - component: {fileID: 2893013091045993385}
+  - component: {fileID: 626848862427452949}
   m_Layer: 0
   m_Name: Black King
   m_TagString: Black
@@ -138,3 +139,16 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+--- !u!114 &626848862427452949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2893013091045993397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89254bb190390ec46b6e90c384fde822, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  TypeName: King

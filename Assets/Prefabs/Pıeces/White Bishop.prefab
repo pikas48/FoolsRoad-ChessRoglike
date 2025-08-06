@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7557281055795393771}
   - component: {fileID: 7557281055795393773}
   - component: {fileID: 7557281055795393772}
+  - component: {fileID: -4210570147561783205}
   - component: {fileID: 7557281055795393774}
   - component: {fileID: 4151958880484455663}
   m_Layer: 0
@@ -113,6 +114,19 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+--- !u!114 &-4210570147561783205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7557281055795393770}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89254bb190390ec46b6e90c384fde822, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  TypeName: Bishop
 --- !u!61 &7557281055795393774
 BoxCollider2D:
   m_ObjectHideFlags: 0

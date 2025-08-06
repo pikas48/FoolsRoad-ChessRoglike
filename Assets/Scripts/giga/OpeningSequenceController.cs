@@ -135,9 +135,8 @@ public class OpeningSequenceController : MonoBehaviour
         fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
 
         StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
-    }
-    //GO TO SHOP = WIN
-    public void OnGoToShopClicked()
+    }    
+    public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
         gameController.IsInShopPhase = true;
 
@@ -154,10 +153,13 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(bottomCam); // Switch to bottom camera
         StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
+                
     }
     public void OnNextBattleClicked()
     {
         gameController.IsInShopPhase = false;
+
+        gameController.ExitShop();
 
         gameController.UpdateCoinUI();
 
@@ -244,7 +246,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator ShowAfterBlend(GameObject go)
     {
-        yield return new WaitForSeconds(2f); // Wait for blend
+        yield return new WaitForSeconds(1f); // Wait for blend
         go.SetActive(true); // Show object
         var btn = go.GetComponent<Button>();
         if (btn != null) btn.interactable = true; // Enable button if present

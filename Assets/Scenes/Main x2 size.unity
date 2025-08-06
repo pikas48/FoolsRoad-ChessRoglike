@@ -3173,9 +3173,9 @@ MonoBehaviour:
   fadeOverlay: {fileID: 2112109706}
   fadeInDuration: 0.5
   bookAnimator: {fileID: 1929137263}
-  pageFlipDuration: 0.3
-  camBlendDuration: 2
-  roadmapDisplayTime: 2
+  pageFlipDuration: 0.5
+  camBlendDuration: 1
+  roadmapDisplayTime: 1.5
   roadmapText: {fileID: 156258630}
   roadMapObject: {fileID: 156258628}
   idleCam: {fileID: 87875501}
@@ -3190,7 +3190,7 @@ MonoBehaviour:
   startBattleButton: {fileID: 2119214475}
   boardObject: {fileID: 2010157977}
   fadeEffectAnimator: {fileID: 1363987114}
-  fadeDuration: 2
+  fadeDuration: 1
   stampAnimator: {fileID: 689085123}
   stampSpriteObject: {fileID: 218054297}
   gameController: {fileID: 1380550323}
@@ -5480,7 +5480,7 @@ PrefabInstance:
     - target: {fileID: 3685996481153642055, guid: 27bb555f8e10fb141b69fc299d7cf567,
         type: 3}
       propertyPath: m_Name
-      value: White Knight
+      value: White Knight (1)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 27bb555f8e10fb141b69fc299d7cf567, type: 3}
@@ -7287,7 +7287,7 @@ MonoBehaviour:
   m_BlendUpdateMethod: 1
   m_DefaultBlend:
     m_Style: 1
-    m_Time: 2
+    m_Time: 1.3
     m_CustomCurve:
       serializedVersion: 2
       m_Curve: []
@@ -8849,6 +8849,13 @@ MonoBehaviour:
   - {fileID: 5336219488027827196, guid: 0b0b10d80de2d964a9a75ab5fd05476a, type: 3}
   - {fileID: 4599755887546550735, guid: b55c979726010864ca65fde2604d51c8, type: 3}
   - {fileID: 2893013091045993397, guid: a737dd26ea9712c45a130ba0b02f6d5d, type: 3}
+  WhitePiecePrefabs:
+  - {fileID: 7557281055795393770, guid: 9ffa33cb6efdca64aae101ee4149dd2e, type: 3}
+  - {fileID: 4449976269467066309, guid: 1f5c7c48e6b65784cb642414a34e7d56, type: 3}
+  - {fileID: 3685996481153642055, guid: 27bb555f8e10fb141b69fc299d7cf567, type: 3}
+  - {fileID: 8026937025171944054, guid: 4483c7d27db92cb4ea98611b79bb47dd, type: 3}
+  - {fileID: 4920591142558621477, guid: f4af7ab8977bb9d43ad9e8dab3305ec8, type: 3}
+  - {fileID: 2181321209377434333, guid: 0366a23607ccca24d802813b1f9ab792, type: 3}
   StockfishAI: {fileID: 0}
   BlackIsAI: 1
   RandomizeWhitePieces: 0
@@ -8904,13 +8911,8 @@ MonoBehaviour:
     requiredKing: 0
     perKingWeights: []
   shopAreaVisual: {fileID: 1740875112}
-  BattleValueTable:
-  - BattleNumber: 0
-    TargetValue: 10
-  - BattleNumber: 1
-    TargetValue: 14
-  - BattleNumber: 2
-    TargetValue: 18
+  shopSlotPrefab: {fileID: 5592146879091075842, guid: 152dc26e1d3f34649825fbcee49736ac,
+    type: 3}
   popupPanel: {fileID: 1389303783}
   popupText: {fileID: 518344329}
 --- !u!1 &1389303783
@@ -9159,7 +9161,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1.5709991, y: 2.4069}
+  m_AnchoredPosition: {x: -1.44, y: -0.27}
   m_SizeDelta: {x: 6.6465, y: 0.594}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1407100571
@@ -9190,10 +9192,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: aa
+  m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 1a33a93d0d9f1f94abcd30a0e91895a6, type: 2}
+  m_sharedMaterial: {fileID: -363342398835845643, guid: 1a33a93d0d9f1f94abcd30a0e91895a6,
+    type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -10228,7 +10231,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -3.98, y: 1.42}
+  m_AnchoredPosition: {x: -6.95, y: 1.42}
   m_SizeDelta: {x: 4.2314, y: 1.0611}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1541793479
@@ -11311,7 +11314,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: -2
   m_Sprite: {fileID: 21300000, guid: ac6faaee7ef16b14289a01f5d827771f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -11331,8 +11334,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1740875112}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -8.47, z: 0}
-  m_LocalScale: {x: 3, y: 3, z: 3}
+  m_LocalPosition: {x: -0.0256, y: -8.47, z: 0}
+  m_LocalScale: {x: 2.1501694, y: 3, z: 3}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
@@ -12977,6 +12980,6 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -7.01, y: 1.39}
+  m_AnchoredPosition: {x: -7.01, y: 4.01}
   m_SizeDelta: {x: 4.2315, y: 0.8924}
   m_Pivot: {x: 0.5, y: 0.5}
