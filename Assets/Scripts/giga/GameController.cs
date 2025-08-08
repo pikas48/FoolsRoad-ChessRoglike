@@ -11,7 +11,7 @@ using static UnityEngine.GraphicsBuffer;
 using UnityEngine.Purchasing;
 public class GameController : MonoBehaviour
 {
-    #region //FIELDS//
+    #region //REfS//
     //
     #region GAME SETTINGS
     [Header("Game Settings")]
@@ -69,7 +69,7 @@ public class GameController : MonoBehaviour
     public PieceController LastWhiteMovedPiece; // Reference to last white piece moved
     #endregion
     //
-    #region user interface elements
+    #region UI
     [Header("Command UI")]
     public Button OrderButton; // Command UI button
     public Button AttackButton; // Attack UI button
@@ -99,7 +99,15 @@ public class GameController : MonoBehaviour
     [SerializeField] private Transform shopPieceHolder;
     [SerializeField] private List<ShopPieceEntry> shopPiecePool;
     [SerializeField] private GameObject shopAreaVisual;
-    [SerializeField] private GameObject shopSlotPrefab;    
+    [SerializeField] private GameObject shopSlotPrefab;
+    [Header("Battle 4 Shop Override")]
+    public ShopPieceEntry forcedEntry1;
+    public ShopPieceEntry forcedEntry2;
+    public ShopPieceEntry forcedEntry3;
+
+    [Header("Tooltip")]
+    public TooltipUI TooltipUI;
+    public List<PieceTooltipInfo> TooltipInfoList;
     #endregion
     //
     #region UI POPUPS
@@ -830,7 +838,7 @@ public class GameController : MonoBehaviour
     // Check if pawn would threaten enemy king after move
     #endregion
     ///////////////
-    #region //CLICK HANDLES//
+    #region //CLICKS//
     // Handle clicking on a piece
     void HandlePieceClick(GameObject clicked)
     {
@@ -914,6 +922,16 @@ public class GameController : MonoBehaviour
             }
             return;
         }
+        
+        string CleanPieceName(string name)
+        {
+            // Remove everything from first '(' onward
+            int parenIndex = name.IndexOf('(');
+            if (parenIndex >= 0)
+                name = name.Substring(0, parenIndex);
+
+            return name.Trim();
+        }
 
         if ((piece.tag == "White" && WhiteTurn) ||
             (piece.tag == "Black" && blackPlayerTurn))
@@ -925,6 +943,18 @@ public class GameController : MonoBehaviour
             var p = piece.transform.position;
             piece.transform.position = new Vector3(p.x, p.y, -1);
             ShowMoveHighlights();
+
+            // Show tooltip if available
+            var pc = piece.GetComponent<PieceController>();
+            if (pc != null && TooltipUI != null)
+            {
+                string cleanedName = CleanPieceName(pc.name);
+                var info = TooltipInfoList.FirstOrDefault(i => cleanedName == i.Keyword);
+                if (info != null)
+                    TooltipUI.ShowTooltip(info.Sprite, info.Description);
+                else
+                    TooltipUI.HideTooltip();
+            }
         }
     }
     // Deselect currently selected piece
@@ -978,7 +1008,7 @@ public class GameController : MonoBehaviour
         }
     }
     // Destroy all move highlights
-    private void ClearMoveHighlights()
+    public void ClearMoveHighlights()
     {
         foreach (var h in moveHighlights)
             Destroy(h);
@@ -2254,9 +2284,24 @@ public class GameController : MonoBehaviour
             yield return new WaitForSeconds(burnDuration);
         }
     }
+    private int forcedPieceCounter = 0;
     ShopPieceEntry GetRandomShopPiece()
     {
+        
         string kingName = GetCurrentKingName();
+
+        if (ProgressTracker.BattleCount == 4)
+        {
+            ShopPieceEntry result;
+
+            if (forcedPieceCounter == 0) result = forcedEntry1;
+            else if (forcedPieceCounter == 1) result = forcedEntry2;
+            else if (forcedPieceCounter == 2) result = forcedEntry3;
+            else result = forcedEntry1; // fallback
+
+            forcedPieceCounter++; // increment after selection
+            return result;
+        }
 
         ShopPieceEntry.RequiredKingType currentKing = ShopPieceEntry.RequiredKingType.RegularKing;
 

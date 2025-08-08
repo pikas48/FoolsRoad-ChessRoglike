@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 3342562814188848280}
   - component: {fileID: -9203290997490528186}
   m_Layer: 0
-  m_Name: 'White Rook '
+  m_Name: White Rook
   m_TagString: White
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

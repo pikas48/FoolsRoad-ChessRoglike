@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using Cinemachine;
 using System.Collections;
@@ -35,7 +35,8 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("UI Buttons")]
     public Button startButton; // "Play" button
     public Button gotoshopButton; // Shop button
-    public Button nextBattleButton; // Next Battle button    
+    public Button nextBattleButton; // Next Battle button
+    public TooltipUI tooltipUI; // Assign this in the Inspector
 
     [Header("Battle Start")]
     public Button startBattleButton; // Start battle button
@@ -55,6 +56,12 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("idk")]
     public GameObject title; // Title UI object
     public TextMeshProUGUI battleCountText; // Battle count display
+
+    [Header("Class Loadouts")]
+    public GameObject[] classLayouts;             // Drag Class0Layout, Class1Layout, etc.
+    public GameObject whitePiecesRoot;            // Assign your real "White Pieces" object
+    private int selectedClassIndex = 0;           // Stores current class choice
+
     #endregion
 
     void Start()
@@ -98,7 +105,28 @@ public class OpeningSequenceController : MonoBehaviour
     }    
     public void OnClassSelected(int index)
     {
+        selectedClassIndex = index;
         Debug.Log("Class selected: " + index); // Log selected class
+
+        // Clear current white pieces
+        foreach (Transform child in whitePiecesRoot.transform)
+            Destroy(child.gameObject);
+
+        // Load selected class layout
+        if (selectedClassIndex >= 0 && selectedClassIndex < classLayouts.Length)
+        {
+            Transform template = classLayouts[selectedClassIndex].transform;
+
+            foreach (Transform piece in template)
+            {
+                GameObject clone = Instantiate(piece.gameObject, whitePiecesRoot.transform);
+                clone.SetActive(true);
+            }
+        }
+        else
+        {
+            Debug.LogWarning("Invalid class index: " + selectedClassIndex);
+        }
 
         ActivateCam(idleCam); // Switch to idle camera
         roadMapObject.SetActive(true); // Show roadmap
@@ -121,8 +149,8 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnStartBattleClicked()
     {
-        if (ProgressTracker.BattleCount == 0)  gameController.SaveCurrentWhiteLayout(0);
-        else gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
+        
+        gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);
 
         gameController.InitializeRandomSetup();
 
@@ -139,6 +167,7 @@ public class OpeningSequenceController : MonoBehaviour
     public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
         gameController.IsInShopPhase = true;
+        gameController.ClearMoveHighlights();
 
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
         gameController.GoToShop(); // Load shop scene
@@ -153,13 +182,12 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(bottomCam); // Switch to bottom camera
         StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
-                
+        
+        tooltipUI.HideTooltip(); // Hide tooltip if visible
     }
     public void OnNextBattleClicked()
     {
         gameController.IsInShopPhase = false;
-
-        gameController.ExitShop();
 
         gameController.UpdateCoinUI();
 
@@ -167,11 +195,7 @@ public class OpeningSequenceController : MonoBehaviour
         UpdateBattleCountDisplay();
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);   // Save new layout        
 
-        nextBattleButton.interactable = false; // Disable back button
-        nextBattleButton.gameObject.SetActive(false); // Hide back button
-
-        startBattleButton.gameObject.SetActive(false); // Hide start battle button
-        boardObject.SetActive(false); // Hide board        
+        StartCoroutine(DelayedHideUI(0.7f));
 
         ActivateCam(idleCam); // Switch to idle camera
 
@@ -180,7 +204,22 @@ public class OpeningSequenceController : MonoBehaviour
         roadMapObject.SetActive(true); // Show roadmap
 
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount); // Load new layout for next battle
-    }    
+    }
+    IEnumerator DelayedHideUI(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        nextBattleButton.interactable = false;
+        nextBattleButton.gameObject.SetActive(false);
+        startBattleButton.gameObject.SetActive(false);
+        boardObject.SetActive(false);
+        gameController.ExitShop();
+    }
+    public void BackToMenu()
+    {
+        ProgressTracker.ResetBattleCount(); // Optional: reset progress if needed
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
     IEnumerator AfterFlip()
     {
         yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
