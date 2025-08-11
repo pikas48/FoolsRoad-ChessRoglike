@@ -1,0 +1,147 @@
+using System.Linq;
+using UnityEngine;
+
+public class UpgradeChoiceCard : MonoBehaviour
+{
+    [SerializeField] private GameController gc;
+    [SerializeField] private SimpleConfirmUI confirmUI;
+    [SerializeField] private UpgradeTooltipSimple tooltipUI; // optional override; falls back to gc.UpgradeTooltipUI
+
+    private GameObject targetPiece;   // board piece we’ll replace
+    private UpgradeDefinition def;    // upgrade data
+    private bool isFree;
+
+    // Call this right after you Instantiate the preview in the slot
+    public void Setup(GameController gameController, GameObject pieceOnBoard, UpgradeDefinition definition, bool free)
+    {
+        gc = gameController;
+        confirmUI = FindObjectOfType<SimpleConfirmUI>(true);
+        tooltipUI = tooltipUI ? tooltipUI : gc?.UpgradeTooltipUI;
+
+        targetPiece = pieceOnBoard;
+        def = definition;
+        isFree = free;
+
+        EnsureClickableCollider();
+    }
+
+    void EnsureClickableCollider()
+    {
+        // Make sure we have a trigger BoxCollider2D sized roughly to the sprite so clicks land here
+        if (!TryGetComponent<Collider2D>(out var col) || !(col is BoxCollider2D))
+            col = gameObject.AddComponent<BoxCollider2D>();
+
+        col.isTrigger = true;
+
+        var bc = col as BoxCollider2D;
+        var sr = GetComponentInChildren<SpriteRenderer>();
+        if (bc != null && sr != null)
+        {
+            var world = sr.bounds.size;
+            var ls = transform.lossyScale;
+            float w = ls.x != 0 ? world.x / ls.x : world.x;
+            float h = ls.y != 0 ? world.y / ls.y : world.y;
+            bc.size = new Vector2(Mathf.Max(0.1f, w), Mathf.Max(0.1f, h));
+            bc.offset = Vector2.zero;
+        }
+    }
+
+    void OnMouseDown()
+    {
+        if (gc == null || def == null) return;
+        if (targetPiece == null) { Debug.LogWarning("[UpgradeCard] Target piece missing."); return; }
+
+        // Build tooltip content from your UpgradeTooltipEntry list
+        var (title, body, icon) = BuildTooltip();
+        (tooltipUI ?? gc.UpgradeTooltipUI)?.Show(title, body, icon);
+
+        int cost = isFree ? 0 : Mathf.Max(0, def.cost);
+        string msg = cost == 0
+            ? $"Upgrade to {CleanName(def.upgradedPrefab.name)} (FREE)?"
+            : $"Upgrade to {CleanName(def.upgradedPrefab.name)} for {cost} Spoils?";
+
+        if (confirmUI != null)
+        {
+            confirmUI.Show(
+                msg,
+                yes: () => { SafeApply(cost); (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide(); },
+                no: () => { (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide(); }
+            );
+        }
+        else
+        {
+            Debug.LogWarning("[UpgradeCard] Confirm UI missing – applying immediately.");
+            SafeApply(cost);
+            (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide();
+        }
+    }
+
+    (string title, string body, Sprite icon) BuildTooltip()
+    {
+        string key = string.IsNullOrEmpty(def.tooltipKey) ? CleanName(def.upgradedPrefab.name) : def.tooltipKey;
+        var list = gc?.UpgradeTooltipList;
+        var info = list != null ? list.FirstOrDefault(x => x.key == key) : null;
+
+        string title = info != null ? info.title : CleanName(def.upgradedPrefab.name);
+        string body = info != null ? info.body : "No details available.";
+        Sprite icon = info != null ? info.icon : null;
+        return (title, body, icon);
+    }
+
+    void SafeApply(int cost)
+    {
+        if (targetPiece == null)
+        {
+            Debug.LogWarning("[Upgrade] Target piece vanished; aborting.");
+            return;
+        }
+
+        if (!isFree && ProgressTracker.Coins < cost)
+        {
+            Debug.Log("[Upgrade] Not enough coins.");
+            return;
+        }
+
+        if (!isFree)
+        {
+            ProgressTracker.Coins -= cost;
+            gc?.UpdateCoinUI();
+        }
+
+        // Replace at the same spot
+        Vector3 pos = targetPiece.transform.position;
+        float z = pos.z;
+        string tag = targetPiece.tag;
+
+        Destroy(targetPiece);
+
+        var prefab = def.upgradedPrefab;
+        if (prefab == null)
+        {
+            Debug.LogError("[Upgrade] Upgraded prefab is null.");
+            return;
+        }
+
+        var parent = gc ? gc.WhitePieces.transform : null;
+        var newObj = Instantiate(prefab, new Vector3(pos.x, pos.y, z), Quaternion.identity, parent);
+        newObj.name = prefab.name;  // keep clean prefab name for save/load
+        newObj.tag = tag;          // keep "White"
+
+        gc?.UpdateCommandPointsUI();
+        gc?.UpdateBushUsesUI();
+
+        Debug.Log($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
+
+        gc?.RefreshShopAreaAfterUpgrade();
+    }
+
+    static string CleanName(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return raw;
+        raw = raw.Replace("(Clone)", "").Trim();
+        int idx = raw.IndexOf(" (");
+        if (idx >= 0) raw = raw.Substring(0, idx).Trim();
+        return raw;
+    }
+}
+

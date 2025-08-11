@@ -14,20 +14,17 @@ public class WhitePieceDraggable : MonoBehaviour
         gc = FindObjectOfType<GameController>();
         cam = Camera.main;
     }
-
     void OnMouseDown()
     {
         if (!gc.IsInShopPhase) return;
         originalPos = transform.position;
         offset = originalPos - GetMouseWorldPos();
     }
-
     void OnMouseDrag()
     {
         if (!gc.IsInShopPhase) return;
         transform.position = GetMouseWorldPos() + offset;
     }
-
     void OnMouseUp()
     {
         if (!gc.IsInShopPhase) return;
@@ -89,8 +86,6 @@ public class WhitePieceDraggable : MonoBehaviour
             }
         }
     }
-
-
     Vector3 GetMouseWorldPos()
     {
         Vector3 mouse = Input.mousePosition;

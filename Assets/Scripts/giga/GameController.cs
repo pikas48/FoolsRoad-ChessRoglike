@@ -100,10 +100,25 @@ public class GameController : MonoBehaviour
     [SerializeField] private List<ShopPieceEntry> shopPiecePool;
     [SerializeField] private GameObject shopAreaVisual;
     [SerializeField] private GameObject shopSlotPrefab;
-    [Header("Battle 4 Shop Override")]
-    public ShopPieceEntry forcedEntry1;
-    public ShopPieceEntry forcedEntry2;
-    public ShopPieceEntry forcedEntry3;
+
+    public enum ShopMode { Store, Upgrade }
+    [SerializeField] private ShopMode currentShopMode = ShopMode.Store;
+    // Tabs to switch between modes
+    [Header("Shop Tabs")]
+    [SerializeField] private UnityEngine.UI.Button shopTabButton;
+    [SerializeField] private UnityEngine.UI.Button upgradeTabButton;
+    
+    [Header("Upgrade Tooltip (custom)")]
+    public UpgradeTooltipSimple UpgradeTooltipUI;
+    public UpgradeTooltipEntry[] UpgradeTooltipList; // you already have this
+
+    [Header("Upgrade Shop (Unified)")]
+    [SerializeField] private List<UpgradePieceEntry> upgradePool = new();     // normal upgrades with weights
+    [SerializeField] private List<UpgradePieceEntry> forcedBattle4Pool = new(); // 100% options for battle 4 (e.g., 3 king variants)
+
+
+    // Cached
+    private readonly System.Collections.Generic.List<GameObject> shopSlots = new();
 
     [Header("Tooltip")]
     public TooltipUI TooltipUI;
@@ -1760,7 +1775,7 @@ public class GameController : MonoBehaviour
 
         if (ShouldInitialize() && SceneManager.GetActiveScene().name != "test1")
         {
-            InitializeRandomSetup();
+            //InitializeRandomSetup();
         }
 
         SnapshotBoard(); // Save initial board state
@@ -1783,6 +1798,28 @@ public class GameController : MonoBehaviour
 
         UpdateCommandPointsUI(); // Update command points UI
         UpdateBushUsesUI(); // Update bush uses UI
+
+        if (shopTabButton)
+        {
+            shopTabButton.onClick.RemoveAllListeners();
+            shopTabButton.onClick.AddListener(() =>
+            {
+                HideShopTabs();                 // <— hide as soon as user picks Store
+                SwitchShopMode(ShopMode.Store);
+            });
+        }
+        if (upgradeTabButton)
+        {
+            upgradeTabButton.onClick.RemoveAllListeners();
+            upgradeTabButton.onClick.AddListener(() =>
+            {
+                HideShopTabs();                 // <— hide as soon as user picks Upgrade
+                SwitchShopMode(ShopMode.Upgrade);
+            });
+        }
+        // Hide at boot; GoToShop() will show when needed
+        HideShopTabs();
+
     }
     // Randomly initialize board setup
     public void InitializeRandomSetup()
@@ -2184,9 +2221,10 @@ public class GameController : MonoBehaviour
     {
         Debug.Log("Going to shop phase...");
 
-        if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
+        // TEMP: see current board names when entering shop
+        //foreach (Transform t in WhitePieces.transform) Debug.Log("[Board] " + CleanName(t.name));
 
-        GenerateShopPieces();
+        if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
 
         int reward = GetBattleReward(ProgressTracker.BattleCount);
         ProgressTracker.Coins += reward;
@@ -2205,11 +2243,80 @@ public class GameController : MonoBehaviour
                 black.position = newPos;
             }
         }
+        ClearShopSlotsUI();
+
+        // Forced upgrade round: Battle 4 shows only forced entries (100%)
+        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4)
+                                    && forcedBattle4Pool != null
+                                    && forcedBattle4Pool.Count > 0;
+
+        if (isForcedUpgradeRound)
+        {
+            // Hide tabs and go straight to Upgrade; GenerateUpgradePieces() will use forcedBattle4Pool
+            if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+
+            SwitchShopMode(ShopMode.Upgrade);
+        }
+        else
+        {
+            // Normal rounds: show tabs and wait for the player to choose
+            if (shopTabButton) shopTabButton.gameObject.SetActive(true);
+            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+        }
+    }
+    public void OnShopTabClicked()
+    {
+        if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+        if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        SwitchShopMode(ShopMode.Store);
+    }
+    public void OnUpgradeTabClicked()
+    {
+        if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+        if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        SwitchShopMode(ShopMode.Upgrade);
+    }
+    public void SwitchShopMode(ShopMode mode)
+    {
+        currentShopMode = mode;
+        ClearShopSlotsUI();
+
+        if (mode == ShopMode.Store)
+        {
+            GenerateShopPieces();  // your existing method
+        }
+        else
+        {
+            GenerateUpgradePieces();
+        }
+    }
+    public void RefreshShopAreaAfterUpgrade()
+    {
+        // After a pick, just clear offers; player can press Next Battle or switch tabs
+        ClearShopSlotsUI();
+    }
+    static string CleanName(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return raw;
+        raw = raw.Replace("(Clone)", "").Trim();
+        int idx = raw.IndexOf(" (");
+        if (idx >= 0) raw = raw.Substring(0, idx).Trim();
+        return raw;
+    }
+    private void ClearShopSlotsUI()
+    {
+        foreach (Transform child in shopPieceHolder)
+            Destroy(child.gameObject);
+
+        shopSlots.Clear();
     }
     public void ExitShop()
     {
-        if (shopAreaVisual != null)
-            shopAreaVisual.SetActive(false);
+        if (shopAreaVisual) shopAreaVisual.SetActive(false);
+        if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+        if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        ClearShopSlotsUI();
     }
     public void GenerateShopPieces()
     {
@@ -2256,8 +2363,6 @@ public class GameController : MonoBehaviour
         }
         StartCoroutine(PlayBurnRevealSequence());
     }
-    private List<GameObject> shopSlots = new List<GameObject>();
-
     private IEnumerator PlayBurnRevealSequence()
     {
         float burnDuration = 0.8f; // match your anim
@@ -2284,24 +2389,9 @@ public class GameController : MonoBehaviour
             yield return new WaitForSeconds(burnDuration);
         }
     }
-    private int forcedPieceCounter = 0;
     ShopPieceEntry GetRandomShopPiece()
-    {
-        
+    {        
         string kingName = GetCurrentKingName();
-
-        if (ProgressTracker.BattleCount == 4)
-        {
-            ShopPieceEntry result;
-
-            if (forcedPieceCounter == 0) result = forcedEntry1;
-            else if (forcedPieceCounter == 1) result = forcedEntry2;
-            else if (forcedPieceCounter == 2) result = forcedEntry3;
-            else result = forcedEntry1; // fallback
-
-            forcedPieceCounter++; // increment after selection
-            return result;
-        }
 
         ShopPieceEntry.RequiredKingType currentKing = ShopPieceEntry.RequiredKingType.RegularKing;
 
@@ -2344,6 +2434,194 @@ public class GameController : MonoBehaviour
 
         return validEntries[0].entry; // fallback
     }
+    private ShopPieceEntry.RequiredKingType GetCurrentKingType()
+    {
+        var k = WhitePieces.transform.Cast<Transform>()
+            .FirstOrDefault(t => t.gameObject.activeSelf && t.name.Contains("King"));
+        if (k == null) return ShopPieceEntry.RequiredKingType.RegularKing;
+
+        // Map by substring in name
+        string n = k.name;
+        if (n.Contains("SurvKing")) return ShopPieceEntry.RequiredKingType.SurvKing;
+        if (n.Contains("CommandKing")) return ShopPieceEntry.RequiredKingType.CommandKing;
+        if (n.Contains("WarKing")) return ShopPieceEntry.RequiredKingType.WarKing;
+        if (n.Contains("SorcKing")) return ShopPieceEntry.RequiredKingType.SorcKing;
+        if (n.Contains("NecroKing")) return ShopPieceEntry.RequiredKingType.NecroKing;
+        if (n.Contains("ArtiKing")) return ShopPieceEntry.RequiredKingType.ArtiKing;
+        if (n.Contains("GodKing")) return ShopPieceEntry.RequiredKingType.GodKing;
+        if (n.Contains("DuduKing")) return ShopPieceEntry.RequiredKingType.DuduKing;
+        if (n.Contains("BmKing")) return ShopPieceEntry.RequiredKingType.BmKing;
+        // default
+        return ShopPieceEntry.RequiredKingType.RegularKing;
+    }
+    private class WeightedPick<T>
+    {
+        public T item;
+        public int weight;
+    }
+    private static List<T> WeightedSampleNoReplacement<T>(List<WeightedPick<T>> pool, int k)
+    {
+        var result = new List<T>(k);
+        for (int pick = 0; pick < k && pool.Count > 0; pick++)
+        {
+            int total = 0;
+            foreach (var p in pool) total += Mathf.Max(1, p.weight);
+
+            int r = Random.Range(0, total); // [0,total)
+            int acc = 0, chosen = 0;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                acc += Mathf.Max(1, pool[i].weight);
+                if (r < acc) { chosen = i; break; }
+            }
+            result.Add(pool[chosen].item);
+            pool.RemoveAt(chosen);
+        }
+        return result;
+    }
+    private void GenerateUpgradePieces()
+    {
+        // Clear old UI
+        foreach (Transform child in shopPieceHolder) Destroy(child.gameObject);
+        shopSlots.Clear();
+
+        // Forced Battle 4 → show exactly these, ignore gates/weights
+        if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0)
+        {
+            BuildUpgradeSlotsFromEntries(forcedBattle4Pool, forceKingTargets: true, free: true);
+            StartCoroutine(PlayBurnRevealSequence());
+            return;
+        }
+
+        // Normal weighted upgrade shop
+        var king = GetCurrentKingType();
+
+        // 1) Build candidate list from upgradePool, gated by requiredKing and by presence of a matching piece on board
+        var candidates = new List<(UpgradePieceEntry entry, List<GameObject> targets)>();
+        foreach (var e in upgradePool)
+        {
+            if (e == null || e.upgradedPrefab == null) continue;
+            if (e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
+
+            // Find all matching pieces on board we can upgrade FROM (by clean name)
+            string baseClean = CleanName(e.baseName);
+            var targets = WhitePieces.transform.Cast<Transform>()
+                .Where(t => t.gameObject.activeSelf && CleanName(t.name) == baseClean)
+                .Select(t => t.gameObject)
+                .ToList();
+
+            if (targets.Count == 0) continue; // no target on board, skip
+            candidates.Add((e, targets));
+        }
+
+        if (candidates.Count == 0)
+        {
+            Debug.LogWarning("[UpgradeShop] No eligible upgrade entries for current board/king.");
+            return;
+        }
+
+        // 2) Build weighted pool (per entry) using current king
+        var pool = candidates
+            .Select(c => new WeightedPick<(UpgradePieceEntry entry, List<GameObject> targets)>
+            {
+                item = c,
+                weight = c.entry.GetWeightForKing(king)
+            })
+            .ToList();
+
+        // 3) Pick up to 3 entries with weights
+        var picks = WeightedSampleNoReplacement(pool, 3);
+        // 4) Build slots from those picks
+        BuildUpgradeSlotsFromEntries(picks.Select(p => p.entry).ToList(), forceKingTargets: false, free: false, preResolvedTargets: picks.Select(p => p.targets).ToList());
+
+        StartCoroutine(PlayBurnRevealSequence());
+    }
+    private void BuildUpgradeSlotsFromEntries(
+    List<UpgradePieceEntry> entries,
+    bool forceKingTargets,
+    bool free,
+    List<List<GameObject>> preResolvedTargets = null)
+    {
+        if (entries == null || entries.Count == 0) return;
+
+        // layout
+        float spacing = 2.3f;
+        Vector3 center = shopAreaVisual.transform.position;
+        int count = Mathf.Min(3, entries.Count);
+        float startX = center.x - ((count - 1) * spacing / 2f);
+
+        for (int i = 0; i < count; i++)
+        {
+            var e = entries[i];
+            if (e == null || e.upgradedPrefab == null) continue;
+
+            // Decide the target piece on board for this entry:
+            GameObject targetPiece = null;
+
+            if (forceKingTargets)
+            {
+                // always target current white king
+                var kT = WhitePieces.transform.Cast<Transform>()
+                    .FirstOrDefault(t => t.gameObject.activeSelf && t.name.Contains("King"));
+                targetPiece = kT ? kT.gameObject : null;
+            }
+            else if (preResolvedTargets != null && i < preResolvedTargets.Count)
+            {
+                // choose one of the resolved matches for this entry
+                var candidates = preResolvedTargets[i];
+                if (candidates != null && candidates.Count > 0)
+                    targetPiece = candidates[Random.Range(0, candidates.Count)];
+            }
+            else
+            {
+                // fallback lookup by baseName
+                string baseClean = CleanName(e.baseName);
+                targetPiece = WhitePieces.transform.Cast<Transform>()
+                    .Select(t => t.gameObject)
+                    .FirstOrDefault(go => go.activeSelf && CleanName(go.name) == baseClean);
+            }
+
+            if (targetPiece == null)
+            {
+                Debug.LogWarning($"[UpgradeShop] No target piece on board for entry {e.baseName} → skipping card.");
+                continue;
+            }
+
+            // slot
+            var slot = Instantiate(shopSlotPrefab, shopPieceHolder);
+            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z);
+            shopSlots.Add(slot);
+
+            var holder = slot.transform.Find("PieceHolder");
+            if (holder == null)
+            {
+                Debug.LogWarning("PieceHolder missing in shopSlotPrefab!");
+                continue;
+            }
+
+            // preview shows the RESULT prefab
+            var preview = Instantiate(e.upgradedPrefab, holder);
+            preview.name = e.upgradedPrefab.name;
+            preview.transform.localPosition = Vector3.zero;
+            preview.transform.localScale = e.upgradedPrefab.transform.localScale;
+            preview.SetActive(false);
+
+            // make preview clickable & non-draggable
+            PrepareUpgradePreview(preview);
+
+            // Adapt to your existing UpgradeChoiceCard (it expects UpgradeDefinition)
+            var def = new UpgradeDefinition
+            {
+                baseName = e.baseName,
+                upgradedPrefab = e.upgradedPrefab,
+                cost = free ? 0 : e.cost,
+                tooltipKey = string.IsNullOrEmpty(e.baseName) ? CleanName(e.upgradedPrefab.name) : null
+            };
+
+            var card = preview.AddComponent<UpgradeChoiceCard>();
+            card.Setup(this, targetPiece, def, free: free);
+        }
+    }
     string GetCurrentKingName()
     {
         foreach (Transform child in WhitePieces.transform)
@@ -2353,13 +2631,86 @@ public class GameController : MonoBehaviour
                 string cleanedName = child.name.Replace("(Clone)", "").Trim();
 
                 if (cleanedName == "White King")
+                {
+                    Debug.Log("King type detected: RegularKing");
                     return "RegularKing";
+                }                    
+                //Debug.Log("King type detected: " + cleanedName);
                 return cleanedName;
             }
         }
+        //Debug.Log("No King found — defaulting to RegularKing");
         return "RegularKing"; // fallback
     }
+    private void ShowShopTabs()
+    {
+        if (shopTabButton) shopTabButton.gameObject.SetActive(true);
+        if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+    }
+    private void HideShopTabs()
+    {
+        if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+        if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+    }
+    private void PrepareUpgradePreview(GameObject previewRoot)
+    {
+        // Remove behaviours that can intercept input or move the piece
+        foreach (var d in previewRoot.GetComponentsInChildren<WhitePieceDraggable>(true)) Destroy(d);
+        foreach (var pc in previewRoot.GetComponentsInChildren<PieceController>(true)) Destroy(pc);
+        foreach (var rb2 in previewRoot.GetComponentsInChildren<Rigidbody2D>(true)) Destroy(rb2);
+        foreach (var rb3 in previewRoot.GetComponentsInChildren<Rigidbody>(true)) Destroy(rb3);
+        foreach (var c in previewRoot.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        foreach (var c in previewRoot.GetComponentsInChildren<Collider2D>(true)) Destroy(c);
+
+        // Single click collider for the card
+        var bc = previewRoot.AddComponent<BoxCollider2D>();
+        bc.isTrigger = true;
+
+        // Try to size to sprite bounds (approx)
+        var sr = previewRoot.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null)
+        {
+            var world = sr.bounds.size;
+            var ls = previewRoot.transform.lossyScale;
+            float w = ls.x != 0f ? world.x / ls.x : world.x;
+            float h = ls.y != 0f ? world.y / ls.y : world.y;
+            bc.size = new Vector2(Mathf.Max(0.1f, w), Mathf.Max(0.1f, h));
+        }
+    }
+    // Helper container for weighted sampling
+    private class WeightedCandidate
+    {
+        public GameObject piece;          // piece on the board to upgrade
+        public UpgradeDefinition def;     // its upgrade data (contains weight)
+        public int weight;                // >= 1
+    }
+    // Weighted sample without replacement
+    private List<WeightedCandidate> WeightedSampleNoReplacement(List<WeightedCandidate> pool, int k)
+    {
+        var result = new List<WeightedCandidate>(k);
+        for (int pick = 0; pick < k && pool.Count > 0; pick++)
+        {
+            int total = 0;
+            for (int i = 0; i < pool.Count; i++) total += Mathf.Max(1, pool[i].weight);
+
+            int r = Random.Range(0, total); // [0, total)
+            int acc = 0;
+            int chosen = 0;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                acc += Mathf.Max(1, pool[i].weight);
+                if (r < acc) { chosen = i; break; }
+            }
+
+            result.Add(pool[chosen]);
+            pool.RemoveAt(chosen); // no replacement
+        }
+        return result;
+    }
+
+
     #endregion
+
 }
 
 /*

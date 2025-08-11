@@ -12,8 +12,8 @@ GameObject:
   - component: {fileID: 4449976269467066331}
   - component: {fileID: 4449976269467066330}
   - component: {fileID: 4449976269467066329}
-  - component: {fileID: 95599165042348129}
   - component: {fileID: 2720038933027763304}
+  - component: {fileID: 5073032626169259762}
   m_Layer: 0
   m_Name: SurvKing
   m_TagString: White
@@ -140,18 +140,6 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
---- !u!114 &95599165042348129
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4449976269467066309}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 48294385bcf2dca4fb38ac48420bdbbc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &2720038933027763304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -165,3 +153,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   TypeName: King
+--- !u!114 &5073032626169259762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4449976269467066309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48294385bcf2dca4fb38ac48420bdbbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
