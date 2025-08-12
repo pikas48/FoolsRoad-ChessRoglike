@@ -26,4 +26,13 @@ public class SimpleConfirmUI : MonoBehaviour
         yesButton.onClick.AddListener(() => { gameObject.SetActive(false); onYes?.Invoke(); });
         noButton.onClick.AddListener(() => { gameObject.SetActive(false); onNo?.Invoke(); });
     }
+    public void Hide()
+    {
+        gameObject.SetActive(false);
+        onYes = null;
+        onNo = null;
+
+        yesButton.onClick.RemoveAllListeners();
+        noButton.onClick.RemoveAllListeners();
+    }
 }

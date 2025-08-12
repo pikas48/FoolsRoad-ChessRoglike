@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3685996481153642053}
   - component: {fileID: 3685996481153642052}
   - component: {fileID: 3685996481153642051}
+  - component: {fileID: -7222672744931675134}
   - component: {fileID: 4526484064986460849}
   m_Layer: 0
   m_Name: KEmmisK
@@ -139,6 +140,18 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+--- !u!114 &-7222672744931675134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3685996481153642055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48294385bcf2dca4fb38ac48420bdbbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &4526484064986460849
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -24,6 +24,7 @@ public class GameController : MonoBehaviour
     public bool WhiteTurn = true; // Is it white's turn?
     public bool IsInShopPhase = false;
     public int CommandPoints = 3; // Command points available
+    private int remainingBushUses = 3; // Remaining bush uses
     [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")]
     public List<GameObject> BlackPrefabs;
     public List<GameObject> WhitePiecePrefabs;
@@ -86,8 +87,8 @@ public class GameController : MonoBehaviour
     public PieceController defendChosenPawn = null; // Pawn chosen for defend command
     private bool isDefendPointReserved = false; // Is defend point reserved?
     private List<GameObject> defendHighlights = new List<GameObject>(); // Defend highlights
+    [Header("Surv UI")]
     public Text BushUsesText; // UI text for bush uses
-    private int remainingBushUses = 3; // Remaining bush uses
     public GameObject HidingBushPrefab; // Prefab for hiding bush
     public Button SetHidingSpotButton; // Button to set hiding spot
     public Button CancelHidingButton; // Button to cancel hiding spot    
@@ -151,32 +152,6 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //UI//
-    // Update command points UI text
-    public void UpdateCommandPointsUI()
-    {
-        if (CommandPointsText == null) return;
-
-        bool hasCommandKing = IsWhiteCommandKing(); // Check for CommandKing
-
-        CommandPointsText.gameObject.SetActive(hasCommandKing); // Show/hide UI
-
-        if (hasCommandKing)
-            CommandPointsText.text = $"Command Points: {CommandPoints}";
-    }
-    // Update bush uses UI text
-    public void UpdateBushUsesUI()
-    {
-        bool hasSurvKing = WhitePieces.GetComponentsInChildren<PieceController>()
-            .Any(p => p.name.Contains("SurvKing"));
-
-        if (BushUsesText != null)
-        {
-            BushUsesText.gameObject.SetActive(hasSurvKing);
-
-            if (hasSurvKing)
-                BushUsesText.text = $"Hiding Bushes Left: {remainingBushUses}";
-        }
-    }
     public void ShowPopup()
     {
         if (popupPanel != null && popupText != null)
@@ -231,10 +206,52 @@ public class GameController : MonoBehaviour
     {
         if (popupPanel != null)
             popupPanel.SetActive(false);
-    }    
+    }
     #endregion
     ///////////////
     #region //COMMAND KING//
+    public void ResetCommandPointsToBase()
+    {
+        // If we don't have a CommandKing, there are no command points to use.
+        if (!IsWhiteCommandKing())
+        {
+            CommandPoints = 0;
+            hasUsedCommandThisTurn = false;
+            isAttackPointReserved = false;
+            isDefendPointReserved = false;
+            UpdateCommandButtonsInteractable();
+            UpdateCommandPointsUI();
+            Debug.Log("[CP] Reset to 0 (no CommandKing).");
+            return;
+        }
+
+        // Recalculate base: 3 + 2 per Vizier currently on board (active)
+        int vizierCount = 0;
+        foreach (Transform t in WhitePieces.transform)
+            if (t.gameObject.activeSelf && t.name.Contains("Vizier"))
+                vizierCount++;
+
+        CommandPoints = 3 + vizierCount * 2;
+
+        // Clear command-mode flags for a fresh round
+        hasUsedCommandThisTurn = false;
+        isAttackPointReserved = false;
+        isDefendPointReserved = false;
+
+        UpdateCommandButtonsInteractable();
+        UpdateCommandPointsUI();
+    }
+    public void UpdateCommandPointsUI()
+    {
+        if (CommandPointsText == null) return;
+
+        bool hasCommandKing = IsWhiteCommandKing(); // Check for CommandKing
+
+        CommandPointsText.gameObject.SetActive(hasCommandKing); // Show/hide UI
+
+        if (hasCommandKing)
+            CommandPointsText.text = $"Command Points: {CommandPoints}";
+    }
     // Show command order UI and reset command state
     public void ShowOrder()
     {
@@ -760,6 +777,19 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //SURV KING//
+    public void UpdateBushUsesUI()
+    {
+        bool hasSurvKing = WhitePieces.GetComponentsInChildren<PieceController>()
+            .Any(p => p.name.Contains("SurvKing"));
+
+        if (BushUsesText != null)
+        {
+            BushUsesText.gameObject.SetActive(hasSurvKing);
+
+            if (hasSurvKing)
+                BushUsesText.text = $"Hiding Bushes Left: {remainingBushUses}";
+        }
+    }
     // Check if SurvKing exists for white
     bool IsWhiteSurvKing()
     {
@@ -850,7 +880,29 @@ public class GameController : MonoBehaviour
         SetHidingSpotButton.gameObject.SetActive(true);
         Debug.Log("Hiding spot mode cancelled.");
     }
-    // Check if pawn would threaten enemy king after move
+    public void ClearHidingBushesOnShop(bool resetUses = false)
+    {
+        // exit placement UI
+        isHidingSpotMode = false;
+        if (CancelHidingButton) CancelHidingButton.gameObject.SetActive(false);
+        if (SetHidingSpotButton) SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
+
+        // destroy all bushes
+        for (int i = activeBushes.Count - 1; i >= 0; i--)
+            if (activeBushes[i] != null) Destroy(activeBushes[i]);
+        activeBushes.Clear();
+
+        // optionally refill uses
+        if (resetUses)
+        {
+            if (IsWhiteSurvKing())
+                remainingBushUses = 3;  // e.g., 3 per battle
+            else
+                remainingBushUses = 0;                  // no Surv King = no bushes
+
+            UpdateBushUsesUI();
+        }
+    }
     #endregion
     ///////////////
     #region //CLICKS//
@@ -1754,7 +1806,58 @@ public class GameController : MonoBehaviour
             SceneManager.LoadScene("Main x2 size");
             ProgressTracker.ResetBattleCount();
         }
-    }    
+    }
+    public void GoToShop()
+    {
+        Debug.Log("Going to shop phase...");
+
+        // Remove any leftover bushes from SurvKing
+        ClearHidingBushesOnShop(true);
+
+        // TEMP: see current board names when entering shop
+        //foreach (Transform t in WhitePieces.transform) Debug.Log("[Board] " + CleanName(t.name));
+
+        if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
+
+        int reward = GetBattleReward(ProgressTracker.BattleCount);
+        ProgressTracker.Coins += reward;
+
+        UpdateCoinUI();
+
+        foreach (Transform black in BlackPieces.transform)
+        {
+            if (!black.gameObject.activeSelf) continue;
+
+            Vector2Int coord = ChessUtils.WorldToCoord(black.position);
+            if (coord.y <= 2) // Ranks 1 and 2
+            {
+                Vector3 newPos = black.position;
+                newPos.y += 3f; // Move upward by 3 tiles
+                black.position = newPos;
+            }
+        }
+        ClearShopSlotsUI();
+        bool isRegularKing = GetCurrentKingName() == "RegularKing";
+        // Forced upgrade round: Battle 4 shows only forced entries (100%)
+        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4 && isRegularKing)
+                                    && forcedBattle4Pool != null
+                                    && forcedBattle4Pool.Count > 0;
+
+        if (isForcedUpgradeRound)
+        {
+            // Hide tabs and go straight to Upgrade; GenerateUpgradePieces() will use forcedBattle4Pool
+            if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+
+            SwitchShopMode(ShopMode.Upgrade);
+        }
+        else
+        {
+            // Normal rounds: show tabs and wait for the player to choose
+            if (shopTabButton) shopTabButton.gameObject.SetActive(true);
+            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+        }
+    }
     #endregion
     ///////////////
     #region //START & UPDATE//
@@ -1781,18 +1884,7 @@ public class GameController : MonoBehaviour
         SnapshotBoard(); // Save initial board state
         StartingFEN = GenerateCurrentFEN(); // Generate FEN for current position
         MoveHistory = ""; // Clear move history
-        ShowOrder(); // Show command order UI
-
-        // Count Vizier pieces for extra command points
-        int vizierCount = 0;
-        foreach (Transform piece in WhitePieces.transform)
-        {
-            if (piece.name.Contains("Vizier") && piece.gameObject.activeSelf)
-            {
-                vizierCount++;
-            }
-        }
-        CommandPoints += vizierCount * 2; // Add bonus command points
+        ShowOrder(); // Show command order UI        
 
         SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing()); // Enable hiding spot button if SurvKing exists
 
@@ -2101,7 +2193,7 @@ public class GameController : MonoBehaviour
     {
         lastMoveCapturedInspector = LastMoveCaptured; // Sync inspector field
         if (!Input.GetMouseButtonDown(0)) return;
-
+        if (IsInShopPhase) return;
         // Fire a 2D‐ray through the mouse
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         RaycastHit2D[] hits = Physics2D.GetRayIntersectionAll(ray);
@@ -2224,7 +2316,6 @@ public class GameController : MonoBehaviour
             coinText.text = $"Spoils: {ProgressTracker.Coins}";
         }
     }
-
     public void ShowCoinPreview(int delta)
     {
         _coinPreviewDelta = delta;
@@ -2246,55 +2337,7 @@ public class GameController : MonoBehaviour
             return 9;
         else
             return 12;
-    }
-    public void GoToShop()
-    {
-        Debug.Log("Going to shop phase...");
-
-        // TEMP: see current board names when entering shop
-        //foreach (Transform t in WhitePieces.transform) Debug.Log("[Board] " + CleanName(t.name));
-
-        if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
-
-        int reward = GetBattleReward(ProgressTracker.BattleCount);
-        ProgressTracker.Coins += reward;
-
-        UpdateCoinUI();
-
-        foreach (Transform black in BlackPieces.transform)
-        {
-            if (!black.gameObject.activeSelf) continue;
-
-            Vector2Int coord = ChessUtils.WorldToCoord(black.position);
-            if (coord.y <= 2) // Ranks 1 and 2
-            {
-                Vector3 newPos = black.position;
-                newPos.y += 3f; // Move upward by 3 tiles
-                black.position = newPos;
-            }
-        }
-        ClearShopSlotsUI();
-
-        // Forced upgrade round: Battle 4 shows only forced entries (100%)
-        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4)
-                                    && forcedBattle4Pool != null
-                                    && forcedBattle4Pool.Count > 0;
-
-        if (isForcedUpgradeRound)
-        {
-            // Hide tabs and go straight to Upgrade; GenerateUpgradePieces() will use forcedBattle4Pool
-            if (shopTabButton) shopTabButton.gameObject.SetActive(false);
-            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
-
-            SwitchShopMode(ShopMode.Upgrade);
-        }
-        else
-        {
-            // Normal rounds: show tabs and wait for the player to choose
-            if (shopTabButton) shopTabButton.gameObject.SetActive(true);
-            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
-        }
-    }
+    }    
     public void OnShopTabClicked()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
@@ -2325,6 +2368,7 @@ public class GameController : MonoBehaviour
     {
         // After a pick, just clear offers; player can press Next Battle or switch tabs
         ClearShopSlotsUI();
+        ClearUpgradeSelectionHighlight();
     }
     static string CleanName(string raw)
     {
@@ -2578,6 +2622,7 @@ public class GameController : MonoBehaviour
         // layout
         float spacing = 2.3f;
         Vector3 center = shopAreaVisual.transform.position;
+        const float shopZFront = -2f;
         int count = Mathf.Min(3, entries.Count);
         float startX = center.x - ((count - 1) * spacing / 2f);
 
@@ -2620,7 +2665,7 @@ public class GameController : MonoBehaviour
 
             // slot
             var slot = Instantiate(shopSlotPrefab, shopPieceHolder);
-            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z);
+            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, shopZFront);
             shopSlots.Add(slot);
 
             var holder = slot.transform.Find("PieceHolder");
@@ -2633,7 +2678,7 @@ public class GameController : MonoBehaviour
             // preview shows the RESULT prefab
             var preview = Instantiate(e.upgradedPrefab, holder);
             preview.name = e.upgradedPrefab.name;
-            preview.transform.localPosition = Vector3.zero;
+            preview.transform.localPosition = new Vector3(0f, 0f, -0.01f);
             preview.transform.localScale = e.upgradedPrefab.transform.localScale;
             preview.SetActive(false);
 
@@ -2738,7 +2783,55 @@ public class GameController : MonoBehaviour
         }
         return result;
     }
+    private GameObject upgradeSelectionHighlight;
+    public void ShowUpgradeSelectionHighlight(Transform target)
+    {
+        ClearUpgradeSelectionHighlight();
+        if (MoveHighlightPrefab == null || target == null) return;
 
+        var p = target.position;
+        p.z = -0.5f;                    // same Z as other highlights so it renders above board
+        upgradeSelectionHighlight = Instantiate(MoveHighlightPrefab, p, Quaternion.identity);
+    }
+    public void ClearUpgradeSelectionHighlight()
+    {
+        if (upgradeSelectionHighlight != null)
+        {
+            Destroy(upgradeSelectionHighlight);
+            upgradeSelectionHighlight = null;
+        }
+    }
+    private GameObject upgradeSlotHighlight;
+    public void ShowUpgradeSlotHighlight(Transform slotPreview)
+    {
+        ClearUpgradeSlotHighlight();
+        if (MoveHighlightPrefab == null || slotPreview == null) return;
+
+        // Parent to the same holder so it follows the card; nudge in front of the preview
+        var h = Instantiate(MoveHighlightPrefab, slotPreview.parent);
+        h.transform.position = slotPreview.position;
+
+        var lp = h.transform.localPosition;
+        lp.z = slotPreview.localPosition.z - 0.02f; // slightly closer to camera than the preview (-2.02 vs -2.01)
+        h.transform.localPosition = lp;
+
+        upgradeSlotHighlight = h;
+    }
+    public void ClearUpgradeSlotHighlight()
+    {
+        if (upgradeSlotHighlight != null)
+        {
+            Destroy(upgradeSlotHighlight);
+            upgradeSlotHighlight = null;
+        }
+    }
+    public void HideUpgradeTooltip()
+    {
+        if (UpgradeTooltipUI != null)
+        {
+            UpgradeTooltipUI.Hide();
+        }
+    }
 
     #endregion
 

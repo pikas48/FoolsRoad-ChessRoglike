@@ -52,7 +52,9 @@ public class OpeningSequenceController : MonoBehaviour
 
     [Header("GameController")]
     public GameController gameController; // Reference to GameController for loading scenes
-    
+    [Header("SimpleConfirmUI")]
+    public SimpleConfirmUI SimpleConfirmUI; // Reference to SimpleConfirmUI for confirmation dialogs
+
     [Header("idk")]
     public GameObject title; // Title UI object
     public TextMeshProUGUI battleCountText; // Battle count display
@@ -187,7 +189,13 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnNextBattleClicked()
     {
+        SimpleConfirmUI.Hide();
+        gameController.ClearUpgradeSelectionHighlight(); // Clear upgrade selection highlights
+        gameController.ClearUpgradeSlotHighlight();
         gameController.IsInShopPhase = false;
+        gameController.HideUpgradeTooltip(); // Hide upgrade tooltip
+
+        gameController.ResetCommandPointsToBase();
 
         gameController.UpdateCoinUI();
 

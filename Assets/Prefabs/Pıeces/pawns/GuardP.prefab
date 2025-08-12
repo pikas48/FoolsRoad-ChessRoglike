@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8026937025171944053}
   - component: {fileID: 8026937025171944050}
   - component: {fileID: -6465621721133809331}
+  - component: {fileID: 4873159086252951274}
   m_Layer: 0
   m_Name: GuardP
   m_TagString: White
@@ -152,3 +153,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   TypeName: Pawn
+--- !u!114 &4873159086252951274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8026937025171944054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48294385bcf2dca4fb38ac48420bdbbc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

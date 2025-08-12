@@ -24,7 +24,6 @@ public class UpgradeChoiceCard : MonoBehaviour
 
         EnsureClickableCollider();
     }
-
     void EnsureClickableCollider()
     {
         // Make sure we have a trigger BoxCollider2D sized roughly to the sprite so clicks land here
@@ -45,7 +44,6 @@ public class UpgradeChoiceCard : MonoBehaviour
             bc.offset = Vector2.zero;
         }
     }
-
     void OnMouseDown()
     {
         if (gc == null || def == null) return;
@@ -57,6 +55,9 @@ public class UpgradeChoiceCard : MonoBehaviour
             Debug.LogWarning("[UpgradeCard] Target piece missing and could not be resolved.");
             return;
         }
+
+        gc.ShowUpgradeSelectionHighlight(targetPiece.transform);
+        gc.ShowUpgradeSlotHighlight(transform);
 
         // Build tooltip content from your UpgradeTooltipEntry list
         var (title, body, icon) = BuildTooltip();
@@ -71,18 +72,30 @@ public class UpgradeChoiceCard : MonoBehaviour
         {
             confirmUI.Show(
                 msg,
-                yes: () => { SafeApply(cost); (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide(); },
-                no: () => { (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide(); }
+                yes: () =>
+                {
+                    gc.ClearUpgradeSelectionHighlight();  // board
+                    gc.ClearUpgradeSlotHighlight();       // slot
+                    SafeApply(cost);
+                    (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide();
+                },
+            no: () =>
+            {
+                gc.ClearUpgradeSelectionHighlight();
+                gc.ClearUpgradeSlotHighlight();
+                (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide();
+            }
             );
         }
         else
         {
             Debug.LogWarning("[UpgradeCard] Confirm UI missing – applying immediately.");
+            gc.ClearUpgradeSelectionHighlight();
+            gc.ClearUpgradeSlotHighlight();
             SafeApply(cost);
             (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide();
         }
     }
-
     (string title, string body, Sprite icon) BuildTooltip()
     {
         string key = string.IsNullOrEmpty(def.tooltipKey) ? CleanName(def.upgradedPrefab.name) : def.tooltipKey;
