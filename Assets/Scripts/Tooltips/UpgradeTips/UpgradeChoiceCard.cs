@@ -49,7 +49,14 @@ public class UpgradeChoiceCard : MonoBehaviour
     void OnMouseDown()
     {
         if (gc == null || def == null) return;
-        if (targetPiece == null) { Debug.LogWarning("[UpgradeCard] Target piece missing."); return; }
+
+        // Resolve (or re-resolve) the target at click time — fixes forced-king cards after combat
+        targetPiece = ResolveTargetPiece();
+        if (targetPiece == null)
+        {
+            Debug.LogWarning("[UpgradeCard] Target piece missing and could not be resolved.");
+            return;
+        }
 
         // Build tooltip content from your UpgradeTooltipEntry list
         var (title, body, icon) = BuildTooltip();
@@ -87,9 +94,35 @@ public class UpgradeChoiceCard : MonoBehaviour
         Sprite icon = info != null ? info.icon : null;
         return (title, body, icon);
     }
+    GameObject ResolveTargetPiece()
+    {
+        if (targetPiece != null) return targetPiece;
 
+        // Forced-king flow: find the current white king on the board
+        if (gc != null)
+        {
+            var kingT = gc.WhitePieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t && t.gameObject.activeSelf && t.name.Contains("King"));
+            if (kingT) return kingT.gameObject;
+        }
+
+        // Fallback: try baseName from def to find a matching board piece
+        if (gc != null && !string.IsNullOrEmpty(def.baseName))
+        {
+            string baseClean = CleanName(def.baseName);
+            var found = gc.WhitePieces.transform
+                .Cast<Transform>()
+                .Select(t => t.gameObject)
+                .FirstOrDefault(go => go && go.activeSelf && CleanName(go.name) == baseClean);
+            if (found) return found;
+        }
+        return null;
+    }
     void SafeApply(int cost)
     {
+        targetPiece = ResolveTargetPiece();
+
         if (targetPiece == null)
         {
             Debug.LogWarning("[Upgrade] Target piece vanished; aborting.");

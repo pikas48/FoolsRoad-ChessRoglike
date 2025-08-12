@@ -73,8 +73,9 @@ public class WhitePieceDraggable : MonoBehaviour
         }
         else
         {
-            // Selling: drop anywhere outside board
-            if (!fromShop)
+            // SELL ONLY IF dropped on the shop area visual
+            bool overShopArea = IsOverShopArea();
+            if (!fromShop && overShopArea)
             {
                 ProgressTracker.Coins += cost;
                 gc.UpdateCoinUI();
@@ -85,6 +86,36 @@ public class WhitePieceDraggable : MonoBehaviour
                 transform.position = originalPos;
             }
         }
+    }
+    bool IsOverShopArea()
+    {
+        if (gc == null || gc.shopAreaVisual == null) return false;
+
+        // 1) World objects: use a Collider2D on the shop area (recommended)
+        var col2D = gc.shopAreaVisual.GetComponentInChildren<Collider2D>();
+        if (col2D != null)
+        {
+            Vector3 world = GetMouseWorldPos(); // or use transform.position; mouse feels nicer
+            return col2D.OverlapPoint(world);
+        }
+
+        // 2) UI (Canvas): use RectTransform hit-test
+        var rect = gc.shopAreaVisual.GetComponentInChildren<RectTransform>();
+        if (rect != null)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>();
+            Camera uiCam = null;
+            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                uiCam = canvas.worldCamera;
+            return RectTransformUtility.RectangleContainsScreenPoint(rect, Input.mousePosition, uiCam);
+        }
+
+        // Fallback: try sprite bounds
+        var sr = gc.shopAreaVisual.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null)
+            return sr.bounds.Contains(GetMouseWorldPos());
+
+        return false;
     }
     Vector3 GetMouseWorldPos()
     {

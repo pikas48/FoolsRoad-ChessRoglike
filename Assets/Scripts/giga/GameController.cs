@@ -98,7 +98,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private TMP_Text coinText;
     [SerializeField] private Transform shopPieceHolder;
     [SerializeField] private List<ShopPieceEntry> shopPiecePool;
-    [SerializeField] private GameObject shopAreaVisual;
+    [SerializeField] public GameObject shopAreaVisual;
     [SerializeField] private GameObject shopSlotPrefab;
 
     public enum ShopMode { Store, Upgrade }
@@ -2486,7 +2486,8 @@ public class GameController : MonoBehaviour
         shopSlots.Clear();
 
         // Forced Battle 4 → show exactly these, ignore gates/weights
-        if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0)
+        bool isRegularKing = GetCurrentKingName() == "RegularKing";
+        if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0 && isRegularKing)
         {
             BuildUpgradeSlotsFromEntries(forcedBattle4Pool, forceKingTargets: true, free: true);
             StartCoroutine(PlayBurnRevealSequence());

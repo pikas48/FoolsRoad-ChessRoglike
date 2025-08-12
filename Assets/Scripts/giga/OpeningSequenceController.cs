@@ -338,4 +338,19 @@ public class OpeningSequenceController : MonoBehaviour
         if (battleCountText != null)
             battleCountText.text = $"Battle #{ProgressTracker.BattleCount}"; // Update battle count UI
     }
+    public void BattleIncr()
+    {
+        ProgressTracker.IncrementBattle(); // Increment battle count
+        UpdateBattleCountDisplay(); // Update UI
+    }
+    public void AddCoins10()
+    {
+        AddCoins(10);
+    }
+    public void AddCoins(int amount)
+    {
+        ProgressTracker.Coins += amount;
+        gameController.UpdateCoinUI();
+        Debug.Log($"[Coins] +{amount} (total: {ProgressTracker.Coins})");
+    }
 }
