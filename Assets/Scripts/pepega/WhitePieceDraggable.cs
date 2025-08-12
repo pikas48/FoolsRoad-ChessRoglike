@@ -8,6 +8,9 @@ public class WhitePieceDraggable : MonoBehaviour
     private Vector3 offset;
     private Vector3 originalPos;
     private Camera cam;
+    bool _dragStartedFromBoard;
+    int _previewRefund = 0;
+    int GetSellRefund(int fullCost) => Mathf.CeilToInt(fullCost * 0.5f);
 
     void Start()
     {
@@ -17,6 +20,17 @@ public class WhitePieceDraggable : MonoBehaviour
     void OnMouseDown()
     {
         if (!gc.IsInShopPhase) return;
+        // are we dragging a piece that was on the board?
+        _dragStartedFromBoard = (transform.parent == gc.WhitePieces.transform);
+
+        if (_dragStartedFromBoard /* && !gameObject.name.Contains("King") */ )
+        {
+            int cost = gc.GetPieceValue(gameObject);
+            _previewRefund = GetSellRefund(cost);
+
+            // show Spoils: X (+Y)
+            gc.ShowCoinPreview(+_previewRefund);
+        }
         originalPos = transform.position;
         offset = originalPos - GetMouseWorldPos();
     }
@@ -28,6 +42,8 @@ public class WhitePieceDraggable : MonoBehaviour
     void OnMouseUp()
     {
         if (!gc.IsInShopPhase) return;
+
+        gc.ClearCoinPreview();
 
         Vector2Int coord = ChessUtils.WorldToCoord(transform.position);
 
@@ -77,7 +93,8 @@ public class WhitePieceDraggable : MonoBehaviour
             bool overShopArea = IsOverShopArea();
             if (!fromShop && overShopArea)
             {
-                ProgressTracker.Coins += cost;
+                int refund = GetSellRefund(cost); // ceil( cost * 0.5 )
+                ProgressTracker.Coins += refund;
                 gc.UpdateCoinUI();
                 Destroy(this.gameObject);
             }
@@ -86,6 +103,8 @@ public class WhitePieceDraggable : MonoBehaviour
                 transform.position = originalPos;
             }
         }
+        _dragStartedFromBoard = false;
+        _previewRefund = 0;
     }
     bool IsOverShopArea()
     {

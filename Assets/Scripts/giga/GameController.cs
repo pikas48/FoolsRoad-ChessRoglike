@@ -2202,12 +2202,42 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //SHOP//
+    private int _coinPreviewDelta = 0;
     public void UpdateCoinUI()
     {
-        if (IsInShopPhase && coinText != null)
+        if (coinText == null) return;
+
+        if (!IsInShopPhase)
+        {
+            coinText.text = "";
+            return;
+        }
+
+        // _coinPreviewDelta is set by ShowCoinPreview(..) / cleared by ClearCoinPreview()
+        if (_coinPreviewDelta != 0)
+        {
+            string sign = _coinPreviewDelta > 0 ? "+" : "";
+            coinText.text = $"Spoils: {ProgressTracker.Coins} ({sign}{_coinPreviewDelta})";
+        }
+        else
+        {
             coinText.text = $"Spoils: {ProgressTracker.Coins}";
-        else coinText.text = "";
-    }      
+        }
+    }
+
+    public void ShowCoinPreview(int delta)
+    {
+        _coinPreviewDelta = delta;
+        UpdateCoinUI();
+    }
+    public void ClearCoinPreview()
+    {
+        if (_coinPreviewDelta != 0)
+        {
+            _coinPreviewDelta = 0;
+            UpdateCoinUI();
+        }
+    }
     int GetBattleReward(int battleCount)
     {
         if (battleCount >= 0 && battleCount <= 4)
