@@ -1825,6 +1825,7 @@ Transform:
   - {fileID: 821083173}
   - {fileID: 546848497}
   - {fileID: 1794840970}
+  - {fileID: 1783492930}
   m_Father: {fileID: 0}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2436,25 +2437,30 @@ MonoBehaviour:
   WhitePieces: {fileID: 450974749}
   BlackPieces: {fileID: 1620984131}
   SelectedPiece: {fileID: 0}
+  openingSequenceController: {fileID: 0}
+  isHidingSpotMode: 0
   WhiteTurn: 1
+  IsInShopPhase: 0
+  CommandPoints: 3
+  BlackPrefabs: []
+  WhitePiecePrefabs: []
   StockfishAI: {fileID: 0}
   BlackIsAI: 1
   RandomizeWhitePieces: 0
   RandomizeBlackPieces: 0
+  UseBattleValueBlack: 0
   WhitePiecesCount: 8
   BlackPiecesCount: 8
   RandomizeBlackByValue: 0
   lastMoveCapturedInspector: 0
   MoveHighlightPrefab: {fileID: 2964312084591493220, guid: fd41a58a78b572d40b071681eda14d77,
     type: 3}
-  UndoWhiteButton: {fileID: 0}
   LastWhiteMovedPiece: {fileID: 0}
   OrderButton: {fileID: 1250136698}
   AttackButton: {fileID: 1850606468}
   DefendButton: {fileID: 1963741325}
   CancelButton: {fileID: 2127776951}
   attackChosenPawn: {fileID: 0}
-  CommandPoints: 3
   CommandPointsText: {fileID: 1779892530}
   defendChosenPawn: {fileID: 0}
   BushUsesText: {fileID: 102391282}
@@ -2462,7 +2468,22 @@ MonoBehaviour:
     type: 3}
   SetHidingSpotButton: {fileID: 795188897}
   CancelHidingButton: {fileID: 1485138110}
-  isHidingSpotMode: 0
+  coinText: {fileID: 0}
+  shopPieceHolder: {fileID: 0}
+  shopPiecePool: []
+  shopAreaVisual: {fileID: 0}
+  shopSlotPrefab: {fileID: 0}
+  currentShopMode: 0
+  shopTabButton: {fileID: 0}
+  upgradeTabButton: {fileID: 0}
+  UpgradeTooltipUI: {fileID: 0}
+  UpgradeTooltipList: []
+  upgradePool: []
+  forcedBattle4Pool: []
+  TooltipUI: {fileID: 0}
+  TooltipInfoList: []
+  popupPanel: {fileID: 0}
+  popupText: {fileID: 0}
 --- !u!4 &541102416
 Transform:
   m_ObjectHideFlags: 0
@@ -6398,6 +6419,75 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1652477010}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1656933383
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    m_TransformParent: {fileID: 450974751}
+    m_Modifications:
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_RootOrder
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3685996481153642055, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+        type: 3}
+      propertyPath: m_Name
+      value: KGuardK
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4060028a475f2fa4fa749ac2ca357e9c, type: 3}
 --- !u!1001 &1710185746
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6972,6 +7062,12 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1779892528}
   m_CullTransparentMesh: 1
+--- !u!4 &1783492930 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3685996481153642054, guid: 4060028a475f2fa4fa749ac2ca357e9c,
+    type: 3}
+  m_PrefabInstance: {fileID: 1656933383}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1793088590
 PrefabInstance:
   m_ObjectHideFlags: 0

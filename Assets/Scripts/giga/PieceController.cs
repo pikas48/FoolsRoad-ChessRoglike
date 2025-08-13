@@ -324,9 +324,18 @@ public class PieceController : MonoBehaviour
     public bool ValidateMovement(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck = false)
     {
         bool isValid = false;
-
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+        // ——— Capture Immunity: MahoBUP only (blocks Bishops & Knights) ———
+        if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.name.Contains("MahoBUP"))
+        {
+            // treat all knight-types (…Knight, CavalryK, KGuardK, etc.) as “knights”
+            bool attackerIsKnight = this.name.Contains("Knight") || this.name.EndsWith("K");
+            // treat all bishop-types (…Bishop, ElepB, MahoB, etc.) as “bishops”
+            bool attackerIsBishop = this.name.Contains("Bishop") || this.name.EndsWith("B");
 
+            if (attackerIsKnight || attackerIsBishop)
+                return false; // cannot capture MahoBUP
+        }
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.GetComponent<PieceController>().IsShielded)
         {
             // Cannot capture a shielded piece
@@ -336,10 +345,7 @@ public class PieceController : MonoBehaviour
         if (encounteredEnemy != null)
         {
             var pc = encounteredEnemy.GetComponent<PieceController>();
-            if (pc != null &&
-                pc.IsInBush() &&
-                pc.tag != this.tag &&                      // is enemy
-                !this.name.Contains("King"))              // only King can see hidden
+            if (pc != null && pc.IsInBush() && pc.tag != this.tag && !this.name.Contains("King"))              // only King can see hidden
             {
                 return false; // can't target hidden enemy
             }
@@ -552,6 +558,37 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
+        if (this.name == "UPWarKing")
+        {
+            int dx = Mathf.Abs(Mathf.RoundToInt(oldPosition.x - newPosition.x));
+            int dy = Mathf.Abs(Mathf.RoundToInt(oldPosition.y - newPosition.y));
+
+            bool kingStep = dx <= 1 && dy <= 1 && !(dx == 0 && dy == 0);
+            bool l2x1 = (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
+            bool l3x1 = (dx == 3 && dy == 1) || (dx == 1 && dy == 3);
+
+            if (!(kingStep || l2x1 || l3x1))
+                return false;
+
+            // what's on target?
+            encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+            // never land on own team
+            if (encounteredEnemy != null && encounteredEnemy.tag == this.tag)
+                return false;
+
+            // for ANY L-move (2×1 or 3×1), cannot capture an enemy King
+            if ((l2x1 || l3x1) &&
+                encounteredEnemy != null &&
+                encounteredEnemy.tag != this.tag &&
+                encounteredEnemy.name.Contains("King"))
+                return false;
+
+            if (excludeCheck || !IsInCheck(newPosition))
+                return true;
+
+            return false;
+        }
         if (this.name.Contains("BmKing"))
         {
             // If the path is 1 square away in any direction
@@ -659,6 +696,33 @@ public class PieceController : MonoBehaviour
                 isValid = true;
             }
         }
+        if (this.name.Contains("KGuardKUP"))
+        {
+            int dx = Mathf.Abs(Mathf.RoundToInt(oldPosition.x - newPosition.x));
+            int dy = Mathf.Abs(Mathf.RoundToInt(oldPosition.y - newPosition.y));
+
+            bool normalL = (dx == 1 && dy == 2) || (dx == 2 && dy == 1); // 2×1
+            bool extendedL = (dx == 3 && dy == 2) || (dx == 2 && dy == 3); // 3×2
+            bool between = (dx == 3 && dy == 1) || (dx == 1 && dy == 3)  // 3×1
+                          || (dx == 2 && dy == 2);                         // 2×2
+
+            if (!(normalL || extendedL || between))
+                return false;
+
+            // what's on target?
+            GameObject targetPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+            // never land on own team
+            if (targetPiece != null && targetPiece.tag == this.tag)
+                return false;
+
+            // keep KGuardK rule: any move beyond 2×1 cannot capture enemy King (applies to 3×2 and in-betweens)
+            if (!normalL && targetPiece != null && targetPiece.tag != this.tag && targetPiece.name.Contains("King"))
+                return false;
+
+            if (excludeCheck || !IsInCheck(newPosition))
+                isValid = true;
+        }
         if (this.name.Contains("KEmmisK"))
         {
             bool normalL =
@@ -704,6 +768,43 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
+        if (this.name == "KEmmisKUP")
+        {
+            // 1) normal knight L
+            bool normalL =
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 2) ||
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 2 && Mathf.Abs(oldPosition.y - newPosition.y) == 1);
+
+            if (normalL)
+            {
+                if (excludeCheck || !IsInCheck(newPosition))
+                    return true;
+            }
+
+            // 2) king-adjacent special (both colors)
+            Transform myKing = GetKingTransform(); // friendly king
+            if (myKing != null && myKing.tag == this.tag)
+            {
+                int kFile = Mathf.RoundToInt(myKing.position.x - ChessUtils.MinCoord);
+                int kRank = Mathf.RoundToInt(myKing.position.y - ChessUtils.MinCoord);
+                int tFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+                int tRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+
+                int dx = Mathf.Abs(tFile - kFile);
+                int dy = Mathf.Abs(tRank - kRank);
+                bool adjacent = (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0);
+
+                if (adjacent)
+                {
+                    GameObject targetPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+                    if (targetPiece == null) // no capture on adjacency
+                    {
+                        if (excludeCheck || !IsInCheck(newPosition))
+                            return true;
+                    }
+                }
+            }
+        }
         if (this.name.Contains("CavalryK"))
         {
             // Standard knight move only
@@ -715,6 +816,27 @@ public class PieceController : MonoBehaviour
             {
                 encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
 
+                if (encounteredEnemy != null && encounteredEnemy.tag == this.tag)
+                {
+                    isValid = false;
+                }
+                else if (excludeCheck || !IsInCheck(newPosition))
+                {
+                    isValid = true;
+                }
+            }
+        }
+        if (this.name.Contains("CavalryKUP"))
+        {
+            bool extendedL =
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 3) ||
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 3 && Mathf.Abs(oldPosition.y - newPosition.y) == 1);
+
+            if (extendedL)
+            {
+                encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // cannot land on own piece
                 if (encounteredEnemy != null && encounteredEnemy.tag == this.tag)
                 {
                     isValid = false;
@@ -1284,6 +1406,19 @@ public class PieceController : MonoBehaviour
                 if (maybeKnight != null && maybeKnight.tag == this.tag)
                 {
                     var pt = maybeKnight.GetComponent<PieceType>();
+
+                    bool isWardUp = this.name.Contains("WardKnightUP");
+
+                    bool allow =
+                        (pt != null && (
+                            pt.TypeName == "Knight" ||
+                            pt.TypeName == "WardKnight" ||
+                            (isWardUp && (pt.TypeName == "Pawn" || pt.TypeName == "Bishop"))
+                        ))
+                        || maybeKnight.name.Contains("WarKing"); // keep existing special case
+
+                    if (allow)
+                        maybeKnight.GetComponent<PieceController>().IsShielded = true;
 
                     if ((pt != null && (pt.TypeName == "Knight" || pt.TypeName == "WardKnight")) ||
                         maybeKnight.name.Contains("WarKing"))

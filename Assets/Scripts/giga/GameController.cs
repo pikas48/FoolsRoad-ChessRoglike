@@ -9,6 +9,7 @@ using TMPro;
 
 using static UnityEngine.GraphicsBuffer;
 using UnityEngine.Purchasing;
+using System.Runtime.Serialization.Formatters;
 public class GameController : MonoBehaviour
 {
     #region //REfS//
@@ -225,13 +226,16 @@ public class GameController : MonoBehaviour
             return;
         }
 
-        // Recalculate base: 3 + 2 per Vizier currently on board (active)
-        int vizierCount = 0;
+        int vizierBase = 0, vizierUp = 0;
         foreach (Transform t in WhitePieces.transform)
-            if (t.gameObject.activeSelf && t.name.Contains("Vizier"))
-                vizierCount++;
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);          // strips “(Clone)” etc.
+            if (n == "Vizier") vizierBase++;
+            else if (n == "VizierUP") vizierUp++;  // upgraded vizier
+        }
 
-        CommandPoints = 3 + vizierCount * 2;
+        CommandPoints = 3 + vizierBase * 2 + vizierUp * 4;
 
         // Clear command-mode flags for a fresh round
         hasUsedCommandThisTurn = false;
@@ -327,7 +331,9 @@ public class GameController : MonoBehaviour
     {
         foreach (Transform piece in WhitePieces.transform)
         {
-            if (piece.name.Contains("CommandKing"))
+            if (!piece.gameObject.activeSelf) continue;
+            string n = CleanName(piece.name);
+            if (n == "CommandKing" || n == "UPCommandKing")
                 return true;
         }
         return false;
@@ -583,6 +589,235 @@ public class GameController : MonoBehaviour
 
         Debug.Log("Defend mode started!");
 
+        // 1) Find CommandKing (exact names; includes UP variant)
+        var commandKing = WhitePieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p =>
+            {
+                string n = CleanName(p.name);
+                return n == "CommandKing" || n == "UPCommandKing";
+            });
+        if (commandKing == null)
+        {
+            Debug.Log("No CommandKing found!");
+            yield break;
+        }
+        bool isUPCmd = CleanName(commandKing.name) == "UPCommandKing";
+
+        // 2) (Base only) Find checking enemy (Q/R/B more than 1 tile away)
+        PieceController checkingEnemy = null;
+        if (!isUPCmd)
+        {
+            foreach (Transform enemy in BlackPieces.transform)
+            {
+                var pc = enemy.GetComponent<PieceController>();
+                if (pc != null &&
+                    (pc.name.Contains("Queen") || pc.name.Contains("Rook") || pc.name.Contains("Bishop")) &&
+                    pc.ValidateMovement(pc.transform.position, commandKing.transform.position, out _, true))
+                {
+                    if (!IsAdjacent(commandKing.transform.position, pc.transform.position))
+                    {
+                        checkingEnemy = pc;
+                        break;
+                    }
+                }
+            }
+            if (checkingEnemy == null)
+            {
+                Debug.Log("No valid checking enemy found!");
+                yield break;
+            }
+            Debug.Log("Enemy in check detected: " + checkingEnemy.name);
+        }
+
+        // 3) Let player pick a pawn (same as before)
+        while (defendChosenPawn == null && !isCancellingCommandMode)
+        {
+            yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
+            if (isCancellingCommandMode) yield break;
+
+            var pc = SelectedPiece.GetComponent<PieceController>();
+            if (pc != null && pc.tag == "White" && pc.name.Contains("P"))
+            {
+                defendChosenPawn = pc;
+                SelectedPiece = null;
+                Debug.Log("Pawn selected for defense: " + pc.name);
+            }
+            else
+            {
+                DeselectPiece();
+            }
+        }
+        isDefendSelectingPawn = false;
+
+        // 4) Build & show allowed target squares
+        ClearDefendHighlights();
+
+        Vector2Int pawnCoord = ChessUtils.WorldToCoord(defendChosenPawn.transform.position);
+        List<Vector2Int> allowedCoords = new List<Vector2Int>();
+
+        if (isUPCmd)
+        {
+            // NEW (UP): any EMPTY adjacent square around the CommandKing
+            int kFile = Mathf.RoundToInt(commandKing.transform.position.x - ChessUtils.MinCoord);
+            int kRank = Mathf.RoundToInt(commandKing.transform.position.y - ChessUtils.MinCoord);
+
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+
+                    int nx = kFile + dx;
+                    int ny = kRank + dy;
+                    if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
+
+                    Vector2Int c = new Vector2Int(nx, ny);
+                    if (c == pawnCoord) continue; // don't “select” the pawn’s own square
+
+                    Vector3 world = ChessUtils.CoordToWorld(c, -0.5f);
+                    if (GetPieceOnPosition(world.x, world.y) != null) continue; // must be empty
+
+                    allowedCoords.Add(c);
+                    var go = Instantiate(MoveHighlightPrefab, world, Quaternion.identity);
+                    defendHighlights.Add(go);
+                }
+            }
+
+            if (allowedCoords.Count == 0)
+            {
+                Debug.Log("No adjacent empty squares around UPCommandKing.");
+                yield break;
+            }
+        }
+        else
+        {
+            // BASE: highlight tiles between the checking enemy and CommandKing (your original logic)
+            Vector2Int kingCoord = ChessUtils.WorldToCoord(commandKing.transform.position);
+            Vector2Int enemyCoord = ChessUtils.WorldToCoord(checkingEnemy.transform.position);
+            int dx = enemyCoord.x - kingCoord.x;
+            int dy = enemyCoord.y - kingCoord.y;
+            int sx = dx == 0 ? 0 : dx / Mathf.Abs(dx);
+            int sy = dy == 0 ? 0 : dy / Mathf.Abs(dy);
+
+            Vector2Int cursor = kingCoord + new Vector2Int(sx, sy);
+            while (cursor != enemyCoord)
+            {
+                if (cursor != pawnCoord) // skip pawn’s own tile
+                {
+                    allowedCoords.Add(cursor);
+                    Vector3 world = ChessUtils.CoordToWorld(cursor, -0.5f);
+                    var go = Instantiate(MoveHighlightPrefab, world, Quaternion.identity);
+                    defendHighlights.Add(go);
+                }
+                cursor += new Vector2Int(sx, sy);
+            }
+
+            if (allowedCoords.Count == 0)
+            {
+                Debug.Log("No valid blocking squares found.");
+                yield break;
+            }
+        }
+
+        // 5) Let player pick a square from allowed set
+        Vector2Int? selectedCoord = null;
+        while (!selectedCoord.HasValue && !isCancellingCommandMode)
+        {
+            yield return new WaitUntil(() => Input.GetMouseButtonDown(0) || isCancellingCommandMode);
+            if (isCancellingCommandMode) yield break;
+
+            Vector3 clickWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            clickWorld.z = -0.5f;
+            Vector2Int clickedCoord = ChessUtils.WorldToCoord(clickWorld);
+
+            if (clickedCoord == pawnCoord)
+            {
+                Debug.Log("Can't select your own current tile.");
+                continue;
+            }
+
+            if (allowedCoords.Contains(clickedCoord))
+                selectedCoord = clickedCoord;
+        }
+        if (!selectedCoord.HasValue) yield break;
+
+        Debug.Log($"Target square chosen for defense at coord: {selectedCoord.Value}");
+
+        // 6) Ensure target is empty (redundant for UP branch, but safe)
+        Vector3 snappedTarget = ChessUtils.CoordToWorld(selectedCoord.Value, defendChosenPawn.transform.position.z);
+        var occupant = GetPieceOnPosition(snappedTarget.x, snappedTarget.y);
+        if (occupant != null)
+        {
+            Debug.Log("Defend move target is occupied. Aborting.");
+            yield break;
+        }
+
+        // 7) Simulate to ensure no illegal checks are introduced
+        Vector3 pawnOldPos = defendChosenPawn.transform.position;
+        defendChosenPawn.transform.position = snappedTarget;
+
+        var ignored = new GameObject[] { };
+        bool ourKingInCheck = commandKing.IsInCheck(commandKing.transform.position, ignored);
+        var enemyKing = BlackPieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p.name.Contains("King"));
+        bool enemyKingInCheck = enemyKing != null && enemyKing.IsInCheck(enemyKing.transform.position, ignored);
+
+        // keep your “don’t newly check enemy king” rule for pawns
+        if (enemyKing != null)
+        {
+            bool wouldCheckEnemyKing = DoesPawnThreatenEnemyKing(defendChosenPawn, enemyKing, snappedTarget);
+            if (wouldCheckEnemyKing)
+            {
+                Debug.Log("Invalid defend move: would check the enemy king after moving!");
+                defendChosenPawn.transform.position = pawnOldPos;
+                ShowOrder();
+                yield break;
+            }
+        }
+
+        // Restore after simulation
+        defendChosenPawn.transform.position = pawnOldPos;
+
+        if (ourKingInCheck || enemyKingInCheck)
+        {
+            Debug.Log("Invalid move: would leave king in check.");
+            ShowOrder();
+            yield break;
+        }
+
+        // 8) Perform the actual move (no teleport!)
+        defendChosenPawn.ForceInstantMove = false;
+        defendChosenPawn.MovePiece(snappedTarget, force: true);
+
+        if (isDefendPointReserved)
+        {
+            CommandPoints--;
+            isDefendPointReserved = false;
+            UpdateCommandPointsUI();
+        }
+
+        ClearDefendHighlights();
+
+        if (defendChosenPawn != null)
+        {
+            var sr = defendChosenPawn.GetComponent<SpriteRenderer>();
+            sr.color = defendChosenPawn.OriginalColor;
+            defendChosenPawn = null;
+        }
+
+        Debug.Log("Defend action completed!");
+        EndTurn();
+    }
+
+    /*
+    // Coroutine for handling defend command
+    IEnumerator HandleCommandKingDefend()
+    {
+        isCancellingCommandMode = false;
+        isDefendSelectingPawn = true;
+
+        Debug.Log("Defend mode started!");
+
         // 1) Find CommandKing
         var commandKing = WhitePieces.GetComponentsInChildren<PieceController>()
             .FirstOrDefault(p => p.name.Contains("CommandKing"));
@@ -594,6 +829,7 @@ public class GameController : MonoBehaviour
 
         // 2) Find checking enemy (Q/R/B more than 1 tile away)
         PieceController checkingEnemy = null;
+
         foreach (Transform enemy in BlackPieces.transform)
         {
             var pc = enemy.GetComponent<PieceController>();
@@ -726,7 +962,7 @@ public class GameController : MonoBehaviour
             .FirstOrDefault(p => p.name.Contains("King"));
         bool enemyKingInCheck = enemyKing != null && enemyKing.IsInCheck(enemyKing.transform.position, ignored);
 
-        // NEW: ensure this move doesn't newly check the enemy king
+        // ensure this move doesn't newly check the enemy king
         if (enemyKing != null)
         {
             bool wouldCheckEnemyKing = DoesPawnThreatenEnemyKing(defendChosenPawn, enemyKing, snappedTarget);
@@ -774,19 +1010,23 @@ public class GameController : MonoBehaviour
 
         EndTurn();
     }
+    */
     #endregion
     ///////////////
     #region //SURV KING//
     public void UpdateBushUsesUI()
     {
-        bool hasSurvKing = WhitePieces.GetComponentsInChildren<PieceController>()
-            .Any(p => p.name.Contains("SurvKing"));
+        bool hasSurv = WhitePieces.GetComponentsInChildren<PieceController>()
+            .Any(p =>
+            {
+                string n = CleanName(p.name);
+                return n == "SurvKing" || n == "SurvUPKing";
+            });
 
         if (BushUsesText != null)
         {
-            BushUsesText.gameObject.SetActive(hasSurvKing);
-
-            if (hasSurvKing)
+            BushUsesText.gameObject.SetActive(hasSurv);
+            if (hasSurv)
                 BushUsesText.text = $"Hiding Bushes Left: {remainingBushUses}";
         }
     }
@@ -795,7 +1035,8 @@ public class GameController : MonoBehaviour
     {
         foreach (Transform piece in WhitePieces.transform)
         {
-            if (piece.name.Contains("SurvKing") && piece.gameObject.activeSelf)
+            string n = CleanName(piece.name);
+            if ((n == "SurvKing" || n == "SurvUPKing") && piece.gameObject.activeSelf)
                 return true;
         }
         return false;
@@ -809,7 +1050,11 @@ public class GameController : MonoBehaviour
             return;
         }
         var survKing = WhitePieces.GetComponentsInChildren<PieceController>()
-            .FirstOrDefault(p => p.name.Contains("SurvKing"));
+    .   FirstOrDefault(p =>
+        {
+        string n = CleanName(p.name);
+        return n == "SurvKing" || n == "SurvUPKing";
+        });
 
         if (survKing == null || survKing.IsInCheck(survKing.transform.position))
         {
@@ -896,10 +1141,15 @@ public class GameController : MonoBehaviour
         if (resetUses)
         {
             if (IsWhiteSurvKing())
-                remainingBushUses = 3;  // e.g., 3 per battle
+            {
+                bool hasUP = WhitePieces.GetComponentsInChildren<PieceController>()
+                    .Any(p => p.gameObject.activeSelf && CleanName(p.name) == "SurvUPKing");
+                remainingBushUses = hasUP ? 5 : 3;
+            }
             else
-                remainingBushUses = 0;                  // no Surv King = no bushes
-
+            {
+                remainingBushUses = 0;
+            }
             UpdateBushUsesUI();
         }
     }
@@ -1843,7 +2093,11 @@ public class GameController : MonoBehaviour
                                     && forcedBattle4Pool != null
                                     && forcedBattle4Pool.Count > 0;
 
-        if (isForcedUpgradeRound)
+        if (isRegularKing && !isForcedUpgradeRound)
+        {
+            SwitchShopMode(ShopMode.Store);
+        }
+        else if (isForcedUpgradeRound)
         {
             // Hide tabs and go straight to Upgrade; GenerateUpgradePieces() will use forcedBattle4Pool
             if (shopTabButton) shopTabButton.gameObject.SetActive(false);
