@@ -1,154 +1,156 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
-using System.Text;
-using TMPro;
+﻿// Import necessary Unity and system libraries
+using System.Collections; // For coroutines and collections
+using System.Collections.Generic; // For generic collections like List<T>
+using System.Linq; // For LINQ query operations
+using UnityEngine; // Core Unity functionality
+using UnityEngine.SceneManagement; // For scene loading/management
+using UnityEngine.UI; // For UI components
+using System.Text; // For StringBuilder and text operations
+using TMPro; // For TextMeshPro UI components
 
-using static UnityEngine.GraphicsBuffer;
-using UnityEngine.Purchasing;
-using System.Runtime.Serialization.Formatters;
+using static UnityEngine.GraphicsBuffer; // Static import for GraphicsBuffer
+using UnityEngine.Purchasing; // For in-app purchases (if used)
+using System.Runtime.Serialization.Formatters; // For serialization
+
+// Main game controller class that manages the chess game
 public class GameController : MonoBehaviour
 {
-    #region //REfS//
+    #region //REfS// - References and variables section
     //
-    #region GAME SETTINGS
-    [Header("Game Settings")]
-    public GameObject Board; // Chess board GameObject
-    public GameObject WhitePieces; // Container for white pieces
-    public GameObject BlackPieces; // Container for black pieces
-    public GameObject SelectedPiece; // Currently selected piece
-    public OpeningSequenceController openingSequenceController; // Reference to opening sequence UI
-    public bool isHidingSpotMode = false; // Is hiding spot mode active?
-    public bool WhiteTurn = true; // Is it white's turn?
-    public bool IsInShopPhase = false;
-    public int CommandPoints = 3; // Command points available
-    private int remainingBushUses = 3; // Remaining bush uses
-    [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")]
-    public List<GameObject> BlackPrefabs;
-    public List<GameObject> WhitePiecePrefabs;
+    #region GAME SETTINGS - Core game configuration
+    [Header("Game Settings")] // Inspector header for organization
+    public GameObject Board; // Reference to the chess board GameObject
+    public GameObject WhitePieces; // Container holding all white pieces
+    public GameObject BlackPieces; // Container holding all black pieces
+    public GameObject SelectedPiece; // Currently selected piece by player
+    public OpeningSequenceController openingSequenceController; // Controls opening/victory sequences
+    public bool isHidingSpotMode = false; // Flag for hiding spot placement mode
+    public bool WhiteTurn = true; // Tracks whose turn it is (true = white, false = black)
+    public bool IsInShopPhase = false; // Flag indicating if game is in shop phase
+    public int CommandPoints = 3; // Available command points for CommandKing abilities
+    private int remainingBushUses = 3; // Remaining uses for SurvKing hiding bushes
+    [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")] // Inspector tooltip
+    public List<GameObject> BlackPrefabs; // Prefabs for spawning black pieces
+    public List<GameObject> WhitePiecePrefabs; // Prefabs for white pieces
     #endregion
     //
-    #region AI
-    public string StartingFEN { get; private set; } // Current FEN string
-    [Header("Stockfish AI")]
+    #region AI - Artificial Intelligence settings
+    public string StartingFEN { get; private set; } // Current board position in FEN notation
+    [Header("Stockfish AI")] // Inspector header
     public StockfishClient StockfishAI; // Reference to Stockfish chess engine
     [Tooltip("If true, Black is controlled by Stockfish; if false, Black moves are manual")]
-    public bool BlackIsAI = true; // Is black controlled by AI?
-    string MoveHistory = ""; // Move history in UCI format
+    public bool BlackIsAI = true; // Whether black side is controlled by AI
+    string MoveHistory = ""; // History of moves in UCI notation
     #endregion
     //
-    #region RANDOM SETUP
-    [Header("Random Setup")]
+    #region RANDOM SETUP - Random board generation settings
+    [Header("Random Setup")] // Inspector header
     [Tooltip("If true, will randomly place pieces at Start")]
-    public bool RandomizeWhitePieces = false; // Randomize white pieces
+    public bool RandomizeWhitePieces = false; // Enable random white piece placement
     [Tooltip("If true, will place only a random subset of pieces")]
-    public bool RandomizeBlackPieces = false; // Randomize black pieces
+    public bool RandomizeBlackPieces = false; // Enable random black piece placement
     [Tooltip("If true, Black spawns based on BattleCount value using prefabs")]
-    public bool UseBattleValueBlack = false;
+    public bool UseBattleValueBlack = false; // Use battle count for black piece spawning
     [Tooltip("How many White pieces to place if RandomSubset is true")]
-    public int WhitePiecesCount = 16; // Number of white pieces to place
+    public int WhitePiecesCount = 16; // Number of white pieces to place randomly
     [Tooltip("How many Black pieces to place if RandomSubset is true")]
-    public int BlackPiecesCount = 16; // Number of black pieces to place
-    [Tooltip("If true, will place Black pieces to match White’s total material value ±1")]
-    public bool RandomizeBlackByValue = false; // Match black material value to white   
+    public int BlackPiecesCount = 16; // Number of black pieces to place randomly
+    [Tooltip("If true, will place Black pieces to match White's total material value ±1")]
+    public bool RandomizeBlackByValue = false; // Match black material value to white
     #endregion
     //
-    #region idk
-    public static bool LastMoveCaptured { get; set; } = false; // Was last move a capture?
+    #region idk - Miscellaneous variables
+    public static bool LastMoveCaptured { get; set; } = false; // Static flag for last move capture
     #endregion
     //
-    #region HELPERS
-    [Header("Debug (Read-only)")]
+    #region HELPERS - Helper variables and references
+    [Header("Debug (Read-only)")] // Inspector header for debug info
     [Tooltip("Mirrors LastMoveCaptured at runtime")]
-    [SerializeField] private bool lastMoveCapturedInspector; // Inspector mirror for LastMoveCaptured
-    [Header("Move Highlight")]
-    public GameObject MoveHighlightPrefab; // Prefab for move highlights
-    private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlights                                                                    
-    public static bool skipNextAICallToEndTurn = false; // Used to prevent double end turn
-    public PieceController LastWhiteMovedPiece; // Reference to last white piece moved
+    [SerializeField] private bool lastMoveCapturedInspector; // Inspector mirror for debugging
+    [Header("Move Highlight")] // Inspector header
+    public GameObject MoveHighlightPrefab; // Prefab for highlighting valid moves
+    private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlight objects
+    public static bool skipNextAICallToEndTurn = false; // Flag to prevent double end turn calls
+    public PieceController LastWhiteMovedPiece; // Reference to last moved white piece
     #endregion
     //
-    #region UI
-    [Header("Command UI")]
-    public Button OrderButton; // Command UI button
-    public Button AttackButton; // Attack UI button
-    public Button DefendButton; // Defend UI button
-    public Button CancelButton; // Cancel command UI button
-    private bool hasUsedCommandThisTurn = false; // Has a command been used this turn?
-    private bool isCancellingCommandMode = false; // Is command mode being cancelled?
-    public PieceController attackChosenPawn = null; // Pawn chosen for attack command
-    private List<GameObject> attackHighlights = new List<GameObject>(); // Attack highlights
-    private bool isAttackSelectingPawn = false; // Is attack pawn selection active?    
-    public TMP_Text CommandPointsText; // UI text for command points
-    private bool isAttackPointReserved = false; // Is attack point reserved?
-    private bool isDefendSelectingPawn = false; // Is defend pawn selection active?
-    public PieceController defendChosenPawn = null; // Pawn chosen for defend command
-    private bool isDefendPointReserved = false; // Is defend point reserved?
-    private List<GameObject> defendHighlights = new List<GameObject>(); // Defend highlights
-    [Header("Surv UI")]
-    public Text BushUsesText; // UI text for bush uses
-    public GameObject HidingBushPrefab; // Prefab for hiding bush
-    public Button SetHidingSpotButton; // Button to set hiding spot
-    public Button CancelHidingButton; // Button to cancel hiding spot    
-    private List<GameObject> activeBushes = new(); // List of active bushes
-    private List<BoardSnapshot> whiteHistory = new(); // History of board states
+    #region UI - User Interface elements
+    [Header("Command UI")] // Inspector header for command system UI
+    public Button OrderButton; // Button to show command options
+    public Button AttackButton; // Button for attack command
+    public Button DefendButton; // Button for defend command
+    public Button CancelButton; // Button to cancel command mode
+    private bool hasUsedCommandThisTurn = false; // Flag if command was used this turn
+    private bool isCancellingCommandMode = false; // Flag for cancelling command mode
+    public PieceController attackChosenPawn = null; // Pawn selected for attack command
+    private List<GameObject> attackHighlights = new List<GameObject>(); // Highlights for attack targets
+    private bool isAttackSelectingPawn = false; // Flag for attack pawn selection phase
+    public TMP_Text CommandPointsText; // UI text displaying command points
+    private bool isAttackPointReserved = false; // Flag if attack point is reserved
+    private bool isDefendSelectingPawn = false; // Flag for defend pawn selection phase
+    public PieceController defendChosenPawn = null; // Pawn selected for defend command
+    private bool isDefendPointReserved = false; // Flag if defend point is reserved
+    private List<GameObject> defendHighlights = new List<GameObject>(); // Highlights for defend positions
+    [Header("Surv UI")] // Inspector header for SurvKing UI
+    public Text BushUsesText; // UI text showing remaining bush uses
+    public GameObject HidingBushPrefab; // Prefab for hiding bush objects
+    public Button SetHidingSpotButton; // Button to enter hiding spot mode
+    public Button CancelHidingButton; // Button to cancel hiding spot placement
+    private List<GameObject> activeBushes = new(); // List of placed hiding bushes
+    private List<BoardSnapshot> whiteHistory = new(); // History of board states for undo
     
-    [Header("shop")]
-    [SerializeField] private TMP_Text coinText;
-    [SerializeField] private Transform shopPieceHolder;
-    [SerializeField] private List<ShopPieceEntry> shopPiecePool;
-    [SerializeField] public GameObject shopAreaVisual;
-    [SerializeField] private GameObject shopSlotPrefab;
+    [Header("shop")] // Inspector header for shop system
+    [SerializeField] private TMP_Text coinText; // UI text displaying coins
+    [SerializeField] private Transform shopPieceHolder; // Container for shop piece displays
+    [SerializeField] private List<ShopPieceEntry> shopPiecePool; // Pool of available shop pieces
+    [SerializeField] public GameObject shopAreaVisual; // Visual container for shop area
+    [SerializeField] private GameObject shopSlotPrefab; // Prefab for shop slots
 
-    public enum ShopMode { Store, Upgrade }
-    [SerializeField] private ShopMode currentShopMode = ShopMode.Store;
+    public enum ShopMode { Store, Upgrade } // Enum for shop modes
+    [SerializeField] private ShopMode currentShopMode = ShopMode.Store; // Current shop mode
     // Tabs to switch between modes
-    [Header("Shop Tabs")]
-    [SerializeField] private UnityEngine.UI.Button shopTabButton;
-    [SerializeField] private UnityEngine.UI.Button upgradeTabButton;
+    [Header("Shop Tabs")] // Inspector header
+    [SerializeField] private UnityEngine.UI.Button shopTabButton; // Button for store tab
+    [SerializeField] private UnityEngine.UI.Button upgradeTabButton; // Button for upgrade tab
     
-    [Header("Upgrade Tooltip (custom)")]
-    public UpgradeTooltipSimple UpgradeTooltipUI;
-    public UpgradeTooltipEntry[] UpgradeTooltipList; // you already have this
+    [Header("Upgrade Tooltip (custom)")] // Inspector header
+    public UpgradeTooltipSimple UpgradeTooltipUI; // Custom tooltip for upgrades
+    public UpgradeTooltipEntry[] UpgradeTooltipList; // Array of upgrade tooltip entries
 
-    [Header("Upgrade Shop (Unified)")]
-    [SerializeField] private List<UpgradePieceEntry> upgradePool = new();     // normal upgrades with weights
-    [SerializeField] private List<UpgradePieceEntry> forcedBattle4Pool = new(); // 100% options for battle 4 (e.g., 3 king variants)
+    [Header("Upgrade Shop (Unified)")] // Inspector header
+    [SerializeField] private List<UpgradePieceEntry> upgradePool = new(); // Normal upgrades with weights
+    [SerializeField] private List<UpgradePieceEntry> forcedBattle4Pool = new(); // Forced options for battle 4
 
+    // Cached shop slots
+    private readonly System.Collections.Generic.List<GameObject> shopSlots = new(); // Cached shop slot objects
 
-    // Cached
-    private readonly System.Collections.Generic.List<GameObject> shopSlots = new();
-
-    [Header("Tooltip")]
-    public TooltipUI TooltipUI;
-    public List<PieceTooltipInfo> TooltipInfoList;
+    [Header("Tooltip")] // Inspector header
+    public TooltipUI TooltipUI; // General tooltip UI system
+    public List<PieceTooltipInfo> TooltipInfoList; // List of piece tooltip information
     #endregion
     //
-    #region UI POPUPS
-    [Header("UI Popups")]
-    [SerializeField] private GameObject popupPanel;
-    [SerializeField] private TMPro.TextMeshProUGUI popupText;
-    private int kingMoveAttemptCount = 0;
+    #region UI POPUPS - Popup system for messages
+    [Header("UI Popups")] // Inspector header
+    [SerializeField] private GameObject popupPanel; // Panel for popup messages
+    [SerializeField] private TMPro.TextMeshProUGUI popupText; // Text component for popup
+    private int kingMoveAttemptCount = 0; // Counter for king move attempts (for popup messages)
     #endregion
     //
     #endregion
     ///////////////
-    #region //NO IDEA//
-    // Struct to store piece state for undo/history
+    #region //NO IDEA// - Data structures for game state
+    // Struct to store piece state for undo/history functionality
     private struct PieceState
     {
-        public PieceController pc; // Piece controller
-        public Vector3 pos; // Position
-        public bool active; // Is active
+        public PieceController pc; // Reference to piece controller
+        public Vector3 pos; // Position of the piece
+        public bool active; // Whether piece is active/alive
     }
-    // Class to store board snapshot for undo/history
+    // Class to store complete board snapshot for undo/history
     private class BoardSnapshot
     {
-        public List<PieceState> whiteStates = new(); // White piece states
-        public List<PieceState> blackStates = new(); // Black piece states
+        public List<PieceState> whiteStates = new(); // States of all white pieces
+        public List<PieceState> blackStates = new(); // States of all black pieces
     }
     #endregion
     ///////////////
