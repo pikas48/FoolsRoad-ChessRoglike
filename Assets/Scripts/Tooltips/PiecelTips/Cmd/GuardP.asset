@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: GuardP
   Sprite: {fileID: 0}
-  Description: GuardP
+  Description: can move to any tile block to checks (cant check or leave other king
+    in check)

@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: KEmmisK
   Sprite: {fileID: 0}
-  Description: KEmmisK
+  Description: can move to y-1 of friendly king

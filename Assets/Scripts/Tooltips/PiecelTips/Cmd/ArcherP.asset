@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: ArcherP
   Sprite: {fileID: 0}
-  Description: ArcherP
+  Description: 'capture 2 dioganal away '

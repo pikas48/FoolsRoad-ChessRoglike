@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: KGuardK
   Sprite: {fileID: 0}
-  Description: KGuardK
+  Description: 2x1 and 3x2 L shape at the same time (only 2x1 checks the king I couldnt
+    make it work blamestockfish  :sadge:)

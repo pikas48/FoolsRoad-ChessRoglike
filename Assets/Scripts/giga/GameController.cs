@@ -1303,29 +1303,6 @@ public class GameController : MonoBehaviour
         SelectedPiece = null;
         ClearMoveHighlights();
     }
-    // Show move highlights for selected piece
-    private void ShowMoveHighlights()
-    {
-        if (IsInShopPhase) return;
-        if (isAttackSelectingPawn) return;
-        ClearMoveHighlights();
-        var pc = SelectedPiece.GetComponent<PieceController>();
-        foreach (Transform square in Board.transform)
-        {
-            Vector3 target = new Vector3(square.position.x, square.position.y, SelectedPiece.transform.position.z);
-            GameObject encountered;
-            if (pc.ValidateMovement(SelectedPiece.transform.position, target, out encountered))
-            {
-                // spawn your highlight slightly above the board
-                var go = Instantiate(
-                    MoveHighlightPrefab,
-                    new Vector3(square.position.x, square.position.y, -0.5f),
-                    Quaternion.identity
-                );
-                moveHighlights.Add(go);
-            }
-        }
-    }
     // Destroy all move highlights
     public void ClearMoveHighlights()
     {
@@ -1406,19 +1383,68 @@ public class GameController : MonoBehaviour
     {
         MoveHistory += uciMove + " ";
     }
-    // Check if a piece has any valid moves
-    bool HasValidMoves(GameObject piece)
+    // Show move highlights for selected piece
+    private void ShowMoveHighlights()
     {
-        PieceController pieceController = piece.GetComponent<PieceController>();
-        GameObject encounteredEnemy;
+        if (IsInShopPhase) return;
+        if (isAttackSelectingPawn) return;
+        if (SelectedPiece == null) return;
+
+        ClearMoveHighlights();
+
+        var pc = SelectedPiece.GetComponent<PieceController>();
+
+        // Are we currently in check? (for the team of the selected piece)
+        bool mustResolveCheck = IsKingInCheckFor(pc.tag);
+        Vector3 from = SelectedPiece.transform.position;
+
         foreach (Transform square in Board.transform)
         {
-            if (pieceController.ValidateMovement(piece.transform.position, new Vector3(square.position.x, square.position.y, piece.transform.position.z), out encounteredEnemy))
-            {
-                return true;
-            }
+            Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
+
+            // First: is the move shape/rules-valid?
+            if (!pc.ValidateMovement(from, target, out _)) continue;
+
+            // If we're currently in check, only show moves that actually resolve it.
+            if (mustResolveCheck && pc.IsInCheck(target)) continue;
+
+            var go = Instantiate(
+                MoveHighlightPrefab,
+                new Vector3(square.position.x, square.position.y, -0.5f),
+                Quaternion.identity
+            );
+            moveHighlights.Add(go);
+        }
+    }
+    // Check if a piece has any valid moves
+    bool HasValidMoves(GameObject piece)
+    {        
+        //GameObject encounteredEnemy;
+        var pc = piece.GetComponent<PieceController>();
+        bool mustResolveCheck = IsKingInCheckFor(pc.tag);   // assumes you added this helper
+
+        foreach (Transform square in Board.transform)
+        {
+            Vector3 from   = piece.transform.position;
+            Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
+
+            if (pc.ValidateMovement(from, target, out _))
+                {
+                    // If we are currently in check, only a move that leaves us NOT in check counts.
+                    if (!mustResolveCheck || !pc.IsInCheck(target))
+                        return true;
+                }
         }
         return false;
+    }
+    private bool IsKingInCheckFor(string teamTag)
+    {
+        var container = teamTag == "White" ? WhitePieces : BlackPieces;
+        var king = container.GetComponentsInChildren<PieceController>()
+                            .FirstOrDefault(p => p.name.Contains("King") && p.tag == teamTag);
+        if (king == null) return false;
+        // Ask the king-piece if, at its current square, the side is in check
+        return king.IsInCheck(king.transform.position);
     }
     // Check if only black king remains
     bool IsBlackOnlyKingRemaining()
@@ -1748,11 +1774,14 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
         //kings
-        if (go.name.Contains("CommandKing")) return 7;
+        if (go.name == "CommandKing") return 7;
+        if (go.name.Contains("UPCommandKing")) return 12;
         if (go.name.Contains("SorcKing")) return 7;
         if (go.name.Contains("SurvKing")) return 7;
+        if (go.name.Contains("SurvUPKing")) return 12;
         if (go.name.Contains("ArtiKing")) return 12;
-        if (go.name.Contains("WarKing")) return 12;
+        if (go.name == "WarKing") return 12;
+        if (go.name.Contains("UPWarKing")) return 15;
         if (go.name.Contains("NecroKing")) return 12;
         if (go.name.Contains("GodKing")) return 12;
         if (go.name.Contains("DuduKing")) return 12;
@@ -1771,18 +1800,23 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("WolfP")) return 2;
         if (go.name.Contains("HdogP")) return 1;
         //knights
-        if (go.name.Contains("CavalryK")) return 4;
+        if (go.name == "CavalryK") return 4;
+        if (go.name.Contains("CavalryKUP")) return 6;
         if (go.name.Contains("CptK")) return 4;
-        if (go.name.Contains("WardKnight")) return 5;
-        if (go.name.Contains("KGuardK")) return 5;
-        if (go.name.Contains("KEmmisK")) return 5;
+        if (go.name == "WardKnight") return 5;
+        if (go.name.Contains("WardKnightUP")) return 8;
+        if (go.name == "KGuardK") return 5;
+        if (go.name.Contains("KGuardKUP")) return 8;
+        if (go.name == "KEmmisK") return 5;
+        if (go.name.Contains("KEmmisKUP")) return 8;
         if (go.name.Contains("DkK")) return 5;
         if (go.name.Contains("TemplarK")) return 5;
         if (go.name.Contains("CentK")) return 5;
         if (go.name.Contains("WHorsenK")) return 5;
         //bishops
         if (go.name.Contains("ElepB")) return 4;
-        if (go.name.Contains("MahoB")) return 4;
+        if (go.name == "MahoB") return 4;
+        if (go.name.Contains("MahoBUP")) return 7;
         if (go.name.Contains("EngiB")) return 6;
         if (go.name.Contains("FusiB")) return 6;
         if (go.name.Contains("FireMB")) return 5;
@@ -1800,11 +1834,13 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("DgateR")) return 7;
         if (go.name.Contains("GraveR")) return 7;
         if (go.name.Contains("TempR")) return 7;
-        if (go.name.Contains("CamoufR")) return 6;
+        if (go.name == "CamoufR") return 6;
+        if (go.name.Contains("CamoufRUP")) return 9;
         if (go.name.Contains("BearR")) return 7;
         if (go.name.Contains("CageR")) return 7;
         //queens
-        if (go.name.Contains("Vizier")) return 10;
+        if (go.name == "Vizier") return 10;
+        if (go.name.Contains("VizierUP")) return 12;
         if (go.name.Contains("DemoQ")) return 12;
         if (go.name.Contains("SaintesQ")) return 9;
         if (go.name.Contains("HuntresQ")) return 10;
@@ -2013,13 +2049,248 @@ public class GameController : MonoBehaviour
         }
         if (!hasValidMoves)
         {
-            if (kingIsInCheck) Checkmate();
-            else Stalemate();
+            if (kingIsInCheck)
+            {
+                // if Defend can legally resolve the check, don't call Checkmate yet
+                if (WhiteTurn && CanResolveCheckWithDefend())
+                {
+                    Debug.Log("[Defend] Check detected, but Defend order can resolve it — not checkmate.");
+                }
+                else
+                {
+                    Checkmate();
+                    return; // early‐out so we don’t continue the turn setup
+                }
+            }
+            else
+            {
+                Stalemate();
+                return;
+            }
         }
+
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
-
     }
+    // GameController.cs
+// Prevents declaring checkmate if ANY special piece/command could still resolve the check.
+    private bool CanResolveCheckWithDefend()
+    {
+        // --- Find White king (whatever its variant is called) ---
+        var whiteKing = WhitePieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p != null && p.tag == "White" && p.name.Contains("King"));
+        if (whiteKing == null) return false;
+
+        if (!whiteKing.IsInCheck(whiteKing.transform.position))
+            return false; // only matters when actually in check
+
+        // Do we have a CommandKing (to allow orders)? (No point/cooldown checks here—pure possibility check.)
+        bool hasCommandKing = WhitePieces.GetComponentsInChildren<PieceController>()
+            .Any(p => p != null && p.tag == "White" &&
+                (p.name.Contains("CommandKing") || p.name.Contains("UPCommandKing")));
+        bool isUPCmd = WhitePieces.GetComponentsInChildren<PieceController>()
+            .Any(p => p != null && p.tag == "White" && p.name.Contains("UPCommandKing"));
+
+        var enemyKing = BlackPieces.GetComponentsInChildren<PieceController>()
+            .FirstOrDefault(p => p != null && p.name.Contains("King"));
+
+        // --- small local helpers ---
+        bool InBounds(Vector2Int c) => c.x >= 0 && c.x <= 7 && c.y >= 0 && c.y <= 7;
+        Vector2Int KC() => ChessUtils.WorldToCoord(whiteKing.transform.position);
+        bool Adj(Vector2Int a, Vector2Int b) =>
+            Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1 && (a != b);
+
+        // Simulate placing a unit on coord c (optionally capturing victim). True if it resolves check.
+        bool SimPlacement(PieceController unit, Vector2Int c, GameObject victim = null, bool allowCheckingBlack = false)
+        {
+            Vector3 oldPos = unit.transform.position;
+            var target = ChessUtils.CoordToWorld(c, oldPos.z);
+
+            if (victim == null && GetPieceOnPosition(target.x, target.y) != null)
+                return false; // non-capture needs empty
+
+            bool victimWasActive = false;
+            if (victim != null) { victimWasActive = victim.activeSelf; victim.SetActive(false); }
+
+            unit.transform.position = target;
+
+            var ignore = (victim != null) ? new[] { unit.gameObject, victim } : new[] { unit.gameObject };
+            bool ourKingInCheck   = whiteKing.IsInCheck(whiteKing.transform.position, ignore);
+            bool theirKingInCheck = (enemyKing != null) && enemyKing.IsInCheck(enemyKing.transform.position, ignore);
+
+            // restore
+            unit.transform.position = oldPos;
+            if (victim != null) victim.SetActive(victimWasActive);
+
+            return !ourKingInCheck && (allowCheckingBlack || !theirKingInCheck);
+        }
+
+        // ---------- Squares between checking slider and king (for GuardP & Defend) ----------
+        var betweenSquares = new List<Vector2Int>();
+        {
+            PieceController checkingSlider = null;
+            foreach (Transform enemy in BlackPieces.transform)
+            {
+                var epc = enemy.GetComponent<PieceController>();
+                if (epc == null) continue;
+                bool slider = enemy.name.Contains("Queen") || enemy.name.Contains("Rook") || enemy.name.Contains("Bishop");
+                if (!slider) continue;
+
+                // pseudo-legal: does it attack our king now?
+                if (epc.ValidateMovement(epc.transform.position, whiteKing.transform.position, out _, true) &&
+                    !Adj(ChessUtils.WorldToCoord(whiteKing.transform.position), ChessUtils.WorldToCoord(enemy.transform.position)))
+                {
+                    checkingSlider = epc;
+                    break;
+                }
+            }
+
+            if (checkingSlider != null)
+            {
+                Vector2Int kC = KC();
+                Vector2Int aC = ChessUtils.WorldToCoord(checkingSlider.transform.position);
+                int dx = aC.x - kC.x, dy = aC.y - kC.y;
+                int sx = dx == 0 ? 0 : (dx > 0 ? 1 : -1);
+                int sy = dy == 0 ? 0 : (dy > 0 ? 1 : -1);
+
+                var c = new Vector2Int(kC.x + sx, kC.y + sy);
+                while (c != aC)
+                {
+                    var world = ChessUtils.CoordToWorld(c, whiteKing.transform.position.z);
+                    if (GetPieceOnPosition(world.x, world.y) == null)
+                        betweenSquares.Add(c);
+                    c = new Vector2Int(c.x + sx, c.y + sy);
+                }
+            }
+        }
+
+        // ---------- Adjacent enemies (for Attack order & KEmmisKUP capture) ----------
+        var adjacentEnemies = new List<(Vector2Int c, GameObject victim)>();
+        {
+            var kC = KC();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    var c = new Vector2Int(kC.x + dx, kC.y + dy);
+                    if (!InBounds(c)) continue;
+                    var world = ChessUtils.CoordToWorld(c, whiteKing.transform.position.z);
+                    var victim = GetPieceOnPosition(world.x, world.y);
+                    if (victim != null && victim.tag == "Black")
+                        adjacentEnemies.Add((c, victim));
+                }
+        }
+
+        // ---------- KEmmisK (piece-based): can move to (x±1, y−1) relative to the KING (block only) ----------
+        var kemmisKTargets = new List<Vector2Int>();
+        {
+            var kC = KC();
+            foreach (var c in new[] { new Vector2Int(kC.x + 1, kC.y - 1), new Vector2Int(kC.x - 1, kC.y - 1) })
+                if (InBounds(c)) kemmisKTargets.Add(c);
+        }
+
+        // ---------- KEmmisKUP (piece-based): any adjacent tile (block OR capture) ----------
+        var kemmisKUPEmpty = new List<Vector2Int>();
+        var kemmisKUPCapt  = new List<(Vector2Int c, GameObject victim)>();
+        {
+            var kC = KC();
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    var c = new Vector2Int(kC.x + dx, kC.y + dy);
+                    if (!InBounds(c)) continue;
+
+                    var world = ChessUtils.CoordToWorld(c, whiteKing.transform.position.z);
+                    var piece = GetPieceOnPosition(world.x, world.y);
+                    if (piece == null) kemmisKUPEmpty.Add(c);
+                    else if (piece.tag == "Black") kemmisKUPCapt.Add((c, piece));
+                }
+        }
+
+        // ---------- Try all white pieces ----------
+        foreach (Transform t in WhitePieces.transform)
+        {
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null) continue;
+            string n = pc.name;
+
+            // (A) PIECE-BASED specials (no CommandKing required)
+
+            // GuardP: can block on ANY between-square (empty)
+            if (n.Contains("GuardP"))
+            {
+                foreach (var c in betweenSquares)
+                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
+                        return true;
+            }
+
+            // KEmmisK (not UP): only the two (x±1,y−1) tiles, block only (must be empty)
+            if (n.Contains("KEmmisK") && !n.Contains("UP"))
+            {
+                foreach (var c in kemmisKTargets)
+                {
+                    var w = ChessUtils.CoordToWorld(c, pc.transform.position.z);
+                    if (GetPieceOnPosition(w.x, w.y) != null) continue;
+                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
+                        return true;
+                }
+            }
+
+            // KEmmisKUP: any adjacent tile; can block or capture
+            if (n.Contains("KEmmisKUP"))
+            {
+                foreach (var c in kemmisKUPEmpty)
+                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
+                        return true;
+                foreach (var (c, victim) in kemmisKUPCapt)
+                    if (SimPlacement(pc, c, victim, allowCheckingBlack: false))
+                        return true;
+            }
+
+            // (B) COMMAND ORDERS (optional): only if a CommandKing exists in the army
+
+            if (hasCommandKing)
+            {
+                // DEFEND order: any pawn to any between-square (empty)
+                if (n.Contains("P"))
+                {
+                    foreach (var c in betweenSquares)
+                        if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
+                            return true;
+                }
+
+                // ATTACK order: any pawn to capture an adjacent enemy to the king
+                if (n.Contains("P"))
+                {
+                    foreach (var (c, victim) in adjacentEnemies)
+                        if (SimPlacement(pc, c, victim, allowCheckingBlack: false))
+                            return true;
+                }
+
+                // If the king is a UP CommandKing, allow DEFEND on any empty adjacent tile too
+                if (n.Contains("P") && isUPCmd)
+                {
+                    var kC = KC();
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 1; dy++)
+                        {
+                            if (dx == 0 && dy == 0) continue;
+                            var c = new Vector2Int(kC.x + dx, kC.y + dy);
+                            if (!InBounds(c)) continue;
+                            var w = ChessUtils.CoordToWorld(c, pc.transform.position.z);
+                            if (GetPieceOnPosition(w.x, w.y) != null) continue;
+                            if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
+                                return true;
+                        }
+                }
+            }
+        }
+
+        // No piece/order can resolve it
+        return false;
+    }
+
     // Handle stalemate
     void Stalemate()
     {
@@ -2986,6 +3257,7 @@ public class GameController : MonoBehaviour
     }
     private void PrepareUpgradePreview(GameObject previewRoot)
     {
+        RemoveCamoufrControllers(previewRoot);
         // Remove behaviours that can intercept input or move the piece
         foreach (var d in previewRoot.GetComponentsInChildren<WhitePieceDraggable>(true)) Destroy(d);
         foreach (var pc in previewRoot.GetComponentsInChildren<PieceController>(true)) Destroy(pc);
@@ -3007,6 +3279,39 @@ public class GameController : MonoBehaviour
             float w = ls.x != 0f ? world.x / ls.x : world.x;
             float h = ls.y != 0f ? world.y / ls.y : world.y;
             bc.size = new Vector2(Mathf.Max(0.1f, w), Mathf.Max(0.1f, h));
+        }
+    }
+    private void RemoveCamoufrControllers(GameObject root)
+        {
+        if (!root) return;
+
+        // 1) Exact object names: "camoufr" / "camoufrup" (case-insensitive)
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+        {
+            var ln = (t.name ?? "").ToLowerInvariant();
+            if (ln == "camoufr" || ln == "camoufrup")
+            {
+                var mbs = t.GetComponents<MonoBehaviour>();
+                for (int i = 0; i < mbs.Length; i++)
+                {
+                    var mb = mbs[i];
+                    if (!mb) continue;
+                    var ltn = (mb.GetType().Name ?? "").ToLowerInvariant();
+                    if (ltn.Contains("controller"))
+                        Destroy(mb);
+                }
+            }
+        }
+
+        // 2) Fallback anywhere: types like *Camoufr*Controller*
+        var all = root.GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < all.Length; i++)
+        {
+            var mb = all[i];
+            if (!mb) continue;
+            var ltn = (mb.GetType().Name ?? "").ToLowerInvariant();
+            if (ltn.Contains("camoufr") && ltn.Contains("controller"))
+                Destroy(mb);
         }
     }
     // Helper container for weighted sampling

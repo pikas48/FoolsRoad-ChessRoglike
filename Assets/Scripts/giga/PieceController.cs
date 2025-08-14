@@ -128,7 +128,33 @@ public class PieceController : MonoBehaviour
                 Debug.LogWarning($"[MovePiece] Rejecting forced move to own square: {name}");
                 return false;
             }
-
+                // ───── KING-SAFETY GUARD ─────
+            // Don’t allow a move that leaves our own king in check.
+            // We simulate “this piece at newPosition” and, if capturing, ignore the captured enemy during the check test.
+            if (!force && !castling)
+            {
+                // Build ignore list: always ignore THIS moving piece; also ignore the captured target if any
+                if (encounteredEnemy != null)
+                {
+                    var ignored = new GameObject[] { this.gameObject, encounteredEnemy };
+                    if (IsInCheck(newPosition, ignored))
+                    {
+                        // this move would leave our king in check → reject
+                        GameController.GetComponent<AudioSource>().Play();
+                        return false;
+                    }
+                }
+                else
+                {
+                    var ignored = new GameObject[] { this.gameObject };
+                    if (IsInCheck(newPosition, ignored))
+                    {
+                        GameController.GetComponent<AudioSource>().Play();
+                        return false;
+                    }
+                }
+            }
+            // ─────────────────────────────
             // CavalryK special path capture
             if (this.name.Contains("CavalryK"))
             {
@@ -336,6 +362,7 @@ public class PieceController : MonoBehaviour
             if (attackerIsKnight || attackerIsBishop)
                 return false; // cannot capture MahoBUP
         }
+        // Shield Check
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.GetComponent<PieceController>().IsShielded)
         {
             // Cannot capture a shielded piece
@@ -655,7 +682,7 @@ public class PieceController : MonoBehaviour
             }
         }
         //custom knights
-        if (this.name.Contains("KGuardK"))
+        if (this.name == "KGuardK")
         {
             // Check for normal 2x1 move
             bool normalL =
@@ -723,7 +750,7 @@ public class PieceController : MonoBehaviour
             if (excludeCheck || !IsInCheck(newPosition))
                 isValid = true;
         }
-        if (this.name.Contains("KEmmisK"))
+        if (this.name == "KEmmisK")
         {
             bool normalL =
                 (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 2) ||
@@ -805,7 +832,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("CavalryK"))
+        if (this.name == "CavalryK")
         {
             // Standard knight move only
             bool normalL =
@@ -1577,9 +1604,9 @@ public class PieceController : MonoBehaviour
     }
     public bool IsInCheck(Vector3 potentialPosition, GameObject[] ignore = null)
     {
-        bool isInCheck = false;
+        //bool isInCheck = false;
         Vector3 original = transform.position;
-        transform.position = potentialPosition;
+        transform.position = new Vector3(potentialPosition.x, potentialPosition.y, original.z);
         var kingT = GetKingTransform();
         if (kingT == null)
         {
@@ -1591,25 +1618,27 @@ public class PieceController : MonoBehaviour
         var enemyContainer = (tag == "White" ? BlackPieces : WhitePieces).transform;
         foreach (Transform enemy in enemyContainer)
         {
+            var eg = enemy.gameObject; ///////
+            if (!eg.activeSelf) continue; //////////
             // skip any “ignored” pieces
             if (ignore != null && ignore.Contains(enemy.gameObject))
                 continue;
 
-            // skip the piece on the square we just moved to
-            if (enemy.position.x == potentialPosition.x
-             && enemy.position.y == potentialPosition.y)
-                continue;
+            // if we’re hypothetically capturing this enemy with our move, skip it
+            if (Mathf.Approximately(enemy.position.x, potentialPosition.x) &&
+            Mathf.Approximately(enemy.position.y, potentialPosition.y))
+            continue;
 
-            // if they can legally move to our king’s square, we’re in check
-            if (enemy.GetComponent<PieceController>()
-                     .ValidateMovement(enemy.position, kingPos, out _, false))
+                // Does this enemy ATTACK our king’s square (pseudo-legal: ignore their own king safety)?
+            var epc = eg.GetComponent<PieceController>();
+            if (epc != null && epc.ValidateMovement(enemy.position, kingPos, out _, /*excludeCheck*/ true))
             {
-                isInCheck = true;
-                break;
+                transform.position = original;
+                return true;
             }
         }
         transform.position = original;
-        return isInCheck;        
+        return false;        
     }
     void MoveSideBySide()
     {
@@ -1685,8 +1714,8 @@ public class PieceController : MonoBehaviour
     }
     void Promote()
     {
-        this.name = this.name.Replace("Pawn", "Queen");
-        this.GetComponent<SpriteRenderer>().sprite = QueenSprite;
+        //this.name = this.name.Replace("Pawn", "Queen");
+        //this.GetComponent<SpriteRenderer>().sprite = QueenSprite;
     }
     public bool IsMoving()
     {

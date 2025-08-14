@@ -17,6 +17,11 @@ public class DevTools : MonoBehaviour
     [Header("On-Screen Toggle")]
     public bool showDevCheckbox = true;          // show/hide the checkbox
     public Vector2 checkboxPos = new Vector2(10, 10);
+    [Header("AI Toggle")]
+    public GameController gameController;          // <-- assign in Inspector
+    public bool showAIToggle = true;
+    public Vector2 aiTogglePos = new Vector2(10, 36); // just under the dev checkbox
+
 
     void OnGUI()
     {
@@ -30,6 +35,33 @@ public class DevTools : MonoBehaviour
         {
             devMode = newState;
             ApplyDevModeVisibility();
+        }
+        if (showAIToggle && devMode)
+        {
+            // Read current value safely even if reference not assigned yet
+            bool currentAI = gameController != null && gameController.BlackIsAI;
+            var aiRect = new Rect(aiTogglePos.x, aiTogglePos.y, w, h);
+            string label = currentAI ? "Black AI" : "Black AI";
+            bool newAI = GUI.Toggle(aiRect, currentAI, label);
+
+            if (gameController != null && newAI != currentAI)
+            {
+                gameController.BlackIsAI = newAI;
+
+                // Optional quality-of-life: if you turn AI ON while it's already Black's turn,
+                // kick the AI immediately so you don't have to end turn manually.
+                if (newAI && !gameController.WhiteTurn && !gameController.IsInShopPhase)
+                {
+                    // Starts GameController.DoAIMove() coroutine by name.
+                    gameController.StartCoroutine("DoAIMove");
+                }
+            }
+
+            if (gameController == null)
+            {
+                // Tiny hint if you forget to wire the reference
+                GUI.Label(new Rect(aiRect.x + w + 6, aiRect.y, 180f, h), "<- assign GameController");
+            }
         }
     }
     void Awake()

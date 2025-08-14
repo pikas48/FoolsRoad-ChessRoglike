@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: AmbushP
   Sprite: {fileID: 0}
-  Description: ambushp
+  Description: can capture backwards(not sure if checking works backwards)

@@ -21,6 +21,18 @@ public class OpeningSequenceController : MonoBehaviour
     public float roadmapDisplayTime = 2.3f; // How long roadmap is shown
     public TextMeshProUGUI roadmapText; // Roadmap text UI
     public GameObject roadMapObject; // Roadmap UI object
+    // using TMPro;   // make sure this is present
+
+    [Header("Roadmap - Acts")]
+    [SerializeField] private GameObject act1Object;
+    [SerializeField] private TMP_Text act1Text;
+    [SerializeField] private GameObject act2Object;
+    [SerializeField] private TMP_Text act2Text;
+    [SerializeField] private GameObject act3Object;
+    [SerializeField] private TMP_Text act3Text;
+    [SerializeField] private GameObject act4Object;
+    [SerializeField] private TMP_Text act4Text;
+
 
     [Header("Cameras")]
     public CinemachineVirtualCamera idleCam; // Idle camera
@@ -323,24 +335,73 @@ public class OpeningSequenceController : MonoBehaviour
         fadeOverlay.color = color; // Apply color
         fadeOverlay.gameObject.SetActive(false); // Hide overlay
     }
-    void HighlightRoadmapRow()
+static readonly string Marker = "~~~";
+void HighlightRoadmapRow()
+{
+    int bc = ProgressTracker.BattleCount; // 0-based
+
+    // Decide which act this battle belongs to
+    int targetAct = GetActIndex(bc); // 0=Act I, 1=Act II, 2=Act III
+
+    // 1) Hard-disable EVERYTHING first (prevents a single-frame overlap)
+    SetActActive(act1Object, false);
+    SetActActive(act2Object, false);
+    SetActActive(act3Object, false);
+    SetActActive(act4Object, false);
+
+    // Force UI to settle this frame (useful if these are under a Layout Group/Canvas)
+        Canvas.ForceUpdateCanvases();
+
+    // 2) Compute chapter line inside the chosen act
+    // lines[0] is the "Act X," header; chapters start at index 1
+    int lineIndex = (bc % 5) + 1;
+    if (targetAct == 3 && bc >= 20) lineIndex = 5; // clamp if beyond designed range
+
+    // 3) Enable only the target act and highlight
+    GameObject obj;
+    TMP_Text txt;
+    switch (targetAct)
     {
-        string[] lines = roadmapText.text.Split('\n'); // Split roadmap into lines
-
-        for (int i = 0; i < lines.Length; i++)
-        {
-            lines[i] = lines[i].Replace("~~~", ""); // Remove previous highlights
-        }
-
-        int highlightIndex = ProgressTracker.BattleCount + 1; // Calculate highlight index
-
-        if (highlightIndex < lines.Length)
-        {
-            lines[highlightIndex] = $"~~~{lines[highlightIndex]}~~~"; // Highlight current row
-        }
-
-        roadmapText.text = string.Join("\n", lines); // Update roadmap text
+        case 0: obj = act1Object; txt = act1Text; break;
+        case 1: obj = act2Object; txt = act2Text; break;
+        case 2: obj = act3Object; txt = act3Text; break;
+        default: obj = act4Object; txt = act4Text; break;
     }
+
+    SetActActive(obj, true);
+    HighlightActText(txt, lineIndex);
+
+    // Optional: flush again if your layout repositions when content changes
+    Canvas.ForceUpdateCanvases();
+}
+int GetActIndex(int bc)
+{
+    // Act I (0–4), Act II (5–9), Act III (10–14), Act IV (15+)
+    if (bc >= 15) return 3;   // NEW: Act IV for the rest of the game
+    if (bc >= 10) return 2;
+    if (bc >= 5)  return 1;
+    return 0;                 // Only Act I shows at 0–4
+}
+void SetActActive(GameObject go, bool active)
+{
+    if (!go) return;
+    if (go.activeSelf != active) go.SetActive(active);
+}
+void HighlightActText(TMP_Text text, int highlightLineIndex)
+{
+    if (text == null) return;
+
+    var lines = text.text.Split('\n');
+
+    // Clear previous markers
+    for (int i = 0; i < lines.Length; i++)
+        lines[i] = lines[i].Replace(Marker, "");
+
+    highlightLineIndex = Mathf.Clamp(highlightLineIndex, 1, lines.Length - 1);
+    lines[highlightLineIndex] = $"{Marker}{lines[highlightLineIndex]}{Marker}";
+
+    text.text = string.Join("\n", lines);
+}
     public void UpdateBattleCountDisplay()
     {
         if (battleCountText != null)

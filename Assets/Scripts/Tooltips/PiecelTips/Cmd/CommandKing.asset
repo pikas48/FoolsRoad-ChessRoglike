@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: CommandKing
   Sprite: {fileID: 0}
-  Description: command lul
+  Description: cant capture, use atk2capture def2block checks (cant check and leave
+    kings in check with orders)

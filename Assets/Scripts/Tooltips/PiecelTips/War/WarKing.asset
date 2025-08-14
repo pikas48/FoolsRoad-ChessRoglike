@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: WarKing
   Sprite: {fileID: 0}
-  Description: war all over the place
+  Description: can move like a knight

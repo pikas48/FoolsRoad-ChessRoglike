@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: RoyalP
   Sprite: {fileID: 0}
-  Description: 
+  Description: if king y>this pawn can move 2 tiles
