@@ -1738,26 +1738,15 @@ public class GameController : MonoBehaviour
         string name = pc.name.Trim();
         string type = pc.GetComponent<PieceType>()?.TypeName;
         bool white = pc.tag == "White";
-        if (pc.name.EndsWith("P")) return white ? 'P' : 'p';
-        if (pc.name.Contains("Pawn")) return white ? 'P' : 'p';
         if (type == "Pawn") return white ? 'P' : 'p';
 
-        if (type == "Knight") return white ? 'N' : 'n';
-        if (pc.name.Contains("Knight")) return white ? 'N' : 'n';
-        if (pc.name.EndsWith("K")) return white ? 'N' : 'n';
-        if (pc.name.Contains("WardKnight")) return white ? 'N' : 'n';
-
-        if (pc.name.Contains("Bishop")) return white ? 'B' : 'b';
-        if (pc.name.EndsWith("B")) return white ? 'B' : 'b';
-        if (type == "Bishop") return white ? 'B' : 'b';
-
-        if (pc.name.Contains("Rook")) return white ? 'R' : 'r';
-        if (pc.name.EndsWith("R")) return white ? 'R' : 'r';
         if (type == "Rook") return white ? 'R' : 'r';
 
-        if (pc.name.Contains("Queen")) return white ? 'Q' : 'q';
-        if (pc.name.EndsWith("Q")) return white ? 'Q' : 'q';
-        if (pc.name.Contains("Vizier")) return white ? 'Q' : 'q';
+        if (type == "Knight") return white ? 'N' : 'n';
+
+        if (type == "Bishop") return white ? 'B' : 'b';
+
+
         if (type == "Queen") return white ? 'Q' : 'q';
 
         if (pc.name.Contains("King")) return white ? 'K' : 'k';
@@ -1955,10 +1944,21 @@ public class GameController : MonoBehaviour
         if (!skipNextAICallToEndTurn)
             EndTurn();
     }
+    public void RefreshKingDrivenUI()
+    {
+        // Command King UI + points
+        ResetCommandPointsToBase();                 // Recomputes CP; hides text if no CommandKing
+        ShowOrder();                                // Shows only Order button if CommandKing exists
+
+        // Surv King UI
+        if (SetHidingSpotButton)                    // Toggle the bush button
+            SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
+
+        UpdateBushUsesUI();                         // Show/Hide + update remaining count text
+    }
     #endregion
     ///////////////
     #region //ENDERS//
-    // End the current turn and handle turn logic
     public void EndTurn()
     {
         if (WhiteTurn && IsBlackOnlyKingRemaining())
@@ -2072,8 +2072,7 @@ public class GameController : MonoBehaviour
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
     }
-    // GameController.cs
-// Prevents declaring checkmate if ANY special piece/command could still resolve the check.
+    // Prevents declaring checkmate if ANY special piece/command could still resolve the check.
     private bool CanResolveCheckWithDefend()
     {
         // --- Find White king (whatever its variant is called) ---
@@ -2290,13 +2289,10 @@ public class GameController : MonoBehaviour
         // No piece/order can resolve it
         return false;
     }
-
-    // Handle stalemate
     void Stalemate()
     {
         Debug.Log("Stalemate!");
     }
-    // Handle checkmate
     void Checkmate()
     {
         Debug.Log("Checkmate!");
@@ -2315,7 +2311,6 @@ public class GameController : MonoBehaviour
             ProgressTracker.ResetBattleCount();
         }
     }
-    // Handle checkmate by value
     void CheckmateByValue(bool whiteWins)
     {
         Debug.Log("Checkmate (explicit)!");
@@ -2626,6 +2621,7 @@ public class GameController : MonoBehaviour
     }
     void SetupBlackByBattleValue()
     {
+    #region 
         // Clean up existing black non-king pieces
         foreach (Transform child in BlackPieces.transform)
         {
@@ -2637,7 +2633,7 @@ public class GameController : MonoBehaviour
         }
         // 1. Set value based on battle count
         int battleCount = ProgressTracker.BattleCount;
-
+    #endregion
         // Manually define your value targets per battle
         Dictionary<int, int> valueTable = new Dictionary<int, int>()
     {
@@ -2645,9 +2641,21 @@ public class GameController : MonoBehaviour
         { 1, 12 },
         { 2, 18 },
         { 3, 24 },
+        { 4, 30 },
+        { 5, 36 },
+        { 6, 42 },
+        { 7, 48 },
+        { 8, 54 },
+        { 9, 60 },
+        { 10, 66 },
+        { 11, 72 },
+        { 12, 78 },
+        { 13, 84 },
+        { 14, 90 },
+        { 15, 96 },
         // Add more as needed
-    };
-
+        };
+        #region
         int targetValue = valueTable.ContainsKey(battleCount) ? valueTable[battleCount] : 10;
 
         // 2. Get black squares (except e8)
@@ -2714,6 +2722,7 @@ public class GameController : MonoBehaviour
             var inst = Instantiate(prefab, pos, Quaternion.identity, BlackPieces.transform);
             inst.SetActive(true);
         }
+        #endregion
     }
     // Called every frame
     void Update()

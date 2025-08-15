@@ -175,7 +175,7 @@ public class PieceController : MonoBehaviour
             }
             else if (name.Contains("Pawn") && (newPosition.y == HighestRankY || newPosition.y == LowestRankY))
             {
-                Promote();
+                Promote(newPosition);
             }
             else if (this.name == "King" && Mathf.Abs(oldPosition.x - newPosition.x) == 2)
             {
@@ -1712,11 +1712,26 @@ public class PieceController : MonoBehaviour
 
         transform.position = new Vector3(x, y, transform.position.z);
     }
-    void Promote()
+    public void Promote(Vector3 atPosition)
     {
-        //this.name = this.name.Replace("Pawn", "Queen");
-        //this.GetComponent<SpriteRenderer>().sprite = QueenSprite;
+    // compute board rank (1..8). assumes MinCoord = world Y of rank 1
+    int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
+
+        // color detection (use name as you asked; tag is a helpful fallback)
+        bool isWhite = name.Contains("White") || tag == "White";
+        bool isBlack = name.Contains("Black") || tag == "Black";
+
+        // only promote if correct color reached its proper rank
+        if ((isWhite && rank == 8) || (isBlack && rank == 1))
+        {
+            this.name = this.name.Replace("Pawn", "Queen");
+            GetComponent<SpriteRenderer>().sprite = QueenSprite;
+             var pt = GetComponent<PieceType>();
+            if (pt != null) pt.TypeName = "Queen";
+            Debug.Log("Promoted to Queen at " + atPosition);
+        }    
     }
+    public void Promote() => Promote(transform.position);
     public bool IsMoving()
     {
         return MovingX || MovingY;

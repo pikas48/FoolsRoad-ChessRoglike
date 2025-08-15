@@ -128,7 +128,7 @@ MonoBehaviour:
   GameController: {fileID: 0}
   WhitePieces: {fileID: 0}
   BlackPieces: {fileID: 0}
-  QueenSprite: {fileID: 21300000, guid: a38b6874c6a2767429ad66d4385ffd7a, type: 3}
+  QueenSprite: {fileID: 21300000, guid: 8934734ebcb480e4ea299e3437db87a0, type: 2}
   MoveSpeed: 20
   HighestRankY: 3.5
   LowestRankY: -3.5

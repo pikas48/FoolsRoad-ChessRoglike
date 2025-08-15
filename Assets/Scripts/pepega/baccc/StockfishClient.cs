@@ -22,7 +22,7 @@ public class StockfishClient : MonoBehaviour
     void Awake()
     {
         //var exePath = Path.Combine(Application.dataPath, "stockfish", "stockfish-windows-x86-64-avx2.exe");
-        var exePath = Path.Combine(Application.dataPath, "stockfish", "fairy-stockfish-largeboard_x86-64.exe");
+        var exePath = Path.Combine(Application.streamingAssetsPath, "stockfish", "fairy-stockfish-largeboard_x86-64.exe");
         _proc = new Process
         {
             StartInfo = new ProcessStartInfo
