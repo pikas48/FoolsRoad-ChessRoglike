@@ -51,12 +51,13 @@ public class WhitePieceDraggable : MonoBehaviour
         bool fromShop = transform.parent != gc.WhitePieces.transform;
 
         int cost = gc.GetPieceValue(gameObject);
-
+        
         if (gameObject.name.Contains("King"))
         {
-            if (coord != new Vector2Int(4, 0)) // e1
+            if (/*coord != new Vector2Int(4, 0)*/
+            transform.position != new Vector3(0.5f, -3.5f, 0f)) // e1
             {
-                transform.position = originalPos;
+                transform.position = new Vector3(0.5f, -3.5f, 0f);
                 gc.ShowPopup();
                 return;
             }
@@ -106,9 +107,17 @@ public class WhitePieceDraggable : MonoBehaviour
         _dragStartedFromBoard = false;
         _previewRefund = 0;
     }
+    const float SELL_LEFT   = -4f;
+    const float SELL_RIGHT  =  4f;
+    const float SELL_TOP    = -6f; 
+    const float SELL_BOTTOM = -10f;
     bool IsOverShopArea()
     {
-        if (gc == null || gc.shopAreaVisual == null) return false;
+        Vector3 p = transform.position;
+        return (p.x >= SELL_LEFT && p.x <= SELL_RIGHT &&
+                p.y <= SELL_TOP && p.y >= SELL_BOTTOM);
+                
+        /*if (gc == null || gc.shopAreaVisual == null) return false;
 
         // 1) World objects: use a Collider2D on the shop area (recommended)
         var col2D = gc.shopAreaVisual.GetComponentInChildren<Collider2D>();
@@ -134,7 +143,7 @@ public class WhitePieceDraggable : MonoBehaviour
         if (sr != null)
             return sr.bounds.Contains(GetMouseWorldPos());
 
-        return false;
+        return false;*/
     }
     Vector3 GetMouseWorldPos()
     {

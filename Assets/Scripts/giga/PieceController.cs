@@ -432,7 +432,8 @@ public class PieceController : MonoBehaviour
             else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
                      (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
             {
-                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null)
+                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
+        CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
                 {
                     if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                     {
@@ -1569,7 +1570,45 @@ public class PieceController : MonoBehaviour
         }
         return null;
     }
-    int CountPiecesBetweenPoints(Vector3 pointA, Vector3 pointB, Direction direction)
+    // Counts pieces strictly between 'from' and 'to' on the requested line.
+    // Returns how many blockers are between; 0 means path is clear.
+    // Assumes 'from' and 'to' are on the same line for the given Direction.
+    private int CountPiecesBetweenPoints(Vector3 from, Vector3 to, Direction dir)
+    {
+        // Convert world → board coords (0..7). We already do this elsewhere with MinCoord.
+        int fx = Mathf.RoundToInt(from.x - ChessUtils.MinCoord);
+        int fy = Mathf.RoundToInt(from.y - ChessUtils.MinCoord);
+        int tx = Mathf.RoundToInt(to.x - ChessUtils.MinCoord);
+        int ty = Mathf.RoundToInt(to.y - ChessUtils.MinCoord);
+
+        // Validate alignment
+        if (dir == Direction.Horizontal && fy != ty) return int.MaxValue;
+        if (dir == Direction.Vertical && fx != tx) return int.MaxValue;
+        if (dir == Direction.Diagonal && Mathf.Abs(tx - fx) != Mathf.Abs(ty - fy)) return int.MaxValue;
+
+        int sx = (tx == fx) ? 0 : (tx > fx ? 1 : -1);
+        int sy = (ty == fy) ? 0 : (ty > fy ? 1 : -1);
+
+        int x = fx + sx;
+        int y = fy + sy;
+        int blockers = 0;
+
+        // Walk squares *excluding* the destination
+        while (x != tx || y != ty)
+        {
+            // Reuse your existing Coord→World helper that other code already uses:contentReference[oaicite:3]{index=3}.
+            var world = ChessUtils.CoordToWorld(new Vector2Int(x, y), from.z);
+            if (GetPieceOnPosition(world.x, world.y) != null)
+                blockers++;
+
+            x += sx;
+            y += sy;
+        }
+        return blockers;
+    }
+
+
+    /*int CountPiecesBetweenPoints(Vector3 pointA, Vector3 pointB, Direction direction)
     {
         int count = 0;
         foreach (Transform piece in WhitePieces.transform)
@@ -1601,8 +1640,9 @@ public class PieceController : MonoBehaviour
             }
         }
         return count;
-    }
-    public bool IsInCheck(Vector3 potentialPosition, GameObject[] ignore = null)
+    }*/
+    public bool IsInCheck(Vector3 potentialPosition) => IsInCheck(potentialPosition, null);
+    public bool IsInCheck(Vector3 potentialPosition, GameObject[] ignore)
     {
         //bool isInCheck = false;
         Vector3 original = transform.position;

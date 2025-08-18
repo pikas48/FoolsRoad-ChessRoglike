@@ -1260,7 +1260,7 @@ public class GameController : MonoBehaviour
             var sr = piece.GetComponent<SpriteRenderer>();
             sr.color = Color.yellow;
             var p = piece.transform.position;
-            piece.transform.position = new Vector3(p.x, p.y, -1);
+            piece.transform.position = new Vector3(p.x, p.y, p.z); // -1 z changed
             ShowMoveHighlights();
 
             // Show tooltip if available
@@ -1383,6 +1383,17 @@ public class GameController : MonoBehaviour
     {
         MoveHistory += uciMove + " ";
     }
+    Transform FindKingForSide(string sideTag)
+    {
+        var root = sideTag == "White" ? WhitePieces : BlackPieces;
+        if (root == null) return null;
+
+        foreach (Transform t in root.transform)
+            if (t != null && t.tag == sideTag && t.name.Contains("King"))
+                return t;
+
+        return null;
+    }
     // Show move highlights for selected piece
     private void ShowMoveHighlights()
     {
@@ -1393,9 +1404,18 @@ public class GameController : MonoBehaviour
         ClearMoveHighlights();
 
         var pc = SelectedPiece.GetComponent<PieceController>();
+        var sideTag = pc.tag;
 
-        // Are we currently in check? (for the team of the selected piece)
-        bool mustResolveCheck = IsKingInCheckFor(pc.tag);
+        // Are we in check? Only if our King actually exists.
+        bool mustResolveCheck = false;
+        var ourKing = FindKingForSide(sideTag);
+        if (ourKing != null)
+        {
+            var kpc = ourKing.GetComponent<PieceController>();
+            if (kpc != null)
+                mustResolveCheck = kpc.IsInCheck(ourKing.position);
+        }
+
         Vector3 from = SelectedPiece.transform.position;
 
         foreach (Transform square in Board.transform)
@@ -2327,6 +2347,7 @@ public class GameController : MonoBehaviour
     }
     public void GoToShop()
     {
+        IsInShopPhase = true; 
         Debug.Log("Going to shop phase...");
 
         // Remove any leftover bushes from SurvKing
@@ -2923,6 +2944,7 @@ public class GameController : MonoBehaviour
     }
     public void ExitShop()
     {
+        IsInShopPhase = false; 
         if (shopAreaVisual) shopAreaVisual.SetActive(false);
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
         if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
