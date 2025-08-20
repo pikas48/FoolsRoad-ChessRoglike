@@ -40,6 +40,9 @@ public class PieceController : MonoBehaviour
     public bool ForceInstantMove = false;
     [HideInInspector]
     public bool IsShielded = false;
+    [SerializeField] private bool isKing;             // tick this on your King prefab in Inspector
+    public bool IsKing => isKing || name.Contains("King"); // name fallback if you prefer
+
     #endregion
     //
     void Awake()
@@ -351,6 +354,11 @@ public class PieceController : MonoBehaviour
     {
         bool isValid = false;
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        /*// 1b) fallback lookup (catches pieces hidden by colliders/layers/renderer)
+        if (encounteredEnemy == null)
+        encounteredEnemy = LookupAnyPieceAt(newPosition);*/
+
         // ——— Capture Immunity: MahoBUP only (blocks Bishops & Knights) ———
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.name.Contains("MahoBUP"))
         {
@@ -368,13 +376,13 @@ public class PieceController : MonoBehaviour
             // Cannot capture a shielded piece
             return false;
         }
-        // If trying to move to a hidden piece and I'm NOT the King
+        // Bush rule: ONLY the King may capture a piece that is in a bush
         if (encounteredEnemy != null)
         {
-            var pc = encounteredEnemy.GetComponent<PieceController>();
-            if (pc != null && pc.IsInBush() && pc.tag != this.tag && !this.name.Contains("King"))              // only King can see hidden
+            var enemyPc = encounteredEnemy.GetComponent<PieceController>();
+            if (enemyPc != null && enemyPc.IsInBush() && enemyPc.tag != this.tag)
             {
-                return false; // can't target hidden enemy
+                if (!IsKing) return false; // non-king cannot capture a bush piece
             }
         }
         // Early return only if not synergy move
@@ -433,7 +441,7 @@ public class PieceController : MonoBehaviour
                      (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
             {
                 if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
-        CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
+                CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
                 {
                     if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                     {
@@ -1570,9 +1578,6 @@ public class PieceController : MonoBehaviour
         }
         return null;
     }
-    // Counts pieces strictly between 'from' and 'to' on the requested line.
-    // Returns how many blockers are between; 0 means path is clear.
-    // Assumes 'from' and 'to' are on the same line for the given Direction.
     private int CountPiecesBetweenPoints(Vector3 from, Vector3 to, Direction dir)
     {
         // Convert world → board coords (0..7). We already do this elsewhere with MinCoord.
@@ -1606,8 +1611,23 @@ public class PieceController : MonoBehaviour
         }
         return blockers;
     }
+    // helper btw
+    private bool SameCell(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) < 0.01f && Mathf.Abs(a.y - b.y) < 0.01f;
+    // Finds a piece even if it’s visually hidden / different layer / collider off.
+    // Assumes you have a singleton or reference to the GameController that exposes the piece roots.
+    private GameObject LookupAnyPieceAt(Vector3 pos)
+    {
+        var gc = GameController; // or however you access it
+        if (gc == null) return null;
 
+        foreach (Transform t in gc.WhitePieces.transform)
+            if (SameCell(t.position, pos)) return t.gameObject;
 
+        foreach (Transform t in gc.BlackPieces.transform)
+            if (SameCell(t.position, pos)) return t.gameObject;
+
+        return null;
+    }
     /*int CountPiecesBetweenPoints(Vector3 pointA, Vector3 pointB, Direction direction)
     {
         int count = 0;
@@ -1754,8 +1774,12 @@ public class PieceController : MonoBehaviour
     }
     public void Promote(Vector3 atPosition)
     {
-    // compute board rank (1..8). assumes MinCoord = world Y of rank 1
-    int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
+        // only pawns promote
+        var pt = GetComponent<PieceType>();
+        if (pt != null && pt.TypeName != "Pawn") return;
+        if (pt == null && !name.Contains("Pawn")) return;
+        // compute board rank (1..8). assumes MinCoord = world Y of rank 1
+        int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
 
         // color detection (use name as you asked; tag is a helpful fallback)
         bool isWhite = name.Contains("White") || tag == "White";
@@ -1764,10 +1788,11 @@ public class PieceController : MonoBehaviour
         // only promote if correct color reached its proper rank
         if ((isWhite && rank == 8) || (isBlack && rank == 1))
         {
-            this.name = this.name.Replace("Pawn", "Queen");
-            GetComponent<SpriteRenderer>().sprite = QueenSprite;
-             var pt = GetComponent<PieceType>();
+            if (name.Contains("Pawn")) name = name.Replace("Pawn", "Queen");
+            var sr = GetComponent<SpriteRenderer>();
+            if (sr != null && QueenSprite != null) sr.sprite = QueenSprite;
             if (pt != null) pt.TypeName = "Queen";
+
             Debug.Log("Promoted to Queen at " + atPosition);
         }    
     }

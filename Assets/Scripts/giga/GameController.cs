@@ -34,7 +34,7 @@ public class GameController : MonoBehaviour
     public List<GameObject> WhitePiecePrefabs; // Prefabs for white pieces
     #endregion
     //
-    #region AI - Artificial Intelligence settings
+    #region AI
     public string StartingFEN { get; private set; } // Current board position in FEN notation
     [Header("Stockfish AI")] // Inspector header
     public StockfishClient StockfishAI; // Reference to Stockfish chess engine
@@ -1431,8 +1431,7 @@ public class GameController : MonoBehaviour
             var go = Instantiate(
                 MoveHighlightPrefab,
                 new Vector3(square.position.x, square.position.y, -0.5f),
-                Quaternion.identity
-            );
+                Quaternion.identity);
             moveHighlights.Add(go);
         }
     }
@@ -1668,113 +1667,171 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //AI//
-    // Generate FEN string for current board state
+    /*string GenerateCurrentFEN()
+     {
+         // 1) Build an empty 8×8 grid
+         char?[,] grid = new char?[8, 8];
+
+         // 2) Place every White piece
+         foreach (Transform t in WhitePieces.transform)
+         {
+             if (!t.gameObject.activeSelf) continue;
+             var pc = t.GetComponent<PieceController>();
+
+             // compute file/rank 0..7
+             int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+             int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
+             char code = GetFENCode(pc);
+             if ("prnbqkPRNBQK".IndexOf(code) >= 0)
+             {
+                 grid[rank, file] = code;
+             }
+             else
+             {
+                 Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
+                 // leave grid[rank,file] null so it becomes an empty square
+             }
+         }
+
+         // 3) Place every Black piece
+         foreach (Transform t in BlackPieces.transform)
+         {
+             if (!t.gameObject.activeSelf) continue;
+             var pc = t.GetComponent<PieceController>();
+
+             int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+             int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
+             char code = GetFENCode(pc);
+             if ("prnbqkPRNBQK".IndexOf(code) >= 0)
+             {
+                 grid[rank, file] = code;
+             }
+             else
+             {
+                 Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
+                 // leave grid[rank,file] null so it becomes an empty square
+             }
+         }
+
+         // 4) Build the FEN string
+         var sb = new StringBuilder();
+         for (int r = 7; r >= 0; r--)
+         {
+             int empty = 0;
+             for (int f = 0; f < 8; f++)
+             {
+                 if (grid[r, f] == null) { empty++; }
+                 else
+                 {
+                     if (empty > 0) { sb.Append(empty); empty = 0; }
+                     sb.Append(grid[r, f]);
+                 }
+             }
+             if (empty > 0) sb.Append(empty);
+             if (r > 0) sb.Append('/');
+         }
+
+         // 5) Side to move + (no castling/en-passant in custom positions) + clocks
+         sb.Append(WhiteTurn ? " w " : " b ");
+         sb.Append("- - 0 1");
+
+         return sb.ToString();
+     }*/
     string GenerateCurrentFEN()
     {
-        // 1) Build an empty 8×8 grid
+        // rank, file
         char?[,] grid = new char?[8, 8];
 
-        // 2) Place every White piece
-        foreach (Transform t in WhitePieces.transform)
+        // --- helpers ---
+        bool TryWorldToBoard(Vector3 p, out int file, out int rank)
         {
-            if (!t.gameObject.activeSelf) continue;
-            var pc = t.GetComponent<PieceController>();
-
-            if (pc.IsInBush() && pc.tag == "White" && WhiteTurn == false && !t.name.Contains("King"))
-            {
-                // White piece hiding from Black's POV — skip unless it's a king
-                continue;
-            }
-
-            if (pc.IsShielded && WhiteTurn)
-            {
-                continue;
-            }
-            // compute file/rank 0..7
-            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
-            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
-            char code = GetFENCode(pc);
-            if ("prnbqkPRNBQK".IndexOf(code) >= 0)
-            {
-                grid[rank, file] = code;
-            }
-            else
-            {
-                Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
-                // leave grid[rank,file] null so it becomes an empty square
-            }
+            file = Mathf.RoundToInt(p.x - ChessUtils.MinCoord);
+            rank = Mathf.RoundToInt(p.y - ChessUtils.MinCoord);
+            return file >= 0 && file < 8 && rank >= 0 && rank < 8;
         }
 
-        // 3) Place every Black piece
-        foreach (Transform t in BlackPieces.transform)
+        void PlacePiece(Transform t)
         {
-            if (!t.gameObject.activeSelf) continue;
-            var pc = t.GetComponent<PieceController>();
-            if (pc.IsShielded && WhiteTurn)
-            {
-                continue;
-            }
-            int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
-            int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
-            char code = GetFENCode(pc);
-            if ("prnbqkPRNBQK".IndexOf(code) >= 0)
-            {
-                grid[rank, file] = code;
-            }
-            else
-            {
-                Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
-                // leave grid[rank,file] null so it becomes an empty square
-            }
-        }
+            if (!t.gameObject.activeSelf) return;
 
-        // 4) Build the FEN string
-        var sb = new StringBuilder();
+            if (!TryWorldToBoard(t.position, out int f, out int r))
+            {
+                Debug.LogWarning($"FEN: {t.name} at {t.position} is off-board → skipped.");
+                return;
+            }
+
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null)
+            {
+                Debug.LogWarning($"FEN: {t.name} has no PieceController → skipped.");
+                return;
+            }
+
+            char code;
+            try
+            {
+                code = GetFENCode(pc);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"FEN: Unrecognized piece “{pc.name}” → {ex.Message} → skipped.");
+                return;
+            }
+
+            if ("prnbqkPRNBQK".IndexOf(code) < 0)
+            {
+                Debug.LogError($"FEN: Mapper returned invalid code '{code}' for {pc.name} → skipped.");
+                return;
+            }
+
+            if (grid[r, f] != null)
+            {
+                Debug.LogWarning($"FEN: Square conflict at {f},{r} → overwriting {grid[r, f]} with {code}.");
+            }
+            grid[r, f] = code;
+        }
+        // --- end helpers ---
+
+        foreach (Transform t in WhitePieces.transform) PlacePiece(t);
+        foreach (Transform t in BlackPieces.transform) PlacePiece(t);
+
+        var sb = new StringBuilder(64);
         for (int r = 7; r >= 0; r--)
         {
             int empty = 0;
             for (int f = 0; f < 8; f++)
             {
-                if (grid[r, f] == null) { empty++; }
+                var c = grid[r, f];
+                if (c == null) { empty++; }
                 else
                 {
                     if (empty > 0) { sb.Append(empty); empty = 0; }
-                    sb.Append(grid[r, f]);
+                    sb.Append(c.Value);
                 }
             }
             if (empty > 0) sb.Append(empty);
             if (r > 0) sb.Append('/');
         }
 
-        // 5) Side to move + (no castling/en-passant in custom positions) + clocks
         sb.Append(WhiteTurn ? " w " : " b ");
         sb.Append("- - 0 1");
-
         return sb.ToString();
     }
-    // Get FEN code for a piece
     char GetFENCode(PieceController pc)
     {
-        string name = pc.name.Trim();
         string type = pc.GetComponent<PieceType>()?.TypeName;
         bool white = pc.tag == "White";
+
         if (type == "Pawn") return white ? 'P' : 'p';
-
         if (type == "Rook") return white ? 'R' : 'r';
-
         if (type == "Knight") return white ? 'N' : 'n';
-
         if (type == "Bishop") return white ? 'B' : 'b';
-
-
         if (type == "Queen") return white ? 'Q' : 'q';
-
-        if (pc.name.Contains("King")) return white ? 'K' : 'k';
+        if (type == "King" || pc.name.Contains("King")) return white ? 'K' : 'k';
 
         throw new System.NotSupportedException($"No FEN mapping for “{type}”");
         throw new System.NotSupportedException($"No FEN mapping for “{pc.name}”");
     }
-    // Get material value for a piece
     public int GetPieceValue(GameObject go)
     {
         if (go.name.Contains("Pawn")) return 1;
@@ -1858,8 +1915,168 @@ public class GameController : MonoBehaviour
 
         return 0;
     }
-    // Coroutine for AI move
     IEnumerator DoAIMove()
+    {
+        const int MAX_AI_RETRIES = 3;   // should almost never trigger with searchmoves
+        int aiRetries = 0;
+
+        skipNextAICallToEndTurn = false;
+        yield return new WaitUntil(() => !AnyPiecesMoving());
+
+        while (true)
+        {
+            // 1) Truthful, in-sync FEN
+            StartingFEN = GenerateCurrentFEN();
+
+            // 2) Restrict engine to moves that obey your Unity rules (bush/shield etc.)
+            var allowed = BuildAllowedBlackMoves();
+            if (allowed.Count == 0)
+            {
+                Debug.Log("Black has no legal replies—game over.");
+                Checkmate(); // or stalemate depending on your rules
+                yield break;
+            }
+
+            // 3) Ask Stockfish (restricted search)
+            string best;
+            try
+            {
+                // If your client is still GetBestMove("", fen), change it to use the new overload.
+                best = StockfishAI.GetBestMove("", StartingFEN, allowed, depth: null, movetimeMs: null); // searchmoves
+                                                                      // best = StockfishAI.GetBestMove("", StartingFEN, allowed); // if your client expects path param first
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"Stockfish exception: {ex.Message}");
+                EndTurn();
+                yield break;
+            }
+
+            if (string.IsNullOrEmpty(best) || best == "(none)")
+            {
+                Debug.Log("Black has no legal replies—game over.");
+                Checkmate();
+                yield break;
+            }
+
+            // 4) Parse UCI (handle promotion like e7e8q)
+            string coreUci = best.Length >= 4 ? best.Substring(0, 4) : best; // e7e8q -> e7e8
+            string fromSq = best.Substring(0, 2);
+            string toSq = best.Substring(2, 2);
+            char promo = (best.Length >= 5) ? char.ToLowerInvariant(best[4]) : '\0';
+
+            var fromT = FindByUCI(BlackPieces.transform, fromSq);
+            if (fromT == null)
+            {
+                aiRetries++;
+            Debug.LogWarning($"[DoAIMove] Engine said {fromSq}->{toSq} but no Black piece on {fromSq}; retry #{aiRetries}");
+            if (aiRetries >= MAX_AI_RETRIES)
+                {
+                    Debug.LogError($"[DoAIMove] Too many failures on FEN {StartingFEN}");
+                    EndTurn();
+                    yield break;
+                }
+                yield return null;
+                continue;
+            }
+
+            var pc = fromT.GetComponent<PieceController>();
+            var coords = ChessUtils.UCIToCoords(coreUci);
+            var target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
+
+            // 5) Final safety check (should already be legal thanks to searchmoves)
+            if (!pc.ValidateMovement(fromT.position, target, out _, true))
+            {
+                aiRetries++;
+                Debug.LogWarning($"Engine returned illegal move {best}, retry #{aiRetries}; trying again…");
+                if (aiRetries >= MAX_AI_RETRIES)
+                {
+                    Debug.LogError($"[DoAIMove] Invalid after {aiRetries} retries — FEN {StartingFEN}");
+                    EndTurn();
+                    yield break;
+                }
+                yield return null;
+                continue;
+            }
+
+            // 6) Execute the move
+            bool moved = pc.MovePiece(target /*, promo if your MovePiece supports it */);
+
+            // If you support promotion and MovePiece doesn’t, apply it here:
+            if (moved)
+            {
+                // if it was a pawn and landed on last rank, run default promotion
+                var pt = pc.GetComponent<PieceType>();
+                bool wasPawn = (pt != null && pt.TypeName == "Pawn") || pc.name.Contains("Pawn");
+                if (wasPawn)
+                    pc.Promote(target); // will no-op unless it’s actually on rank 8/1
+            }
+
+            if (!moved)
+            {
+                Debug.LogError($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
+                EndTurn(); // safer than silently forcing “moved=true”
+                yield break;
+            }
+
+            Debug.Log($"[AI Move] {fromT.name} {fromSq}→{toSq}");
+            // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
+            while (pc != null && pc.IsMoving())
+                yield return null;
+
+            // 8) End turn (unless a special capture already flipped it)
+            if (!skipNextAICallToEndTurn) EndTurn();
+            yield break;
+        }
+    }
+    // Finds a piece using rounding-tolerant square comparison (avoids float drift issues)
+    Transform FindByUCI(Transform root, string uci)
+    {
+        foreach (Transform t in root)
+            if (ChessUtils.PosToUCI(t.position) == uci)
+                return t;
+        // Fallback: tolerant match via board indices if PosToUCI depends on exact rounding
+        foreach (Transform t in root)
+        {
+            int tf = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
+            int tr = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
+            string guess = ChessUtils.FileRankToUCI(tf, tr); // implement if you don't have it
+            if (guess == uci) return t;
+        }
+        return null;
+    }
+    // Brute-force allowed moves using your ValidateMovement (optimize later per piece type)
+    List<string> BuildAllowedBlackMoves()
+    {
+        var allowed = new List<string>(64);
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var pc = t.GetComponent<PieceController>();
+            string from = ChessUtils.PosToUCI(t.position);
+            string type = pc.GetComponent<PieceType>()?.TypeName;
+            bool isPawn = (type == "Pawn") || pc.name.Contains("Pawn");
+
+            for (int f = 0; f < 8; f++)
+                for (int r = 0; r < 8; r++)
+                {
+                    var target = ChessUtils.CoordToWorld(new Vector2Int(f, r), t.position.z);
+                    if (pc.ValidateMovement(t.position, target, out _, true))
+                    {
+                        string to = ChessUtils.FileRankToUCI(f, r);
+
+                        // Add promotion suffix if a BLACK pawn reaches rank 0
+                        if (isPawn && r == 0)
+                            allowed.Add(from + to + "q"); // default promote to queen
+                        else
+                            allowed.Add(from + to);
+                    }
+                }
+        }
+        return allowed;
+    }
+
+    /*IEnumerator DoAIMove()
     {
         const int MAX_AI_RETRIES = 50;
         int aiRetries = 0;
@@ -1963,7 +2180,7 @@ public class GameController : MonoBehaviour
         // 8) end turn (unless a special-capture already did)
         if (!skipNextAICallToEndTurn)
             EndTurn();
-    }
+    }*/
     public void RefreshKingDrivenUI()
     {
         // Command King UI + points
@@ -2269,7 +2486,7 @@ public class GameController : MonoBehaviour
 
             // (B) COMMAND ORDERS (optional): only if a CommandKing exists in the army
 
-            if (hasCommandKing)
+            if (hasCommandKing && CommandPoints > 0 && !hasUsedCommandThisTurn)
             {
                 // DEFEND order: any pawn to any between-square (empty)
                 if (n.Contains("P"))
@@ -2815,6 +3032,7 @@ public class GameController : MonoBehaviour
 
         Debug.Log($"[SAVE] Layout_{battleNumber} saved with {layout.whitePieces.Count} pieces.");
     }
+    private Coroutine instantiateWhiteCo;
     public void LoadWhiteLayout(int battleNumber)
     {
         string json = PlayerPrefs.GetString($"Layout_{battleNumber}", "");
@@ -2830,7 +3048,10 @@ public class GameController : MonoBehaviour
         foreach (Transform child in WhitePieces.transform)
             Destroy(child.gameObject);
 
-        int placed = 0;
+        if (instantiateWhiteCo != null) StopCoroutine(instantiateWhiteCo);
+        instantiateWhiteCo = StartCoroutine(InstantiateWhitePieces_Co(layout, battleNumber));
+
+        /*int placed = 0;
         foreach (var data in layout.whitePieces)
         {
             GameObject prefab = WhitePiecePrefabs.FirstOrDefault(p => p.name == data.prefabName);
@@ -2847,7 +3068,40 @@ public class GameController : MonoBehaviour
         }
 
         Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
+        */
     }
+    private IEnumerator InstantiateWhitePieces_Co(BoardLayout layout, int battleNumber)
+    {
+        // Let Destroy() complete
+        yield return null; // or: yield return new WaitForEndOfFrame();
+
+        int placed = 0;
+        foreach (var data in layout.whitePieces)
+        {
+            GameObject prefab = WhitePiecePrefabs.FirstOrDefault(p => p.name == data.prefabName);
+            if (prefab != null)
+            {
+                GameObject piece = Instantiate(prefab, data.position, Quaternion.identity, WhitePieces.transform);
+                piece.name = prefab.name;
+
+                // ensure side logic works (important if prefab tag is wrong/blank)
+                piece.tag = "White";
+
+                // optional: snap to your grid to avoid equality edge cases
+                var c = ChessUtils.WorldToCoord(piece.transform.position);
+                piece.transform.position = ChessUtils.CoordToWorld(c, piece.transform.position.z);
+
+                placed++;
+            }
+            else
+            {
+                Debug.LogWarning($"[LOAD] Missing prefab: {data.prefabName}");
+            }
+        }
+
+        Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
+    }
+
     #endregion
     ///////////////
     #region //SHOP//

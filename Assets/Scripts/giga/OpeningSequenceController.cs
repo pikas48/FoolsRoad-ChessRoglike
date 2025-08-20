@@ -223,7 +223,15 @@ public class OpeningSequenceController : MonoBehaviour
         HighlightRoadmapRow(); // Highlight roadmap
         roadMapObject.SetActive(true); // Show roadmap
 
-        gameController.LoadWhiteLayout(ProgressTracker.BattleCount); // Load new layout for next battle
+        StartCoroutine(DelayedLoadLayout());
+    }
+    private IEnumerator DelayedLoadLayout()
+    {
+        // Wait for 0.5 seconds
+        yield return new WaitForSeconds(0.5f);
+
+        // This line will now execute after the delay
+        gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
     }
     IEnumerator DelayedHideUI(float delay)
     {

@@ -13869,8 +13869,8 @@ MonoBehaviour:
   upgradeTabButton: {fileID: 1804280718}
   UpgradeTooltipUI: {fileID: 235681067}
   UpgradeTooltipList:
-  - key: AmbushP
-    title: AmbushP
+  - key: AmbushPawn
+    title: AmbushPawn
     body: ambusher gang frfr nocap
     icon: {fileID: 0}
   - key: WarKing
@@ -13885,36 +13885,36 @@ MonoBehaviour:
     title: CommandKing
     body: redalert2 gameplay inc
     icon: {fileID: 0}
-  - key: ArcherP
-    title: ArcherP
+  - key: ArcherPawn
+    title: ArcherPawn
     body: Imagine Explanation LULE
     icon: {fileID: 0}
-  - key: GuardP
-    title: GuardP
+  - key: GuardPawn
+    title: GuardPawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
-  - key: HdogP
-    title: HdogP
+  - key: HdogPawn
+    title: HdogPawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
-  - key: RoyalP
-    title: RoyalP
+  - key: RoyalPawn
+    title: RoyalPawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
-  - key: ScavP
-    title: ScavP
+  - key: ScavPawn
+    title: ScavPawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
-  - key: ShieldWP
-    title: ShieldWP
+  - key: ShieldWPawn
+    title: ShieldWPawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
-  - key: SlaveP
-    title: SlaveP
+  - key: SlavePawn
+    title: SlavePawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
-  - key: SpearP
-    title: SpearP
+  - key: SpearPawn
+    title: SpearPawn
     body: Imagine Explanations LULE
     icon: {fileID: 0}
   - key: MahoB

@@ -12,10 +12,10 @@ GameObject:
   - component: {fileID: 8026937025171944052}
   - component: {fileID: 8026937025171944053}
   - component: {fileID: 8026937025171944050}
-  - component: {fileID: -6465621721133809331}
-  - component: {fileID: 4873159086252951274}
+  - component: {fileID: 5145622113156273823}
+  - component: {fileID: 2383353309682527903}
   m_Layer: 0
-  m_Name: GuardP
+  m_Name: HdogPawn
   m_TagString: White
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -78,7 +78,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 333259419, guid: 0026fd82f20cc1d41bba4487f9aaece6, type: 3}
-  m_Color: {r: 0.9689878, g: 1, b: 0, a: 1}
+  m_Color: {r: 0.9992725, g: 0.57924527, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -140,7 +140,7 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
---- !u!114 &-6465621721133809331
+--- !u!114 &5145622113156273823
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -153,7 +153,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   TypeName: Pawn
---- !u!114 &4873159086252951274
+--- !u!114 &2383353309682527903
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

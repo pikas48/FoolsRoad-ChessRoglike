@@ -26,6 +26,11 @@ public static class ChessUtils
     {
         return new Vector3(c.x + MinCoord, c.y + MinCoord, z);
     }
+    public static string FileRankToUCI(int file, int rank)
+    {
+        // file: 0..7 (a..h), rank: 0..7 (→ 1..8)
+        return $"{(char)('a' + file)}{rank + 1}";
+    }
     public static Vector2Int WorldToCoord(Vector3 worldPos)
     {
         int file = Mathf.RoundToInt(worldPos.x - MinCoord);

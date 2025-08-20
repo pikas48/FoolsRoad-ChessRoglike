@@ -10,8 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
-  m_Name: ArcherP
+  m_Name: ShieldWPawn
   m_EditorClassIdentifier: 
-  Keyword: ArcherP
+  Keyword: ShieldWPawn
   Sprite: {fileID: 0}
-  Description: 'capture 2 dioganal away '
+  Description: when friendly pawn get captured on sides by a pawn, knight or bishop
+    move to that tile for capture(cant leave kings in check)

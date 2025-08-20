@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.IO;
 using UnityEngine;
+using System.Linq;
 
 public class StockfishClient : MonoBehaviour
 {
@@ -60,21 +61,48 @@ public class StockfishClient : MonoBehaviour
         UnityEngine.Debug.Log($"[SF] Elo limited to {Elo}, Skill Level {SkillLevel}");
     }
 
-    public string GetBestMove(string moveHistory, string fen = null)
+    public string GetBestMove(string moveHistory, string fen, System.Collections.Generic.IEnumerable<string> searchMoves,
+                          int? depth = null, int? movetimeMs = null)
+    {
+        // 1) position
+        string cmd = !string.IsNullOrEmpty(fen) ? $"position fen {fen}" : "position startpos";
+        if (!string.IsNullOrEmpty(moveHistory)) cmd += " moves " + moveHistory.Trim();
+
+        UnityEngine.Debug.Log($"[SF CMD] {cmd}");
+        _stdin.WriteLine(cmd);
+
+        // 2) go line
+        string go = "go";
+        if (depth.HasValue) go += $" depth {depth.Value}";
+        else if (movetimeMs.HasValue) go += $" movetime {movetimeMs.Value}";
+        else go += $" depth {Depth}";
+
+        if (searchMoves != null && searchMoves.Any())
+            go += " searchmoves " + string.Join(" ", searchMoves);
+
+        _stdin.WriteLine(go);
+        _stdin.Flush();
+
+        // 3) read until bestmove
+        string best = null, line;
+        while ((line = _stdout.ReadLine()) != null)
+        {
+            if (line.StartsWith("bestmove"))
+            {
+                best = line.Split(' ')[1];
+                break;
+            }
+        }
+        return best;
+    }
+
+    /*public string GetBestMove(string moveHistory, string fen = null)
     {
         // build the entire position+move command in one go
-        string cmd;
-        if (!string.IsNullOrEmpty(fen))
-            cmd = $"position fen {fen}";
-        else
-            cmd = "position startpos";
+        string cmd = !string.IsNullOrEmpty(fen) ? $"position fen {fen}" : "position startpos";
+        if (!string.IsNullOrEmpty(moveHistory)) cmd += " moves " + moveHistory.Trim();
 
-        if (!string.IsNullOrEmpty(moveHistory))
-            cmd += " moves " + moveHistory.Trim();
-
-        // DEBUG: log exactly what we're sending
         UnityEngine.Debug.Log($"[SF CMD] {cmd}");
-
         // send it
         _stdin.WriteLine(cmd);
         _stdin.WriteLine("go depth " + Depth);
@@ -91,7 +119,7 @@ public class StockfishClient : MonoBehaviour
             }
         }
         return best;
-    }
+    }*/
 
     void OnApplicationQuit()
     {

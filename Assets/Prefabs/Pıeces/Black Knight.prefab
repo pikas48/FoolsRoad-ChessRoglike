@@ -139,6 +139,7 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+  isKing: 0
 --- !u!114 &6407371661058633188
 MonoBehaviour:
   m_ObjectHideFlags: 0
