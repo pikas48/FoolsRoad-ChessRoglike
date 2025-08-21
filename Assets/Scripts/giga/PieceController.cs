@@ -355,10 +355,6 @@ public class PieceController : MonoBehaviour
         bool isValid = false;
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
 
-        /*// 1b) fallback lookup (catches pieces hidden by colliders/layers/renderer)
-        if (encounteredEnemy == null)
-        encounteredEnemy = LookupAnyPieceAt(newPosition);*/
-
         // ——— Capture Immunity: MahoBUP only (blocks Bishops & Knights) ———
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.name.Contains("MahoBUP"))
         {
@@ -1628,39 +1624,6 @@ public class PieceController : MonoBehaviour
 
         return null;
     }
-    /*int CountPiecesBetweenPoints(Vector3 pointA, Vector3 pointB, Direction direction)
-    {
-        int count = 0;
-        foreach (Transform piece in WhitePieces.transform)
-        {
-            if ((direction == Direction.Horizontal && piece.position.x > Mathf.Min(pointA.x, pointB.x) && piece.position.x < Mathf.Max(pointA.x, pointB.x) && piece.position.y == pointA.y) ||
-                (direction == Direction.Vertical && piece.position.y > Mathf.Min(pointA.y, pointB.y) && piece.position.y < Mathf.Max(pointA.y, pointB.y) && piece.position.x == pointA.x))
-            {
-                count++;
-            }
-            else if (direction == Direction.Diagonal && piece.position.x > Mathf.Min(pointA.x, pointB.x) && piece.position.x < Mathf.Max(pointA.x, pointB.x) &&
-                     ((pointA.y - pointA.x == pointB.y - pointB.x && piece.position.y - piece.position.x == pointA.y - pointA.x) ||
-                      (pointA.y + pointA.x == pointB.y + pointB.x && piece.position.y + piece.position.x == pointA.y + pointA.x)))
-            {
-                count++;
-            }
-        }
-        foreach (Transform piece in BlackPieces.transform)
-        {
-            if ((direction == Direction.Horizontal && piece.position.x > Mathf.Min(pointA.x, pointB.x) && piece.position.x < Mathf.Max(pointA.x, pointB.x) && piece.position.y == pointA.y) ||
-                (direction == Direction.Vertical && piece.position.y > Mathf.Min(pointA.y, pointB.y) && piece.position.y < Mathf.Max(pointA.y, pointB.y) && piece.position.x == pointA.x))
-            {
-                count++;
-            }
-            else if (direction == Direction.Diagonal && piece.position.x > Mathf.Min(pointA.x, pointB.x) && piece.position.x < Mathf.Max(pointA.x, pointB.x) &&
-                     ((pointA.y - pointA.x == pointB.y - pointB.x && piece.position.y - piece.position.x == pointA.y - pointA.x) ||
-                      (pointA.y + pointA.x == pointB.y + pointB.x && piece.position.y + piece.position.x == pointA.y + pointA.x)))
-            {
-                count++;
-            }
-        }
-        return count;
-    }*/
     public bool IsInCheck(Vector3 potentialPosition) => IsInCheck(potentialPosition, null);
     public bool IsInCheck(Vector3 potentialPosition, GameObject[] ignore)
     {
@@ -1691,7 +1654,7 @@ public class PieceController : MonoBehaviour
 
                 // Does this enemy ATTACK our king’s square (pseudo-legal: ignore their own king safety)?
             var epc = eg.GetComponent<PieceController>();
-            if (epc != null && epc.ValidateMovement(enemy.position, kingPos, out _, /*excludeCheck*/ true))
+            if (epc != null && epc.ValidateMovement(enemy.position, kingPos, out _, true))
             {
                 transform.position = original;
                 return true;

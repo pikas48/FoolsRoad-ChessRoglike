@@ -1,15 +1,18 @@
 using System.Linq;
 using UnityEngine;
+using System.Collections.Generic;
 
 public class UpgradeChoiceCard : MonoBehaviour
 {
     [SerializeField] private GameController gc;
     [SerializeField] private SimpleConfirmUI confirmUI;
     [SerializeField] private UpgradeTooltipSimple tooltipUI; // optional override; falls back to gc.UpgradeTooltipUI
-
-    private GameObject targetPiece;   // board piece we’ll replace
+    private bool isDisabled = false;
+    private Dictionary<Renderer, Color[]> _originalColors;
+    private GameObject targetPiece;   // board piece weï¿½ll replace
     private UpgradeDefinition def;    // upgrade data
     private bool isFree;
+    public bool HasValidTarget() => ResolveTargetPiece() != null;
 
     // Call this right after you Instantiate the preview in the slot
     public void Setup(GameController gameController, GameObject pieceOnBoard, UpgradeDefinition definition, bool free)
@@ -48,7 +51,7 @@ public class UpgradeChoiceCard : MonoBehaviour
     {
         if (gc == null || def == null) return;
 
-        // Resolve (or re-resolve) the target at click time — fixes forced-king cards after combat
+        // Resolve (or re-resolve) the target at click time fixes forced-king cards after combat
         targetPiece = ResolveTargetPiece();
         if (targetPiece == null)
         {
@@ -76,7 +79,9 @@ public class UpgradeChoiceCard : MonoBehaviour
                 {
                     gc.ClearUpgradeSelectionHighlight();  // board
                     gc.ClearUpgradeSlotHighlight();       // slot
+                    
                     SafeApply(cost);
+                    gc.ValidateRemainingUpgradeCards();
                     (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide();
                 },
             no: () =>
@@ -89,7 +94,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[UpgradeCard] Confirm UI missing – applying immediately.");
+            Debug.LogWarning("[UpgradeCard] Confirm UI missing ï¿½ applying immediately.");
             gc.ClearUpgradeSelectionHighlight();
             gc.ClearUpgradeSlotHighlight();
             SafeApply(cost);
@@ -107,33 +112,31 @@ public class UpgradeChoiceCard : MonoBehaviour
         Sprite icon = info != null ? info.icon : null;
         return (title, body, icon);
     }
-    GameObject ResolveTargetPiece()
+    private GameObject ResolveTargetPiece()
     {
-        if (targetPiece != null) return targetPiece;
+        // still-valid cached
+        if (targetPiece && targetPiece.activeInHierarchy) return targetPiece;        
+        // only allow king fallback when the upgrade is truly a King upgrade
+        bool isKingUpgrade =
+            (def != null && !string.IsNullOrEmpty(def.baseName) && def.baseName.Contains("King")) ||
+            (def != null && def.upgradedPrefab && def.upgradedPrefab.name.Contains("King"));
 
-        // Forced-king flow: find the current white king on the board
-        if (gc != null)
+        if (isKingUpgrade && gc != null)
         {
             var kingT = gc.WhitePieces.transform
                 .Cast<Transform>()
                 .FirstOrDefault(t => t && t.gameObject.activeSelf && t.name.Contains("King"));
             if (kingT) return kingT.gameObject;
         }
-
-        // Fallback: try baseName from def to find a matching board piece
-        if (gc != null && !string.IsNullOrEmpty(def.baseName))
-        {
-            string baseClean = CleanName(def.baseName);
-            var found = gc.WhitePieces.transform
-                .Cast<Transform>()
-                .Select(t => t.gameObject)
-                .FirstOrDefault(go => go && go.activeSelf && CleanName(go.name) == baseClean);
-            if (found) return found;
-        }
         return null;
     }
     void SafeApply(int cost)
     {
+        if (isDisabled)
+        {
+            Debug.Log("[Upgrade] Card disabled (no valid target).");
+            return;
+        }
         targetPiece = ResolveTargetPiece();
 
         if (targetPiece == null)
@@ -159,7 +162,11 @@ public class UpgradeChoiceCard : MonoBehaviour
         float z = pos.z;
         string tag = targetPiece.tag;
 
-        Destroy(targetPiece);
+        // Make the target immediately invalid for other cards this frame
+        if (targetPiece) targetPiece.SetActive(false);
+        var doomed = targetPiece;
+        targetPiece = null;
+        if (doomed) Destroy(doomed);
 
         var prefab = def.upgradedPrefab;
         if (prefab == null)
@@ -177,10 +184,39 @@ public class UpgradeChoiceCard : MonoBehaviour
         gc?.UpdateBushUsesUI();
 
         Debug.Log($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
+        try
+        {
+            var holder = transform.parent;               // "PieceHolder"
+            var slot = holder != null ? holder.parent : null; // the slot object
+            if (slot != null) Destroy(slot.gameObject);
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[UpgradeCard] Failed to remove slot: {ex.Message}");
+        }
 
         gc?.RefreshShopAreaAfterUpgrade();
     }
+    public bool TryRebindFromBase()
+    {
+        if (gc == null || def == null || string.IsNullOrEmpty(def.baseName))
+            return false;
 
+        string baseClean = CleanName(def.baseName);
+
+        var candidates = gc.WhitePieces.transform
+            .Cast<Transform>()
+            .Select(t => t ? t.gameObject : null)
+            .Where(go => go && go.activeSelf && CleanName(go.name) == baseClean)
+            .ToList();
+
+        if (candidates.Count == 0)
+            return false;
+
+        // Pick any alive candidate. (We allow reuse when pool size is 1.)
+        targetPiece = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        return true;
+    }
     static string CleanName(string raw)
     {
         if (string.IsNullOrEmpty(raw)) return raw;

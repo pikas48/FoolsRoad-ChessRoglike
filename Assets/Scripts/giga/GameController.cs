@@ -112,7 +112,8 @@ public class GameController : MonoBehaviour
     [Header("Shop Tabs")] // Inspector header
     [SerializeField] private UnityEngine.UI.Button shopTabButton; // Button for store tab
     [SerializeField] private UnityEngine.UI.Button upgradeTabButton; // Button for upgrade tab
-    
+    [SerializeField] private UnityEngine.UI.Button rerollButton;
+
     [Header("Upgrade Tooltip (custom)")] // Inspector header
     public UpgradeTooltipSimple UpgradeTooltipUI; // Custom tooltip for upgrades
     public UpgradeTooltipEntry[] UpgradeTooltipList; // Array of upgrade tooltip entries
@@ -2610,6 +2611,7 @@ public class GameController : MonoBehaviour
             if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
 
             SwitchShopMode(ShopMode.Upgrade);
+            if (rerollButton) rerollButton.gameObject.SetActive(false);
         }
         else
         {
@@ -2667,6 +2669,15 @@ public class GameController : MonoBehaviour
             {
                 HideShopTabs();                 // <— hide as soon as user picks Upgrade
                 SwitchShopMode(ShopMode.Upgrade);
+            });
+        }
+        if (rerollButton)
+        {
+            rerollButton.onClick.RemoveAllListeners();
+            rerollButton.onClick.AddListener(() =>
+            {
+                HideShopTabs();                 // <— hide as soon as user picks Reroll
+                RerollShop();
             });
         }
         // Hide at boot; GoToShop() will show when needed
@@ -3148,7 +3159,7 @@ public class GameController : MonoBehaviour
             return 9;
         else
             return 12;
-    }    
+    }
     public void OnShopTabClicked()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
@@ -3165,6 +3176,8 @@ public class GameController : MonoBehaviour
     {
         currentShopMode = mode;
         ClearShopSlotsUI();
+        rerollButton.gameObject.SetActive(true);
+        UpdateRerollButtonLabel();
 
         if (mode == ShopMode.Store)
         {
@@ -3175,11 +3188,58 @@ public class GameController : MonoBehaviour
             GenerateUpgradePieces();
         }
     }
+    public void RerollShop()
+    {
+        if (!IsInShopPhase) return;
+
+        int cost = 0;
+
+        // Decide reroll cost based on current shop mode
+        if (currentShopMode == ShopMode.Store)
+            cost = 1;
+        else if (currentShopMode == ShopMode.Upgrade)
+            cost = 2;
+        else
+            return; // No reroll in other modes
+
+        // Check coins
+        if (ProgressTracker.Coins < cost)
+        {
+            Debug.Log("[Shop] Not enough coins to reroll.");
+            return;
+        }
+
+        // Spend coins
+        ProgressTracker.Coins -= cost;
+
+        // Refresh shop depending on mode
+        if (currentShopMode == ShopMode.Store)
+            SwitchShopMode(ShopMode.Store);
+        else if (currentShopMode == ShopMode.Upgrade)
+            SwitchShopMode(ShopMode.Upgrade);
+
+        UpdateCoinUI();
+
+        Debug.Log($"[Shop] Rerolled {currentShopMode} shop for {cost} coins.");
+    }
+    [SerializeField] public TMPro.TextMeshProUGUI rerollButtonText;
+    public void UpdateRerollButtonLabel()
+    {
+        if (currentShopMode == ShopMode.Store)
+            rerollButtonText.text = "Reroll -1$$";
+        else if (currentShopMode == ShopMode.Upgrade)
+            rerollButtonText.text = "Reroll -2$$";
+        else
+            rerollButtonText.text = "Reroll";
+    }
     public void RefreshShopAreaAfterUpgrade()
     {
         // After a pick, just clear offers; player can press Next Battle or switch tabs
-        ClearShopSlotsUI();
+
         ClearUpgradeSelectionHighlight();
+        ClearUpgradeSlotHighlight();
+        if (currentShopMode == ShopMode.Upgrade)
+        ValidateRemainingUpgradeCards();
     }
     static string CleanName(string raw)
     {
@@ -3202,6 +3262,7 @@ public class GameController : MonoBehaviour
         if (shopAreaVisual) shopAreaVisual.SetActive(false);
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
         if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        if (rerollButton) rerollButton.gameObject.SetActive(false);
         ClearShopSlotsUI();
     }
     public void GenerateShopPieces()
@@ -3431,42 +3492,83 @@ public class GameController : MonoBehaviour
     {
         if (entries == null || entries.Count == 0) return;
 
-        // layout
         float spacing = 2.3f;
         Vector3 center = shopAreaVisual.transform.position;
         const float shopZFront = -2f;
-        int count = Mathf.Min(3, entries.Count);
-        float startX = center.x - ((count - 1) * spacing / 2f);
+        int want = Mathf.Min(3, entries.Count);
 
-        for (int i = 0; i < count; i++)
+        // Track which exact board objects are already assigned this build
+        var takenTargets = new HashSet<GameObject>();
+
+        // Track how many assignments we’ve already made per base (e.g., "Pawn")
+        var baseAllocations = new Dictionary<string, int>(System.StringComparer.Ordinal);
+
+        // Helper: normalize base key
+        string BaseKey(UpgradePieceEntry e)
+        {
+            if (forceKingTargets) return "King";
+            var raw = string.IsNullOrEmpty(e.baseName) && e.upgradedPrefab ? e.upgradedPrefab.name : e.baseName;
+            return CleanName(raw ?? "");
+        }
+
+        // Helper: pick a target with “unique‑until‑exhausted” rule
+        GameObject PickTarget(List<GameObject> candidates, string baseKey, out int aliveCount)
+        {
+            var alive = (candidates ?? new List<GameObject>())
+                .Where(c => c && c.activeSelf)
+                .ToList();
+
+            aliveCount = alive.Count;
+            if (aliveCount == 0) return null;
+
+            // How many cards for this base have we already placed?
+            baseAllocations.TryGetValue(baseKey, out int already);
+
+            // If we STILL have unused unique pieces for this base, pick an untaken one
+            if (already < aliveCount)
+            {
+                foreach (var c in alive.OrderBy(_ => UnityEngine.Random.value))
+                    if (!takenTargets.Contains(c))
+                        return c;
+            }
+
+            // We’ve exhausted uniqueness for this base → allow reuse so we can still show 3 choices
+            return alive.OrderBy(_ => UnityEngine.Random.value).First();
+        }
+
+        int slotIndex = 0;
+
+        for (int i = 0; i < want; i++)
         {
             var e = entries[i];
             if (e == null || e.upgradedPrefab == null) continue;
 
-            // Decide the target piece on board for this entry:
+            string baseKey = BaseKey(e);
             GameObject targetPiece = null;
+            int alivePoolSize = 0;
 
             if (forceKingTargets)
             {
-                // always target current white king
-                var kT = WhitePieces.transform.Cast<Transform>()
-                    .FirstOrDefault(t => t.gameObject.activeSelf && t.name.Contains("King"));
-                targetPiece = kT ? kT.gameObject : null;
+                var kings = WhitePieces.transform.Cast<Transform>()
+                    .Select(t => t ? t.gameObject : null)
+                    .Where(go => go && go.activeSelf && go.name.Contains("King"))
+                    .ToList();
+
+                targetPiece = PickTarget(kings, baseKey, out alivePoolSize);
             }
             else if (preResolvedTargets != null && i < preResolvedTargets.Count)
             {
-                // choose one of the resolved matches for this entry
-                var candidates = preResolvedTargets[i];
-                if (candidates != null && candidates.Count > 0)
-                    targetPiece = candidates[Random.Range(0, candidates.Count)];
+                targetPiece = PickTarget(preResolvedTargets[i], baseKey, out alivePoolSize);
             }
             else
             {
-                // fallback lookup by baseName
                 string baseClean = CleanName(e.baseName);
-                targetPiece = WhitePieces.transform.Cast<Transform>()
+                var candidates = WhitePieces.transform.Cast<Transform>()
                     .Select(t => t.gameObject)
-                    .FirstOrDefault(go => go.activeSelf && CleanName(go.name) == baseClean);
+                    .Where(go => go && go.activeSelf && CleanName(go.name) == baseClean)
+                    .ToList();
+
+                targetPiece = PickTarget(candidates, baseKey, out alivePoolSize);
             }
 
             if (targetPiece == null)
@@ -3475,29 +3577,34 @@ public class GameController : MonoBehaviour
                 continue;
             }
 
-            // slot
+            // Reserve ONLY if we still have unique pieces left to allocate for this base
+            baseAllocations.TryGetValue(baseKey, out int usedForBase);
+            if (usedForBase < alivePoolSize) takenTargets.Add(targetPiece);
+            baseAllocations[baseKey] = usedForBase + 1;
+
+            // layout (packed/centered across up to 3)
+            float startX = center.x - ((Mathf.Min(3, want) - 1) * spacing / 2f);
+
             var slot = Instantiate(shopSlotPrefab, shopPieceHolder);
-            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, shopZFront);
+            slot.transform.localPosition = new Vector3(startX + slotIndex * spacing, center.y, shopZFront);
             shopSlots.Add(slot);
+            slotIndex++;
 
             var holder = slot.transform.Find("PieceHolder");
-            if (holder == null)
+            if (!holder)
             {
                 Debug.LogWarning("PieceHolder missing in shopSlotPrefab!");
                 continue;
             }
 
-            // preview shows the RESULT prefab
             var preview = Instantiate(e.upgradedPrefab, holder);
             preview.name = e.upgradedPrefab.name;
             preview.transform.localPosition = new Vector3(0f, 0f, -0.01f);
             preview.transform.localScale = e.upgradedPrefab.transform.localScale;
             preview.SetActive(false);
 
-            // make preview clickable & non-draggable
             PrepareUpgradePreview(preview);
 
-            // Adapt to your existing UpgradeChoiceCard (it expects UpgradeDefinition)
             var def = new UpgradeDefinition
             {
                 baseName = e.baseName,
@@ -3508,6 +3615,74 @@ public class GameController : MonoBehaviour
 
             var card = preview.AddComponent<UpgradeChoiceCard>();
             card.Setup(this, targetPiece, def, free: free);
+        }
+
+        // Cull any that somehow lost target during build and recenter
+        ValidateRemainingUpgradeCards();
+    }
+    public void ValidateRemainingUpgradeCards()
+    {
+        // 0) purge nulls from previous destroys
+        for (int i = shopSlots.Count - 1; i >= 0; i--)
+            if (shopSlots[i] == null) shopSlots.RemoveAt(i);
+
+        // 1) collect slots to remove
+        var toRemove = new List<GameObject>();
+
+        foreach (var slot in shopSlots)
+        {
+            if (!slot) continue;
+
+            // be tolerant about the holder name
+            Transform holder = slot.transform.Find("PieceHolder");
+            if (!holder)
+            {
+                // fallback: first child
+                holder = slot.transform.childCount > 0 ? slot.transform.GetChild(0) : null;
+                if (!holder) continue;
+            }
+
+            var card = holder.GetComponentInChildren<UpgradeChoiceCard>(true);
+            if (!card) continue;
+
+            // if card lost its target, mark for removal
+            if (!card.HasValidTarget())
+            {
+                bool rebound = card.TryRebindFromBase();
+
+                if (!rebound || !card.HasValidTarget())
+                {
+                    Debug.Log("[UpgradeShop] Despawning card with no valid target (no rebind available).");
+                    toRemove.Add(slot);
+                }
+            }
+        }
+
+        // 2) destroy marked slots + prune list
+        if (toRemove.Count > 0)
+        {
+            foreach (var slot in toRemove)
+            {
+                shopSlots.Remove(slot);
+                if (slot) Destroy(slot);
+            }
+        }
+
+        // 3) recenter remaining slots (nice UX)
+        if (shopSlots.Count > 0 && shopAreaVisual)
+        {
+            float spacing = 2.3f;
+            Vector3 center = shopAreaVisual.transform.position;
+            const float shopZFront = -2f;
+            int count = Mathf.Min(3, shopSlots.Count);
+            float startX = center.x - ((count - 1) * spacing / 2f);
+
+            for (int i = 0; i < count; i++)
+            {
+                var slot = shopSlots[i];
+                if (!slot) continue;
+                slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, shopZFront);
+            }
         }
     }
     string GetCurrentKingName()
@@ -3539,6 +3714,7 @@ public class GameController : MonoBehaviour
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
         if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        rerollButton.gameObject.SetActive(false);
     }
     private void PrepareUpgradePreview(GameObject previewRoot)
     {
