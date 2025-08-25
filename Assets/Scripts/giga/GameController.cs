@@ -2977,6 +2977,14 @@ public class GameController : MonoBehaviour
     void Update()
     {
         lastMoveCapturedInspector = LastMoveCaptured; // Sync inspector field
+        if (Input.GetMouseButtonDown(1))
+        {
+            if (!IsInShopPhase && !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+            {
+                DeselectPiece();
+            }
+            return; // stop further click handling this frame
+        }
         if (!Input.GetMouseButtonDown(0)) return;
         if (IsInShopPhase) return;
         // Fire a 2D‐ray through the mouse
