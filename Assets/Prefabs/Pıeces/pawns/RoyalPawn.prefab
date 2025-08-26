@@ -141,6 +141,8 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+  shieldEffectPrefab: {fileID: 22964126439365313, guid: 6dd20fd4c5d09374d8a6c0fe39dbe282,
+    type: 3}
   isKing: 0
 --- !u!114 &620881232305893437
 MonoBehaviour:
@@ -192,7 +194,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8804465364447771706}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.002, y: 0.034, z: 0}
+  m_LocalPosition: {x: 0.002, y: 0.034, z: -1}
   m_LocalScale: {x: 0.39999998, y: 0.39999998, z: 0.79999995}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -241,7 +243,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 21300000, guid: 902728ad859725841bd889a48497512e, type: 3}
-  m_Color: {r: 0.9169811, g: 0.7976341, b: 0.56576, a: 0.8745098}
+  m_Color: {r: 0.9924528, g: 0.8202404, b: 0.49248126, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

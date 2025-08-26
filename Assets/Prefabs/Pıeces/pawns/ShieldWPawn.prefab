@@ -25,8 +25,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5508100976286901971}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.067, y: -0.009000015, z: 0}
-  m_LocalScale: {x: 0.3, y: 0.3, z: 0.6}
+  m_LocalPosition: {x: -0.095, y: -0.009000015, z: 0}
+  m_LocalScale: {x: 0.4, y: 0.4, z: 0.8}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 8026937025171944055}
@@ -74,7 +74,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 21300000, guid: 609664c47471c1d499bd942eb63836c8, type: 3}
-  m_Color: {r: 1, g: 0.7389106, b: 0.73018867, a: 0.69411767}
+  m_Color: {r: 0.8627451, g: 0.7647059, b: 0.62352943, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -109,8 +109,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7219075204670855008}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.067, y: -0.01, z: 0}
-  m_LocalScale: {x: 0.3, y: 0.3, z: 0.6}
+  m_LocalPosition: {x: 0.092, y: -0.01, z: 0}
+  m_LocalScale: {x: 0.4, y: 0.4, z: 0.8}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 8026937025171944055}
@@ -158,7 +158,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 21300000, guid: 609664c47471c1d499bd942eb63836c8, type: 3}
-  m_Color: {r: 1, g: 0.7389106, b: 0.73018867, a: 0.69411767}
+  m_Color: {r: 0.86415094, g: 0.7658615, b: 0.6244713, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -310,6 +310,8 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+  shieldEffectPrefab: {fileID: 22964126439365313, guid: 6dd20fd4c5d09374d8a6c0fe39dbe282,
+    type: 3}
   isKing: 0
 --- !u!114 &-8719075265029957127
 MonoBehaviour:

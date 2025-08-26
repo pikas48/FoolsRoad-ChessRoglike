@@ -115,6 +115,8 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+  shieldEffectPrefab: {fileID: 22964126439365313, guid: 6dd20fd4c5d09374d8a6c0fe39dbe282,
+    type: 3}
   isKing: 0
 --- !u!61 &7557281055795393774
 BoxCollider2D:
@@ -192,8 +194,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8917556374828004236}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.111, y: 0.012, z: 0}
-  m_LocalScale: {x: 0.004, y: 0.004, z: 0.008}
+  m_LocalPosition: {x: -0.001, y: 0.017, z: 0}
+  m_LocalScale: {x: 0.008, y: 0.008, z: 0.016}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 7557281055795393771}

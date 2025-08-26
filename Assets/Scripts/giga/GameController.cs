@@ -74,7 +74,7 @@ public class GameController : MonoBehaviour
     public PieceController LastWhiteMovedPiece; // Reference to last moved white piece
     #endregion
     //
-    #region UI - User Interface elements
+    #region UI - Shop
     [Header("Command UI")] // Inspector header for command system UI
     public Button OrderButton; // Button to show command options
     public Button AttackButton; // Button for attack command
@@ -113,7 +113,8 @@ public class GameController : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Button shopTabButton; // Button for store tab
     [SerializeField] private UnityEngine.UI.Button upgradeTabButton; // Button for upgrade tab
     [SerializeField] private UnityEngine.UI.Button rerollButton;
-
+    private bool _shopBusy = false;
+    public bool IsShopBusy => _shopBusy;
     [Header("Upgrade Tooltip (custom)")] // Inspector header
     public UpgradeTooltipSimple UpgradeTooltipUI; // Custom tooltip for upgrades
     public UpgradeTooltipEntry[] UpgradeTooltipList; // Array of upgrade tooltip entries
@@ -1366,9 +1367,25 @@ public class GameController : MonoBehaviour
     private void ClearAllWardKShields()
     {
         foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
+        {
             pc.IsShielded = false;
+
+            if (pc.activeShieldFx != null)
+            {
+                Destroy(pc.activeShieldFx);
+                pc.activeShieldFx = null;
+            }
+        }
         foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
+        {
             pc.IsShielded = false;
+
+            if (pc.activeShieldFx != null)
+            {
+                Destroy(pc.activeShieldFx);
+                pc.activeShieldFx = null;
+            }
+        }
     }
     // Check if any pieces are currently moving
     private bool AnyPiecesMoving()
@@ -1422,7 +1439,12 @@ public class GameController : MonoBehaviour
         foreach (Transform square in Board.transform)
         {
             Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
-
+            if (!square.CompareTag("Board")) continue;
+            /* the one above or to ignore the middle `square` at 0,0
+            if (Mathf.Approximately(square.position.x, 0f) &&
+            Mathf.Approximately(square.position.y, 0f))
+            continue;
+            */
             // First: is the move shape/rules-valid?
             if (!pc.ValidateMovement(from, target, out _)) continue;
 
@@ -1667,77 +1689,7 @@ public class GameController : MonoBehaviour
     }
     #endregion
     ///////////////
-    #region //AI//
-    /*string GenerateCurrentFEN()
-     {
-         // 1) Build an empty 8×8 grid
-         char?[,] grid = new char?[8, 8];
-
-         // 2) Place every White piece
-         foreach (Transform t in WhitePieces.transform)
-         {
-             if (!t.gameObject.activeSelf) continue;
-             var pc = t.GetComponent<PieceController>();
-
-             // compute file/rank 0..7
-             int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
-             int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
-             char code = GetFENCode(pc);
-             if ("prnbqkPRNBQK".IndexOf(code) >= 0)
-             {
-                 grid[rank, file] = code;
-             }
-             else
-             {
-                 Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
-                 // leave grid[rank,file] null so it becomes an empty square
-             }
-         }
-
-         // 3) Place every Black piece
-         foreach (Transform t in BlackPieces.transform)
-         {
-             if (!t.gameObject.activeSelf) continue;
-             var pc = t.GetComponent<PieceController>();
-
-             int file = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
-             int rank = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
-             char code = GetFENCode(pc);
-             if ("prnbqkPRNBQK".IndexOf(code) >= 0)
-             {
-                 grid[rank, file] = code;
-             }
-             else
-             {
-                 Debug.LogError($"Unrecognized piece “{pc.name}” → dropping from FEN");
-                 // leave grid[rank,file] null so it becomes an empty square
-             }
-         }
-
-         // 4) Build the FEN string
-         var sb = new StringBuilder();
-         for (int r = 7; r >= 0; r--)
-         {
-             int empty = 0;
-             for (int f = 0; f < 8; f++)
-             {
-                 if (grid[r, f] == null) { empty++; }
-                 else
-                 {
-                     if (empty > 0) { sb.Append(empty); empty = 0; }
-                     sb.Append(grid[r, f]);
-                 }
-             }
-             if (empty > 0) sb.Append(empty);
-             if (r > 0) sb.Append('/');
-         }
-
-         // 5) Side to move + (no castling/en-passant in custom positions) + clocks
-         sb.Append(WhiteTurn ? " w " : " b ");
-         sb.Append("- - 0 1");
-
-         return sb.ToString();
-     }*/
+    #region //AI//    
     string GenerateCurrentFEN()
     {
         // rank, file
@@ -2076,112 +2028,6 @@ public class GameController : MonoBehaviour
         }
         return allowed;
     }
-
-    /*IEnumerator DoAIMove()
-    {
-        const int MAX_AI_RETRIES = 50;
-        int aiRetries = 0;
-
-        skipNextAICallToEndTurn = false;
-        yield return new WaitUntil(() => !AnyPiecesMoving());
-
-        string best, fromSq, toSq;
-        Vector2Int[] coords;
-        Transform fromT;
-        PieceController pc;
-        Vector3 target;
-
-        // keep asking until we get a valid move or exhaust retries
-        while (true)
-        {
-            // 1) rebuild exactly-synced FEN
-            StartingFEN = GenerateCurrentFEN();
-
-            // 2) ask Stockfish
-            best = StockfishAI.GetBestMove("", StartingFEN);
-            if (string.IsNullOrEmpty(best))
-            {
-                Debug.LogWarning("Stockfish failed to return a move");
-                EndTurn();
-                yield break;
-            }
-            if (best == "(none)")
-            {
-                Debug.Log("Black has no legal replies—game over.");
-                Checkmate();
-                yield break;
-            }
-
-            // 3) parse UCI
-            coords = ChessUtils.UCIToCoords(best);
-            fromSq = best.Substring(0, 2);
-            toSq = best.Substring(2, 2);
-
-            // 4) find the piece by UCI
-            fromT = BlackPieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => ChessUtils.PosToUCI(t.position) == fromSq);
-
-            if (fromT == null)
-            {
-                aiRetries++;
-                Debug.LogWarning($"[DoAIMove] engine said “{fromSq}->{toSq}” but no Black piece on {fromSq}; retry #{aiRetries}");
-                if (aiRetries >= MAX_AI_RETRIES)
-                {
-                    Debug.LogError($"[DoAIMove] Stockfish failed {aiRetries}× on FEN {StartingFEN}");
-                    EndTurn();
-                    yield break;
-                }
-                yield return null;
-                continue;
-            }
-
-            // 5) validate movement rules
-            pc = fromT.GetComponent<PieceController>();
-            target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
-
-            if (!pc.ValidateMovement(fromT.position, target, out _, true))
-            {
-                aiRetries++;
-                Debug.LogWarning($"Engine returned illegal move {best}, retry #{aiRetries}; retrying…");
-                if (aiRetries >= MAX_AI_RETRIES)
-                {
-                    Debug.LogError($"[DoAIMove] Stockfish invalid after {aiRetries} retries — FEN {StartingFEN}");
-                    EndTurn();
-                    yield break;
-                }
-                yield return null;
-                continue;
-            }
-
-            // 6) finally, execute the move
-            bool moved = pc.MovePiece(target);
-            if (!moved)
-            {
-                // force it if ValidateMovement said it was okay (e.g. in-check override)
-                GameObject dummy;
-                if (pc.ValidateMovement(fromT.position, target, out dummy, true))
-                    moved = true;
-            }
-            if (!moved)
-            {
-                Debug.LogError($"[DoAIMove] invalid AI move {fromSq}->{toSq} for {fromT.name} — FEN was: {StartingFEN}");
-                EndTurn();
-                yield break;
-            }
-
-            Debug.Log($"[AI Move] {fromT.name} from {fromSq} to {toSq}");
-            break;
-        }
-
-        // 7) wait for the piece to finish moving
-        while (pc.IsMoving())
-            yield return null;
-
-        // 8) end turn (unless a special-capture already did)
-        if (!skipNextAICallToEndTurn)
-            EndTurn();
-    }*/
     public void RefreshKingDrivenUI()
     {
         // Command King UI + points
@@ -3198,7 +3044,10 @@ public class GameController : MonoBehaviour
     }
     public void RerollShop()
     {
-        if (!IsInShopPhase) return;
+        if (!IsInShopPhase || _shopBusy) return;
+        if (UpgradeTooltipUI) UpgradeTooltipUI.Hide();
+        var confirm = FindObjectOfType<SimpleConfirmUI>(false);
+        if (confirm) confirm.Hide();
 
         int cost = 0;
 
@@ -3320,6 +3169,8 @@ public class GameController : MonoBehaviour
     }
     private IEnumerator PlayBurnRevealSequence()
     {
+        _shopBusy = true;
+        if (rerollButton) rerollButton.interactable = false;
         float burnDuration = 0.8f; // match your anim
         float initialDelay = 1f;
         yield return new WaitForSeconds(initialDelay);
@@ -3343,6 +3194,8 @@ public class GameController : MonoBehaviour
             // Reveal piece after delay
             yield return new WaitForSeconds(burnDuration);
         }
+        _shopBusy = false;
+        if (rerollButton) rerollButton.interactable = true;
     }
     ShopPieceEntry GetRandomShopPiece()
     {        

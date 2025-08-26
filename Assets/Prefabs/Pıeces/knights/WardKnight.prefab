@@ -225,6 +225,8 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+  shieldEffectPrefab: {fileID: 22964126439365313, guid: 6dd20fd4c5d09374d8a6c0fe39dbe282,
+    type: 3}
   isKing: 0
 --- !u!114 &5667745295888298420
 MonoBehaviour:

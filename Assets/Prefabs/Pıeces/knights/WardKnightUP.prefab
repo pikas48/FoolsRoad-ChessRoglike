@@ -141,6 +141,8 @@ MonoBehaviour:
   AllowSynergyMove: 0
   ForceInstantMove: 0
   IsShielded: 0
+  shieldEffectPrefab: {fileID: 22964126439365313, guid: 6dd20fd4c5d09374d8a6c0fe39dbe282,
+    type: 3}
   isKing: 0
 --- !u!114 &5667745295888298420
 MonoBehaviour:
@@ -241,7 +243,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_Sprite: {fileID: 21300000, guid: f2ea6f076e88e2c4ab928edabff68880, type: 3}
-  m_Color: {r: 1, g: 0.88235295, b: 0.7607843, a: 1}
+  m_Color: {r: 1, g: 0.7336838, b: 0.4584905, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0

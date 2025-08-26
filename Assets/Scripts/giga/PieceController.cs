@@ -40,6 +40,8 @@ public class PieceController : MonoBehaviour
     public bool ForceInstantMove = false;
     [HideInInspector]
     public bool IsShielded = false;
+    [SerializeField] private GameObject shieldEffectPrefab;
+    public GameObject activeShieldFx;
     [SerializeField] private bool isKing;             // tick this on your King prefab in Inspector
     public bool IsKing => isKing || name.Contains("King"); // name fallback if you prefer
 
@@ -1416,7 +1418,14 @@ public class PieceController : MonoBehaviour
         foreach (var piece in GameObject.FindObjectsOfType<PieceController>())
         {
             if (piece.tag == this.tag && piece.IsShielded)
+            {
                 piece.IsShielded = false;
+                if (piece.activeShieldFx != null)
+                {
+                    Destroy(piece.activeShieldFx);
+                    piece.activeShieldFx = null;
+                }
+            }
         }
 
         // Protect adjacent knights
@@ -1450,13 +1459,24 @@ public class PieceController : MonoBehaviour
                         || maybeKnight.name.Contains("WarKing"); // keep existing special case
 
                     if (allow)
-                        maybeKnight.GetComponent<PieceController>().IsShielded = true;
+                    {
+                        var pc = maybeKnight.GetComponent<PieceController>();
+                        pc.IsShielded = true;
+
+                        // create visual effect if not already
+                        if (pc.shieldEffectPrefab != null && pc.activeShieldFx == null)
+                        {
+                            pc.activeShieldFx = Instantiate(pc.shieldEffectPrefab, pc.transform);
+                            pc.activeShieldFx.transform.localPosition = Vector3.zero;
+                            pc.activeShieldFx.transform.localScale = Vector3.one;
+                        }
+                    }
 
                     if ((pt != null && (pt.TypeName == "Knight" || pt.TypeName == "WardKnight")) ||
-                        maybeKnight.name.Contains("WarKing"))
-                    {
-                        maybeKnight.GetComponent<PieceController>().IsShielded = true;
-                    }
+                            maybeKnight.name.Contains("WarKing"))
+                        {
+                            maybeKnight.GetComponent<PieceController>().IsShielded = true;
+                        }
                 }
 
             }

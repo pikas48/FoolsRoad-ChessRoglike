@@ -50,6 +50,11 @@ public class UpgradeChoiceCard : MonoBehaviour
     void OnMouseDown()
     {
         if (gc == null || def == null) return;
+        if (gc.IsShopBusy)
+        {
+            Debug.Log("[UpgradeCard] Shop is busy, ignoring click.");
+            return;
+        }
 
         // Resolve (or re-resolve) the target at click time fixes forced-king cards after combat
         targetPiece = ResolveTargetPiece();

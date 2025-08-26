@@ -1,11 +1,15 @@
 fileFormatVersion: 2
 guid: f91143a754bdb90458354c927cd5d5a6
-timeCreated: 1551095355
-licenseType: Free
 MonoImporter:
   externalObjects: {}
   serializedVersion: 2
-  defaultReferences: []
+  defaultReferences:
+  - GameController: {instanceID: 0}
+  - WhitePieces: {instanceID: 0}
+  - BlackPieces: {instanceID: 0}
+  - QueenSprite: {instanceID: 0}
+  - shieldEffectPrefab: {fileID: 22964126439365313, guid: 6dd20fd4c5d09374d8a6c0fe39dbe282,
+      type: 3}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 
