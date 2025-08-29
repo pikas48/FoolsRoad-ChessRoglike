@@ -2,6 +2,7 @@
 using UnityEngine.UI;
 using Cinemachine;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -74,8 +75,8 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("Class Loadouts")]
     public GameObject[] classLayouts;             // Drag Class0Layout, Class1Layout, etc.
     public GameObject whitePiecesRoot;            // Assign your real "White Pieces" object
-    private int selectedClassIndex = 0;           // Stores current class choice
-
+    private int selectedClassIndex = 0;           // Stores current class choice  
+    
     #endregion
 
     void Start()
@@ -116,9 +117,17 @@ public class OpeningSequenceController : MonoBehaviour
         Destroy(title, 0.2f); // Destroy title after short delay
 
         StartCoroutine(AfterFlip()); // Continue after flip
-    }    
+    }
     public void OnClassSelected(int index)
     {
+        /////
+        if (!ProgressTracker.IsClassUnlocked(index))
+        {
+            Debug.Log("[Unlocks] Class is locked.");
+            return;
+        }
+        /////
+
         selectedClassIndex = index;
         Debug.Log("Class selected: " + index); // Log selected class
 
@@ -163,7 +172,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnStartBattleClicked()
     {
-        
+
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);
 
         gameController.InitializeRandomSetup();
@@ -177,7 +186,7 @@ public class OpeningSequenceController : MonoBehaviour
         fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
 
         StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
-    }    
+    }
     public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
         gameController.IsInShopPhase = true;
@@ -196,7 +205,7 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(bottomCam); // Switch to bottom camera
         StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
-        
+
         tooltipUI.HideTooltip(); // Hide tooltip if visible
     }
     public void OnNextBattleClicked()
@@ -248,13 +257,50 @@ public class OpeningSequenceController : MonoBehaviour
         ProgressTracker.ResetBattleCount(); // Optional: reset progress if needed
         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
     }
+    [SerializeField] private Transform classSelectRoot;  // drag your "Classselect" object here
+    [SerializeField] private Transform buttonsParent;    // drag the "buttons" child here
+
     IEnumerator AfterFlip()
     {
-        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
-        ActivateCam(selectClassCam); // Switch to class selection camera
-        chooseText.SetActive(true); // Show choose text
-        foreach (var btn in classButtons)
-            btn.SetActive(true); // Show all class buttons
+        yield return new WaitForSeconds(pageFlipDuration);
+        ActivateCam(selectClassCam);
+        chooseText.SetActive(true);
+
+        // Resolve parents
+        Transform root = classSelectRoot != null ? classSelectRoot : chooseText != null ? chooseText.transform : null;
+        Transform btns = buttonsParent != null ? buttonsParent : (root != null ? root.Find("buttons") : null);
+
+        if (btns == null)
+        {
+            Debug.LogWarning("[ClassSelect] Could not find 'buttons' under Classselect. Assign 'buttonsParent' in inspector.");
+            yield break;
+        }
+
+        // Iterate ONLY the children that are actual Buttons (in sibling order)
+        int classIndex = 0;
+        for (int i = 0; i < btns.childCount; i++)
+        {
+            var child = btns.GetChild(i);
+            var btn = child.GetComponent<Button>();
+            if (btn == null) continue; // skip non-button children (labels/frames etc.)
+
+            var go = child.gameObject;
+            go.SetActive(true);
+
+            bool unlocked = ProgressTracker.IsClassUnlocked(classIndex);
+
+            // Lock overlay as a child named "LockOverlay" under the button
+            var lockChild = child.Find("LockOverlay");
+            if (lockChild) lockChild.gameObject.SetActive(!unlocked);
+
+            // Toggle interactable
+            btn.interactable = unlocked;
+
+            // (optional) quick log to confirm mapping
+            // Debug.Log($"[ClassSelect] idx {classIndex} -> {child.name}, unlocked={unlocked}");
+
+            classIndex++;
+        }
     }
     IEnumerator AfterSecondFlip()
     {
@@ -300,7 +346,7 @@ public class OpeningSequenceController : MonoBehaviour
 
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
-    }    
+    }
     IEnumerator DisableFadeAfter()
     {
         yield return new WaitForSeconds(fadeDuration); // Wait for fade animation
@@ -343,73 +389,73 @@ public class OpeningSequenceController : MonoBehaviour
         fadeOverlay.color = color; // Apply color
         fadeOverlay.gameObject.SetActive(false); // Hide overlay
     }
-static readonly string Marker = "~~~";
-void HighlightRoadmapRow()
-{
-    int bc = ProgressTracker.BattleCount; // 0-based
+    static readonly string Marker = "~~~";
+    void HighlightRoadmapRow()
+    {
+        int bc = ProgressTracker.BattleCount; // 0-based
 
-    // Decide which act this battle belongs to
-    int targetAct = GetActIndex(bc); // 0=Act I, 1=Act II, 2=Act III
+        // Decide which act this battle belongs to
+        int targetAct = GetActIndex(bc); // 0=Act I, 1=Act II, 2=Act III
 
-    // 1) Hard-disable EVERYTHING first (prevents a single-frame overlap)
-    SetActActive(act1Object, false);
-    SetActActive(act2Object, false);
-    SetActActive(act3Object, false);
-    SetActActive(act4Object, false);
+        // 1) Hard-disable EVERYTHING first (prevents a single-frame overlap)
+        SetActActive(act1Object, false);
+        SetActActive(act2Object, false);
+        SetActActive(act3Object, false);
+        SetActActive(act4Object, false);
 
-    // Force UI to settle this frame (useful if these are under a Layout Group/Canvas)
+        // Force UI to settle this frame (useful if these are under a Layout Group/Canvas)
         Canvas.ForceUpdateCanvases();
 
-    // 2) Compute chapter line inside the chosen act
-    // lines[0] is the "Act X," header; chapters start at index 1
-    int lineIndex = (bc % 5) + 1;
-    if (targetAct == 3 && bc >= 20) lineIndex = 5; // clamp if beyond designed range
+        // 2) Compute chapter line inside the chosen act
+        // lines[0] is the "Act X," header; chapters start at index 1
+        int lineIndex = (bc % 5) + 1;
+        if (targetAct == 3 && bc >= 20) lineIndex = 5; // clamp if beyond designed range
 
-    // 3) Enable only the target act and highlight
-    GameObject obj;
-    TMP_Text txt;
-    switch (targetAct)
-    {
-        case 0: obj = act1Object; txt = act1Text; break;
-        case 1: obj = act2Object; txt = act2Text; break;
-        case 2: obj = act3Object; txt = act3Text; break;
-        default: obj = act4Object; txt = act4Text; break;
+        // 3) Enable only the target act and highlight
+        GameObject obj;
+        TMP_Text txt;
+        switch (targetAct)
+        {
+            case 0: obj = act1Object; txt = act1Text; break;
+            case 1: obj = act2Object; txt = act2Text; break;
+            case 2: obj = act3Object; txt = act3Text; break;
+            default: obj = act4Object; txt = act4Text; break;
+        }
+
+        SetActActive(obj, true);
+        HighlightActText(txt, lineIndex);
+
+        // Optional: flush again if your layout repositions when content changes
+        Canvas.ForceUpdateCanvases();
     }
+    int GetActIndex(int bc)
+    {
+        // Act I (0–4), Act II (5–9), Act III (10–14), Act IV (15+)
+        if (bc >= 15) return 3;   // NEW: Act IV for the rest of the game
+        if (bc >= 10) return 2;
+        if (bc >= 5) return 1;
+        return 0;                 // Only Act I shows at 0–4
+    }
+    void SetActActive(GameObject go, bool active)
+    {
+        if (!go) return;
+        if (go.activeSelf != active) go.SetActive(active);
+    }
+    void HighlightActText(TMP_Text text, int highlightLineIndex)
+    {
+        if (text == null) return;
 
-    SetActActive(obj, true);
-    HighlightActText(txt, lineIndex);
+        var lines = text.text.Split('\n');
 
-    // Optional: flush again if your layout repositions when content changes
-    Canvas.ForceUpdateCanvases();
-}
-int GetActIndex(int bc)
-{
-    // Act I (0–4), Act II (5–9), Act III (10–14), Act IV (15+)
-    if (bc >= 15) return 3;   // NEW: Act IV for the rest of the game
-    if (bc >= 10) return 2;
-    if (bc >= 5)  return 1;
-    return 0;                 // Only Act I shows at 0–4
-}
-void SetActActive(GameObject go, bool active)
-{
-    if (!go) return;
-    if (go.activeSelf != active) go.SetActive(active);
-}
-void HighlightActText(TMP_Text text, int highlightLineIndex)
-{
-    if (text == null) return;
+        // Clear previous markers
+        for (int i = 0; i < lines.Length; i++)
+            lines[i] = lines[i].Replace(Marker, "");
 
-    var lines = text.text.Split('\n');
+        highlightLineIndex = Mathf.Clamp(highlightLineIndex, 1, lines.Length - 1);
+        lines[highlightLineIndex] = $"{Marker}{lines[highlightLineIndex]}{Marker}";
 
-    // Clear previous markers
-    for (int i = 0; i < lines.Length; i++)
-        lines[i] = lines[i].Replace(Marker, "");
-
-    highlightLineIndex = Mathf.Clamp(highlightLineIndex, 1, lines.Length - 1);
-    lines[highlightLineIndex] = $"{Marker}{lines[highlightLineIndex]}{Marker}";
-
-    text.text = string.Join("\n", lines);
-}
+        text.text = string.Join("\n", lines);
+    }
     public void UpdateBattleCountDisplay()
     {
         if (battleCountText != null)
@@ -429,5 +475,31 @@ void HighlightActText(TMP_Text text, int highlightLineIndex)
         ProgressTracker.Coins += amount;
         gameController.UpdateCoinUI();
         Debug.Log($"[Coins] +{amount} (total: {ProgressTracker.Coins})");
+    }
+    static string CleanName(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return raw;
+        raw = raw.Replace("(Clone)", "").Trim();
+        int idx = raw.IndexOf(" (");
+        if (idx >= 0) raw = raw.Substring(0, idx).Trim();
+        return raw;
+    }
+    public int FindClassIndexByKingName(string kingName)
+    {
+        string target = CleanName(kingName);
+        for (int i = 0; i < classLayouts.Length; i++)
+        {
+            var t = classLayouts[i].transform;
+            foreach (Transform child in t)
+            {
+                var n = CleanName(child.name);
+                if (n.Contains("King")) // the layout’s king
+                {
+                    if (n == target) return i;
+                    break;
+                }
+            }
+        }
+        return -1;
     }
 }

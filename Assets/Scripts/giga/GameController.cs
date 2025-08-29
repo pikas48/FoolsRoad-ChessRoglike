@@ -121,8 +121,8 @@ public class GameController : MonoBehaviour
 
     [Header("Upgrade Shop (Unified)")] // Inspector header
     [SerializeField] private List<UpgradePieceEntry> upgradePool = new(); // Normal upgrades with weights
-    [SerializeField] private List<UpgradePieceEntry> forcedBattle4Pool = new(); // Forced options for battle 4
-
+    [SerializeField] private List<UpgradePieceEntry> forcedBattle4Pool = new(); // main class options for battle 4
+    [SerializeField] private List<UpgradePieceEntry> forcedBattle9Pool = new(); // subclass options for battle 9
     // Cached shop slots
     private readonly System.Collections.Generic.List<GameObject> shopSlots = new(); // Cached shop slot objects
 
@@ -2382,7 +2382,9 @@ public class GameController : MonoBehaviour
         Debug.Log("Checkmate!");
         //   WhiteTurn == false  it’s Black’s turn → Black was mated 
         //   WhiteTurn == true   it’s White’s turn  → White was mated
-
+        int MateReward = 6;
+        ProgressTracker.Coins += MateReward;
+            
         if (!WhiteTurn)
         {
             // White checkmated Black show Victory screen
@@ -2417,9 +2419,6 @@ public class GameController : MonoBehaviour
         // Remove any leftover bushes from SurvKing
         ClearHidingBushesOnShop(true);
 
-        // TEMP: see current board names when entering shop
-        //foreach (Transform t in WhitePieces.transform) Debug.Log("[Board] " + CleanName(t.name));
-
         if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
 
         int reward = GetBattleReward(ProgressTracker.BattleCount);
@@ -2442,15 +2441,18 @@ public class GameController : MonoBehaviour
         ClearShopSlotsUI();
         bool isRegularKing = GetCurrentKingName() == "RegularKing";
         // Forced upgrade round: Battle 4 shows only forced entries (100%)
-        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4 && isRegularKing)
+        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4)
                                     && forcedBattle4Pool != null
                                     && forcedBattle4Pool.Count > 0;
+        bool isForcedSubclassRound = (ProgressTracker.BattleCount == 9)
+                             && forcedBattle9Pool != null
+                             && forcedBattle9Pool.Count > 0;
 
-        if (isRegularKing && !isForcedUpgradeRound)
+        if (isRegularKing && !isForcedUpgradeRound && !isForcedSubclassRound)
         {
             SwitchShopMode(ShopMode.Store);
         }
-        else if (isForcedUpgradeRound)
+        else if (isForcedUpgradeRound || isForcedSubclassRound)
         {
             // Hide tabs and go straight to Upgrade; GenerateUpgradePieces() will use forcedBattle4Pool
             if (shopTabButton) shopTabButton.gameObject.SetActive(false);
@@ -3295,9 +3297,15 @@ public class GameController : MonoBehaviour
 
         // Forced Battle 4 → show exactly these, ignore gates/weights
         bool isRegularKing = GetCurrentKingName() == "RegularKing";
-        if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0 && isRegularKing)
+        if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0)
         {
             BuildUpgradeSlotsFromEntries(forcedBattle4Pool, forceKingTargets: true, free: true);
+            StartCoroutine(PlayBurnRevealSequence());
+            return;
+        }
+        if (ProgressTracker.BattleCount == 9 && forcedBattle9Pool != null && forcedBattle9Pool.Count > 0)
+        {
+            BuildUpgradeSlotsFromEntries(forcedBattle9Pool, forceKingTargets: true, free: true);
             StartCoroutine(PlayBurnRevealSequence());
             return;
         }
@@ -3344,6 +3352,29 @@ public class GameController : MonoBehaviour
         BuildUpgradeSlotsFromEntries(picks.Select(p => p.entry).ToList(), forceKingTargets: false, free: false, preResolvedTargets: picks.Select(p => p.targets).ToList());
 
         StartCoroutine(PlayBurnRevealSequence());
+    }
+    public void OnUpgradeApplied(GameObject newObj)
+    {
+        if (!newObj) return;
+
+        // Only care when the player upgraded a King (main or subclass)
+        string n = CleanName(newObj.name);
+        if (!n.Contains("King")) return;
+
+        int idx = -1;
+        if (openingSequenceController != null)
+            idx = openingSequenceController.FindClassIndexByKingName(n);
+
+        if (idx >= 0)
+        {
+            ProgressTracker.UnlockClass(idx);
+            Debug.Log($"[Unlocks] Unlocked start class index {idx} by choosing {n}.");
+
+            // Design note:
+            // - At BattleCount == 4 (end of Act I), this unlocks their chosen MAIN class.
+            // - At BattleCount == 9, it unlocks the chosen SUBCLASS.
+            // The current run already has the upgraded King; this unlock just affects future runs’ start screen.
+        }
     }
     private void BuildUpgradeSlotsFromEntries(
     List<UpgradePieceEntry> entries,

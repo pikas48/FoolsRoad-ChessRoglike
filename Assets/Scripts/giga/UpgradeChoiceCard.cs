@@ -199,7 +199,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         {
             Debug.LogWarning($"[UpgradeCard] Failed to remove slot: {ex.Message}");
         }
-
+        gc?.OnUpgradeApplied(newObj);
         gc?.RefreshShopAreaAfterUpgrade();
     }
     public bool TryRebindFromBase()
