@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: White Rook
   Sprite: {fileID: 0}
-  Description: KALE
+  Description: Straight line movement

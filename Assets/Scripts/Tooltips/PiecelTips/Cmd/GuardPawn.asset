@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: GuardPawn
   Sprite: {fileID: 0}
-  Description: can move to any tile block to checks (cant check or leave other king
+  Description: Can move to any tile block to checks (cant check or leave other king
     in check)

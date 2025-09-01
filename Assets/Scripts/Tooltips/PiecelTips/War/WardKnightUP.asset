@@ -14,5 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: WardKnightUP
   Sprite: {fileID: 0}
-  Description: 'shileds adjacent pawns, knights and bishops on the tile it lands
-    for 1 round '
+  Description: Shileds adjacent pawns, knights and bishops on the tile it lands

@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: White Queen
   Sprite: {fileID: 0}
-  Description: "V\u0130Z\u0130R"
+  Description: All pieces combined (except knight)

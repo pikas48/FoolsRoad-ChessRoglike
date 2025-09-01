@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: ShieldWPawn
   Sprite: {fileID: 0}
-  Description: when friendly pawn get captured on sides by a pawn, knight or bishop
-    move to that tile for capture(cant leave kings in check)
+  Description: 'When adjacent friendly pawn gets captured by a pawn, knight or bishop
+    get revenge '

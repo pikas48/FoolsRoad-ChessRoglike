@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: RoyalPawn
   Sprite: {fileID: 0}
-  Description: if king y>this pawn can move 2 tiles
+  Description: Can move extra when behind the kings rank

@@ -49,6 +49,8 @@ public class OpeningSequenceController : MonoBehaviour
     public Button startButton; // "Play" button
     public Button gotoshopButton; // Shop button
     public Button nextBattleButton; // Next Battle button
+    public Button quitButton;
+    public Button backToMenuButton;
     public TooltipUI tooltipUI; // Assign this in the Inspector
 
     [Header("Battle Start")]
@@ -249,6 +251,8 @@ public class OpeningSequenceController : MonoBehaviour
         nextBattleButton.interactable = false;
         nextBattleButton.gameObject.SetActive(false);
         startBattleButton.gameObject.SetActive(false);
+        quitButton.gameObject.SetActive(false);
+        backToMenuButton.gameObject.SetActive(false);
         boardObject.SetActive(false);
         gameController.ExitShop();
     }
@@ -309,6 +313,8 @@ public class OpeningSequenceController : MonoBehaviour
 
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
+        StartCoroutine(ShowAfterBlend(quitButton.gameObject));
+        StartCoroutine(ShowAfterBlend(backToMenuButton.gameObject));
     }
     IEnumerator BackToFlip()
     {
@@ -346,6 +352,8 @@ public class OpeningSequenceController : MonoBehaviour
 
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
+        StartCoroutine(ShowAfterBlend(quitButton.gameObject));
+        StartCoroutine(ShowAfterBlend(backToMenuButton.gameObject));
     }
     IEnumerator DisableFadeAfter()
     {

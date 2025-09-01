@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: MahoB
   Sprite: {fileID: 0}
-  Description: cant get captured by pawns
+  Description: Cant get captured by pawns

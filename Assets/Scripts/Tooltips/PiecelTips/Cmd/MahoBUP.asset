@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: MahoBUP
   Sprite: {fileID: 0}
-  Description: cant get captured by pawns, knights and bishops
+  Description: Cant get captured by pawns, knights and bishops
