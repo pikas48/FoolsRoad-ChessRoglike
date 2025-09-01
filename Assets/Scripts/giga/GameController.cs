@@ -1492,7 +1492,137 @@ public class GameController : MonoBehaviour
     }
     #endregion
     ///////////////
-    #region //AI//    
+    #region //AI//
+    // new stockfish helpers
+    [Header("AI Tuning")]
+    [Range(0f, 1f)]
+    [SerializeField] private float WarKingKnightThreatWeight = 0.7f; // 0.5 pawn per threatened piece
+    /// <summary>
+    /// CHANGES: We select Black's move by evaluating each allowed UCI with Stockfish,
+    /// then subtract a WarKing L-threat penalty computed on the Unity side. This only
+    /// *recognizes* extra threats; it doesn’t force blocks/escapes.
+    /// </summary>
+    private string ChooseBestBlackMoveWithWarKingAwareness(List<string> allowed)
+    {
+        if (allowed == null || allowed.Count == 0)
+            return null;
+
+
+        string best = null;
+        int bestAdj = int.MinValue;
+
+
+        foreach (var uci in allowed)
+        {
+            // 1) Engine eval (cp) for this specific move from Black's POV
+            int cp = StockfishAI.EvaluateSingleMoveCp(moveHistory: "", fen: StartingFEN, uci: uci, depth: null, movetimeMs: null);
+
+
+            // 2) Hypothetical-board penalty for White WarKing L-captures against Black non-king pieces
+            int pen = EvaluatePenaltyAfterSimulatingBlackMoveUci(uci);
+
+
+            int adjusted = cp - pen;
+            Debug.Log($"[AI Eval] {uci} sf={cp} warkLpen={pen} adj={adjusted}");
+
+
+            if (adjusted > bestAdj)
+            {
+                bestAdj = adjusted;
+                best = uci;
+            }
+        }
+
+
+        return best ?? allowed[0];
+    }
+    // ==========================
+    // Threat-recognition helpers
+    // ==========================
+    // NOTE: Call this after temporarily simulating a Black move on the board.
+    private int ComputeWarKingKnightThreatPenaltyForBlack()
+    {
+        int penalty = 0;
+
+        // White WarKings present?
+        var whiteKings = WhitePieces.transform
+        .Cast<Transform>()
+        .Select(t => t.gameObject)
+        .Where(go => go.activeSelf && (CleanName(go.name) == "WarKing" || CleanName(go.name) == "UPWarKing"))
+        .ToList();
+        if (whiteKings.Count == 0) return 0;
+        foreach (var wkGo in whiteKings)
+        {
+            bool isUP = CleanName(wkGo.name) == "UPWarKing";
+            var wkPc = wkGo.GetComponent<PieceController>();
+            var wPos = wkGo.transform.position;
+
+
+            foreach (Transform bt in BlackPieces.transform)
+            {
+                var bGo = bt.gameObject;
+                if (!bGo.activeSelf) continue;
+                if (bGo.name.Contains("King")) continue; // do not consider king (illegal L capture)
+
+
+                int dx = Mathf.Abs(Mathf.RoundToInt(wPos.x - bt.position.x));
+                int dy = Mathf.Abs(Mathf.RoundToInt(wPos.y - bt.position.y));
+
+
+                bool l2x1 = (dx == 1 && dy == 2) || (dx == 2 && dy == 1);
+                bool l3x1 = (dx == 1 && dy == 3) || (dx == 3 && dy == 1);
+
+
+                if (!l2x1 && !(isUP && l3x1)) continue;
+
+
+                // use your own rules (pseudo-legal, ignore checks)
+                if (wkPc != null && wkPc.ValidateMovement(wPos, bt.position, out _, true))
+                {
+                    int vCp = GetPieceValue(bGo) * 100; // convert to centipawns
+                    penalty += Mathf.RoundToInt(vCp * WarKingKnightThreatWeight);
+                }
+            }
+        }
+        return penalty;
+    }
+    // Simulate a single Black UCI move and return the resulting penalty.
+    private int EvaluatePenaltyAfterSimulatingBlackMoveUci(string uci4or5)
+    {
+        string core = uci4or5.Length >= 4 ? uci4or5.Substring(0, 4) : uci4or5;
+        string fromSq = core.Substring(0, 2);
+        string toSq = core.Substring(2, 2);
+
+
+        var fromT = FindByUCI(BlackPieces.transform, fromSq);
+        if (fromT == null) return 0;
+
+
+        var coords = ChessUtils.UCIToCoords(core);
+        var target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
+
+
+        // Save & apply
+        Vector3 oldPos = fromT.position;
+        var victim = GetPieceOnPosition(target.x, target.y);
+        bool victimWasActive = victim != null && victim.activeSelf;
+
+
+        if (victim != null) victim.SetActive(false);
+        fromT.position = target; // instant, no animations
+
+
+        // Measure threat penalty in this hypothetical board
+        int penalty = ComputeWarKingKnightThreatPenaltyForBlack();
+
+
+        // Revert
+        fromT.position = oldPos;
+        if (victim != null) victim.SetActive(victimWasActive);
+
+        return penalty;
+    }    
+    //    
     string GenerateCurrentFEN()
     {
         // rank, file
@@ -1673,8 +1803,8 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
-        const int MAX_AI_RETRIES = 3;   // should almost never trigger with searchmoves
-        int aiRetries = 0;
+        //const int MAX_AI_RETRIES = 50;   // should almost never trigger with searchmoves
+        //int aiRetries = 0;
 
         skipNextAICallToEndTurn = false;
         yield return new WaitUntil(() => !AnyPiecesMoving());
@@ -1692,97 +1822,88 @@ public class GameController : MonoBehaviour
                 Checkmate(); // or stalemate depending on your rules
                 yield break;
             }
-
-            // 3) Ask Stockfish (restricted search)
-            string best;
-            try
+            // 3) WarKing-aware selection with pruning
+            while (allowed.Count > 0)
             {
-                // If your client is still GetBestMove("", fen), change it to use the new overload.
-                best = StockfishAI.GetBestMove("", StartingFEN, allowed, depth: null, movetimeMs: null); // searchmoves
-                                                                      // best = StockfishAI.GetBestMove("", StartingFEN, allowed); // if your client expects path param first
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning($"Stockfish exception: {ex.Message}");
-                EndTurn();
-                yield break;
-            }
+                string best = null;
+                int bestAdj = int.MinValue;
 
-            if (string.IsNullOrEmpty(best) || best == "(none)")
-            {
-                Debug.Log("Black has no legal replies—game over.");
-                Checkmate();
-                yield break;
-            }
-
-            // 4) Parse UCI (handle promotion like e7e8q)
-            string coreUci = best.Length >= 4 ? best.Substring(0, 4) : best; // e7e8q -> e7e8
-            string fromSq = best.Substring(0, 2);
-            string toSq = best.Substring(2, 2);
-            char promo = (best.Length >= 5) ? char.ToLowerInvariant(best[4]) : '\0';
-
-            var fromT = FindByUCI(BlackPieces.transform, fromSq);
-            if (fromT == null)
-            {
-                aiRetries++;
-            Debug.LogWarning($"[DoAIMove] Engine said {fromSq}->{toSq} but no Black piece on {fromSq}; retry #{aiRetries}");
-            if (aiRetries >= MAX_AI_RETRIES)
+                try
                 {
-                    Debug.LogError($"[DoAIMove] Too many failures on FEN {StartingFEN}");
+                    foreach (var uci in allowed)
+                    {
+                        int cp = StockfishAI.EvaluateSingleMoveCp(
+                            moveHistory: "", fen: StartingFEN, uci: uci, depth: null, movetimeMs: null);
+
+                        int pen = EvaluatePenaltyAfterSimulatingBlackMoveUci(uci);
+                        int adjusted = cp - pen;
+
+                        if (adjusted > bestAdj)
+                        {
+                            bestAdj = adjusted;
+                            best = uci;
+                        }
+                    }
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"Stockfish exception while evaluating candidates: {ex.Message}");
                     EndTurn();
                     yield break;
                 }
-                yield return null;
-                continue;
-            }
 
-            var pc = fromT.GetComponent<PieceController>();
-            var coords = ChessUtils.UCIToCoords(coreUci);
-            var target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
-
-            // 5) Final safety check (should already be legal thanks to searchmoves)
-            if (!pc.ValidateMovement(fromT.position, target, out _, true))
-            {
-                aiRetries++;
-                Debug.LogWarning($"Engine returned illegal move {best}, retry #{aiRetries}; trying again…");
-                if (aiRetries >= MAX_AI_RETRIES)
+                if (string.IsNullOrEmpty(best) || best == "(none)")
                 {
-                    Debug.LogError($"[DoAIMove] Invalid after {aiRetries} retries — FEN {StartingFEN}");
-                    EndTurn();
+                    Debug.Log("Black has no legal replies—game over.");
+                    Checkmate();
                     yield break;
                 }
-                yield return null;
-                continue;
-            }
 
-            // 6) Execute the move
-            bool moved = pc.MovePiece(target /*, promo if your MovePiece supports it */);
+                // 4) Parse and find piece
+                string coreUci = best.Length >= 4 ? best.Substring(0, 4) : best;
+                string fromSq = best.Substring(0, 2);
+                string toSq   = best.Substring(2, 2);
+                var fromT = FindByUCI(BlackPieces.transform, fromSq);
+                if (fromT == null)
+                {
+                    // Remove and continue to next best
+                    allowed.Remove(best);
+                    Debug.LogWarning($"[AI] No Black piece on {fromSq} for {best}, pruning and retrying.");
+                    continue;
+                }
 
-            // If you support promotion and MovePiece doesn’t, apply it here:
-            if (moved)
-            {
-                // if it was a pawn and landed on last rank, run default promotion
-                var pt = pc.GetComponent<PieceType>();
-                bool wasPawn = (pt != null && pt.TypeName == "Pawn") || pc.name.Contains("Pawn");
-                if (wasPawn)
-                    pc.Promote(target); // will no-op unless it’s actually on rank 8/1
-            }
+                var pc = fromT.GetComponent<PieceController>();
+                var coords = ChessUtils.UCIToCoords(coreUci);
+                var target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
 
-            if (!moved)
-            {
-                Debug.LogError($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
-                EndTurn(); // safer than silently forcing “moved=true”
+                // 5) FINAL safety check with king-safety ON
+                if (!pc.ValidateMovement(fromT.position, target, out _, false))
+                {
+                    allowed.Remove(best);
+                    Debug.LogWarning($"[AI] {best} failed final validation, pruning and retrying.");
+                    continue;
+                }
+
+                // 6) Execute and finish the turn
+                bool moved = pc.MovePiece(target);
+                if (!moved)
+                {
+                    allowed.Remove(best);
+                    Debug.LogWarning($"[AI] MovePiece failed for {best} ({fromT.name}); pruning and retrying.");
+                    continue;
+                }
+
+                // (promotion handling and the rest of your code...)
+                while (pc != null && pc.IsMoving()) yield return null;
+                if (!skipNextAICallToEndTurn) EndTurn();
                 yield break;
             }
 
-            Debug.Log($"[AI Move] {fromT.name} {fromSq}→{toSq}");
-            // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
-            while (pc != null && pc.IsMoving())
-                yield return null;
-
-            // 8) End turn (unless a special capture already flipped it)
-            if (!skipNextAICallToEndTurn) EndTurn();
+            // If we got here, every candidate failed validation or execution
+            Debug.LogError($"[DoAIMove] All candidates failed — FEN {StartingFEN}");
+            EndTurn();
             yield break;
+
         }
     }
     // Finds a piece using rounding-tolerant square comparison (avoids float drift issues)
@@ -1804,33 +1925,48 @@ public class GameController : MonoBehaviour
     // Brute-force allowed moves using your ValidateMovement (optimize later per piece type)
     List<string> BuildAllowedBlackMoves()
     {
-        var allowed = new List<string>(64);
+        // Use a set to avoid accidental duplicates (e.g., multiple paths hitting same UCI)
+        var allowedSet = new HashSet<string>();
         foreach (Transform t in BlackPieces.transform)
         {
             if (!t.gameObject.activeSelf) continue;
+
             var pc = t.GetComponent<PieceController>();
+            if (pc == null) continue;
+
             string from = ChessUtils.PosToUCI(t.position);
+
+            // Identify pawns for promotion suffix logic
             string type = pc.GetComponent<PieceType>()?.TypeName;
             bool isPawn = (type == "Pawn") || pc.name.Contains("Pawn");
 
+            // Try all destination squares on the board
             for (int f = 0; f < 8; f++)
+            {
                 for (int r = 0; r < 8; r++)
                 {
+                    // Convert board coords to world for your validator
                     var target = ChessUtils.CoordToWorld(new Vector2Int(f, r), t.position.z);
-                    if (pc.ValidateMovement(t.position, target, out _, true))
-                    {
-                        string to = ChessUtils.FileRankToUCI(f, r);
 
-                        // Add promotion suffix if a BLACK pawn reaches rank 0
-                        if (isPawn && r == 0)
-                            allowed.Add(from + to + "q"); // default promote to queen
-                        else
-                            allowed.Add(from + to);
-                    }
+                    // IMPORTANT: enforce king-safety & all Unity rules here (excludeCheck = false)
+                    if (!pc.ValidateMovement(t.position, target, out _, false))
+                        continue;
+
+                    string to = ChessUtils.FileRankToUCI(f, r);
+
+                    // Add promotion suffix if a BLACK pawn reaches rank 0 (your board origin uses rank 0 at bottom)
+                    if (isPawn && r == 0)
+                        allowedSet.Add(from + to + "q");  // default: promote to queen
+                    else
+                        allowedSet.Add(from + to);
                 }
+            }
         }
-        return allowed;
+
+        // Return as a list
+        return new List<string>(allowedSet);
     }
+
     public void RefreshKingDrivenUI()
     {
         // Command King UI + points

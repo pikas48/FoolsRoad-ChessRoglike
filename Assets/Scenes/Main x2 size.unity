@@ -5993,9 +5993,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa8dbd65f9d2589489338ce4dd74dfa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  EnginePath: Assets/StreamingAssets/stockfish/fairy-stockfish-largeboard_x86-64.exe
+  UCIVariant: chess
   Depth: 1
+  LimitStrength: 1
   Elo: 1320
-  SkillLevel: 0
+  SkillLevel: 1
+  LogIO: 1
 --- !u!1001 &582569657
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16175,6 +16179,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0542b7540b473c04094b8bbab1884c9a, type: 2}
   popupPanel: {fileID: 1389303783}
   popupText: {fileID: 518344329}
+  WarKingKnightThreatWeight: 0.5
   rerollButtonText: {fileID: 2093122173}
 --- !u!1 &1389303783
 GameObject:
