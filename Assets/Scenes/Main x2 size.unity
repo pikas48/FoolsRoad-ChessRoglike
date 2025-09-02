@@ -5993,7 +5993,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa8dbd65f9d2589489338ce4dd74dfa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  EnginePath: Assets/StreamingAssets/stockfish/fairy-stockfish-largeboard_x86-64.exe
+  EnginePath: fairy-stockfish-largeboard_x86-64.exe
   UCIVariant: chess
   Depth: 1
   LimitStrength: 1
@@ -19781,7 +19781,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 01010101
+  unlockToggles: 00000100
   unlockNames:
   - CommandKing
   - SurvKing

@@ -1,7 +1,4 @@
-﻿// ===============================
-// File: StockfishClient.cs
-// ===============================
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -26,7 +23,7 @@ public class StockfishClient : MonoBehaviour
 
     [Header("Engine Path / Options")]
     [Tooltip("Path to the Fairy-Stockfish executable. Example: Assets/Plugins/fairy-stockfish.exe or just 'fairy-stockfish' if on PATH.")]
-    public string EnginePath = "fairy-stockfish"; // Set in Inspector to your packaged engine path
+    public string EnginePath =  "fairy-stockfish-largeboard_x86-64.exe";
 
     [Tooltip("UCI variant name to use. Keep 'chess' unless you intentionally run a fairy variant.")]
     public string UCIVariant = "chess"; // we keep the engine in standard chess; we compensate on the Unity side
@@ -191,16 +188,27 @@ public class StockfishClient : MonoBehaviour
     private void EnsureEngineStarted()
     {
         if (_proc != null && !_proc.HasExited) return;
+        
+        // Build absolute path to the engine inside StreamingAssets
+        // Assumes EnginePath is just the filename, e.g. "fairy-stockfish-largeboard_x86-64.exe"
+        var exePath = Path.Combine(Application.streamingAssetsPath, "stockfish", EnginePath);
+
+        if (!File.Exists(exePath))
+        {
+            Debug.LogError($"[SF] Engine not found at: {exePath}\n" +
+                        "Make sure the file exists under Assets/StreamingAssets/stockfish/ in the project.");
+            return;
+        }
 
         // Start new process
         var psi = new ProcessStartInfo
         {
-            FileName = EnginePath,
+            FileName = exePath,
             UseShellExecute = false,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             CreateNoWindow = true,
-            WorkingDirectory = Application.dataPath // safe default; change if you bundle elsewhere
+            WorkingDirectory = Path.GetDirectoryName(exePath)
         };
 
         _proc = new Process { StartInfo = psi, EnableRaisingEvents = false };

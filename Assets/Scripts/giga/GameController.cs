@@ -1905,6 +1905,70 @@ public class GameController : MonoBehaviour
             yield break;
 
         }
+    }    
+    // Brute-force allowed moves using your ValidateMovement (optimize later per piece type)
+    List<string> BuildAllowedBlackMoves()
+    {
+        var allowedSet = new HashSet<string>();
+
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null) continue;
+
+            string from = ChessUtils.PosToUCI(t.position);
+
+            // detect black pawn (for promotion suffix)
+            string type = pc.GetComponent<PieceType>()?.TypeName;
+            bool isPawn = (type == "Pawn") || pc.name.Contains("Pawn");
+
+            for (int f = 0; f < 8; f++)
+            {
+                for (int r = 0; r < 8; r++)
+                {
+                    Vector2Int dest = new Vector2Int(f, r);
+                    Vector3 target = ChessUtils.CoordToWorld(dest, t.position.z);
+
+                    // 1) First pass: shape & rule check (no king-safety shortcut)
+                    if (!pc.ValidateMovement(t.position, target, out GameObject encountered, false))
+                        continue;
+
+                    // 2) Hypothetical board: remove captured piece (if any), move the mover,
+                    //    then verify Black king is not in check. Revert afterwards.
+                    Vector3 oldPos = t.position;
+                    bool victimWasActive = false;
+                    if (encountered != null) { victimWasActive = encountered.activeSelf; encountered.SetActive(false); }
+                    t.position = target;
+
+                    // find black king *after* the hypothetical move
+                    Transform blackKingT = BlackPieces.transform
+                        .Cast<Transform>()
+                        .FirstOrDefault(x => x.gameObject.activeSelf && x.name.Contains("King"));
+
+                    bool blackKingInCheck = false;
+                    if (blackKingT != null)
+                    {
+                        var kpc = blackKingT.GetComponent<PieceController>();
+                        blackKingInCheck = (kpc != null) && kpc.IsInCheck(blackKingT.position);
+                    }
+
+                    // revert simulation
+                    t.position = oldPos;
+                    if (encountered != null) encountered.SetActive(victimWasActive);
+
+                    if (blackKingInCheck)
+                        continue; // illegal: king would be in check after the capture/move
+
+                    // 3) Passed: compose UCI (with promotion for black pawn to rank 0)
+                    string to = ChessUtils.FileRankToUCI(f, r);
+                    if (isPawn && r == 0) allowedSet.Add(from + to + "q"); else allowedSet.Add(from + to);
+                }
+            }
+        }
+
+        return new List<string>(allowedSet);
     }
     // Finds a piece using rounding-tolerant square comparison (avoids float drift issues)
     Transform FindByUCI(Transform root, string uci)
@@ -1922,8 +1986,7 @@ public class GameController : MonoBehaviour
         }
         return null;
     }
-    // Brute-force allowed moves using your ValidateMovement (optimize later per piece type)
-    List<string> BuildAllowedBlackMoves()
+    /*List<string> BuildAllowedBlackMoves()
     {
         // Use a set to avoid accidental duplicates (e.g., multiple paths hitting same UCI)
         var allowedSet = new HashSet<string>();
@@ -1965,7 +2028,7 @@ public class GameController : MonoBehaviour
 
         // Return as a list
         return new List<string>(allowedSet);
-    }
+    }*/
 
     public void RefreshKingDrivenUI()
     {
