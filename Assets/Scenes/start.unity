@@ -157,8 +157,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 6.64, y: 0.59}
-  m_SizeDelta: {x: 3.802, y: 3.9906}
+  m_AnchoredPosition: {x: 6.43, y: -2.53}
+  m_SizeDelta: {x: 4.514, y: 3.9906}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &120619448
 MonoBehaviour:
@@ -180,10 +180,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '----Upgraded pieces not tested enough use cheat to upgrade more pieces
-    plz :3
+  m_text: '----Upgraded pieces not tested enough use cheat to buy and upgrade more
+    pieces plz :3
 
-    ---- sounds and bosses are coming soon '
+    ----bushes on surv class think works mostly fine but still
+    not sure about rooks with bushes'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -297,8 +298,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 3.95, y: -3.52}
-  m_SizeDelta: {x: 327.3324, y: 126.1832}
+  m_AnchoredPosition: {x: 6.6765995, y: 1.05}
+  m_SizeDelta: {x: 196.6801, y: 126.1832}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &158758075
 MonoBehaviour:
@@ -706,8 +707,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -4.16, y: -3.52}
-  m_SizeDelta: {x: 223.2438, y: 106.4195}
+  m_AnchoredPosition: {x: 6.704, y: 3.71}
+  m_SizeDelta: {x: 199.9652, y: 106.4195}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1025436875
 MonoBehaviour:
@@ -876,8 +877,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 32
+  m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -985,15 +986,19 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "~~Read plz uwu >w< :3 ~~\n\n--NOT BALANCED YET\n                                  
-    \n--Use cheatmode on top left to toggle  ai, insta win battles, add coins and
-    restarting the game.\n(dont use +battle it will break the game)\n                                 
-    \n--win  by either checkmate or capture all enemies\n--loosing insta restarts
-    from main\n--use cheat mode during battle to quit or back to main select screen\n                                        
-    KNOWN BUGS;\n--surv king upgrade adds bush count 1 turn late\n--Diffulty scales
-    up to btl 10 after it commits sudoku.\n--ai pieces dont react to knight king
-    capture threats\n                                         NOT BUG ITS A FEATURE
-    I SWEAR\n--using certain special moves cant leave either of king in check will
-    add to tooltips dw\n\n"
+    \n--Use cheatmode on top left to toggle ai, cheat win battles, add coins, lock/unlock
+    classes\n(dont use +battle it will break the game)\n--if you lock/unlock class
+    press aplly to save and use backtomenu button during battle to refresh\n--win 
+    by either checkmate or capture all enemies\n--loosing insta restarts from main
+    menu for now\n                                     BUGS that I know of;\n--surv
+    king upgrade adds bush count 1 turn late\n--Diffulty scales up to btl 10 after
+    it commits sudoku.\n--ai pieces dont react to knight king capture threats \n                                    
+    Changes from last time;\n--added class progression system (will be improved)\n--removed
+    king upgrades from regular upgrade shops\n--fixed getting stuck on checkmate\n--fixed
+    getting checkmate eventhough could defend with order action\n--fixed random ass
+    tile highlights\n--added back to menu and quitting buttons lmao\n--changed game
+    into resizeable window no more fullscreen\n--fixed shop errors when you try to
+    buy/reroll fast\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1261,8 +1266,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 48
-  m_fontSizeBase: 48
+  m_fontSize: 32
+  m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
