@@ -1,5 +1,4 @@
-﻿// Import necessary Unity and system libraries
-using System.Collections; // For coroutines and collections
+﻿using System.Collections; // For coroutines and collections
 using System.Collections.Generic; // For generic collections like List<T>
 using System.Linq; // For LINQ query operations
 using UnityEngine; // Core Unity functionality
