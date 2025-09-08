@@ -1519,6 +1519,53 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   index: 7
+--- !u!1 &138640168
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 138640169}
+  - component: {fileID: 138640171}
+  m_Layer: 5
+  m_Name: PauseMenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &138640169
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 138640168}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 481688296}
+  - {fileID: 633125000}
+  m_Father: {fileID: 144013452}
+  m_RootOrder: 25
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &138640171
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 138640168}
+  m_CullTransparentMesh: 1
 --- !u!1 &144013448
 GameObject:
   m_ObjectHideFlags: 0
@@ -1637,6 +1684,7 @@ RectTransform:
   - {fileID: 272415947}
   - {fileID: 1007119989}
   - {fileID: 362705311}
+  - {fileID: 138640169}
   - {fileID: 537198882}
   m_Father: {fileID: 0}
   m_RootOrder: 2
@@ -5577,6 +5625,52 @@ Transform:
   m_Father: {fileID: 2010157978}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &481688295
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 481688296}
+  - component: {fileID: 481688297}
+  m_Layer: 5
+  m_Name: Panel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &481688296
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481688295}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.13, y: 0.13, z: 0.13}
+  m_ConstrainProportionsScale: 1
+  m_Children:
+  - {fileID: 2117863144}
+  m_Father: {fileID: 138640169}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 2.95}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &481688297
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481688295}
+  m_CullTransparentMesh: 1
 --- !u!1 &502939974
 GameObject:
   m_ObjectHideFlags: 0
@@ -7197,6 +7291,90 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1674939193}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &633124999
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 633125000}
+  - component: {fileID: 633125001}
+  m_Layer: 0
+  m_Name: bb
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &633125000
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 633124999}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -7.129159, y: 3.9365253, z: 0}
+  m_LocalScale: {x: 20, y: 20, z: 20}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 138640169}
+  m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &633125001
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 633124999}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_Sprite: {fileID: 21300000, guid: a87df1eeecbb7c7448ca6acd2b346578, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.3647059}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 5.25, y: 3.26}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_MaskInteraction: 0
+  m_SpriteSortPoint: 0
 --- !u!1001 &638528602
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11461,7 +11639,7 @@ RectTransform:
   m_GameObject: {fileID: 1007119988}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 9}
-  m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
+  m_LocalScale: {x: 0.009999999, y: 0.009999999, z: 0.009999999}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1859085070}
@@ -11471,7 +11649,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -10.34, y: 1.392}
+  m_AnchoredPosition: {x: -10.339996, y: 1.3920002}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1007119990
@@ -16327,7 +16505,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1333942846
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17478,7 +17656,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: 4045895c3a89a474f8de9406914d822b,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 2
@@ -17487,7 +17664,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: d37e51d6a38ff5649ab9043649912fe5,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 2
@@ -17496,7 +17672,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: b9ed02c92697aa04681c13b5d8d5fddb,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17505,7 +17680,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: 0948e0c2eedbeec40a13363e1c3873eb,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17514,7 +17688,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: d9ae8dad3ceac584180ec883a4b5f786,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17523,7 +17696,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: 9cb06a3076d27b64b843ed8e606ee81f,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17532,7 +17704,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: 6dbc464227d16734da420696b180a868,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17541,7 +17712,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 8026937025171944054, guid: d37e51d6a38ff5649ab9043649912fe5,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17550,7 +17720,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 7557281055795393770, guid: d726f4d2995ba56469edd59219184914,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17559,7 +17728,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4920591142558621477, guid: 5910cf88d8f7d50448a2ee530866aec6,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17568,7 +17736,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 2181321209377434333, guid: ed8ae000e053d9442a0ce1f60edb413d,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 2
@@ -17577,7 +17744,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: 6b54cd4353e89374c9312fe7ad89c221,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17586,7 +17752,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: 4122416362e1b2c409dd1ffaaf7b0cec,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17595,7 +17760,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: 4060028a475f2fa4fa749ac2ca357e9c,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17604,7 +17768,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: a51b32a299a72804292571196e7eac98,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17613,7 +17776,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 7557281055795393770, guid: 7e95c36dbfcd49044b9244565f4ecb7e,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17622,7 +17784,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: 905e2bc9b3ecb334c95078ea641785e9,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17631,7 +17792,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: 489a4a2ecf3e02a4395221226077e743,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17640,7 +17800,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: 0f6bd9fc5a7344f4e8598e33ccfd1c8b,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17649,7 +17808,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 3685996481153642055, guid: b66b3c4fcdbb6a44382dc41d01c56fd3,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -17658,7 +17816,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4920591142558621477, guid: 991d7f9946bb2cb42bb36a0ed47a136b,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17667,7 +17824,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 2181321209377434333, guid: 78cd311d87609854199c281916af7cd2,
       type: 3}
     cost: 3
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 2
@@ -17677,7 +17833,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 0fe22fe598caa694580a0e6363c9f692,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 1
@@ -17686,7 +17841,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 451d15d447288944c82917136c328eed,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 1
@@ -17695,7 +17849,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: c9c89cdf87ffea24c8ddcdf549b56068,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17704,7 +17857,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: c9c89cdf87ffea24c8ddcdf549b56068,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -17713,7 +17865,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 259d23dba89b6d94185fcf8e30382603,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 6
     defaultWeight: 1
     requiredKing: 4
@@ -17722,7 +17873,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 4140ab4e2b7de934e821ee543b892810,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 6
     defaultWeight: 1
     requiredKing: 2
@@ -17731,7 +17881,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: a85ca0c8aa1e1e14da8b60f99977235b,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 6
     defaultWeight: 1
     requiredKing: 3
@@ -17740,7 +17889,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 1f5c7c48e6b65784cb642414a34e7d56,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 8
     defaultWeight: 1
     requiredKing: 1
@@ -17750,7 +17898,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: c9c89cdf87ffea24c8ddcdf549b56068,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 0
     requiredKing: 3
@@ -17759,7 +17906,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: c9c89cdf87ffea24c8ddcdf549b56068,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 0
     defaultWeight: 0
     requiredKing: 3
@@ -17768,7 +17914,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 259d23dba89b6d94185fcf8e30382603,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 6
     defaultWeight: 0
     requiredKing: 4
@@ -17777,7 +17922,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: a85ca0c8aa1e1e14da8b60f99977235b,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 6
     defaultWeight: 0
     requiredKing: 3
@@ -17786,7 +17930,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 4140ab4e2b7de934e821ee543b892810,
       type: 3}
     cost: 0
-    tooltip9Key: 
     rewardCoins: 6
     defaultWeight: 0
     requiredKing: 2
@@ -17795,7 +17938,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 451d15d447288944c82917136c328eed,
       type: 3}
     cost: 0
-    tooltip9Key: aaa
     rewardCoins: 6
     defaultWeight: 0
     requiredKing: 1
@@ -17804,7 +17946,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 0fe22fe598caa694580a0e6363c9f692,
       type: 3}
     cost: 0
-    tooltip9Key: aa
     rewardCoins: 6
     defaultWeight: 0
     requiredKing: 1
@@ -17813,7 +17954,6 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 1f5c7c48e6b65784cb642414a34e7d56,
       type: 3}
     cost: 0
-    tooltip9Key: aaaa
     rewardCoins: 16
     defaultWeight: 0
     requiredKing: 1
@@ -26547,6 +26687,90 @@ RectTransform:
   m_AnchoredPosition: {x: -0.3, y: -0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &2117863143
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2117863144}
+  - component: {fileID: 2117863145}
+  m_Layer: 0
+  m_Name: 1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2117863144
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2117863143}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 1.1, y: -6.4, z: 0}
+  m_LocalScale: {x: 50, y: 50, z: 50}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 481688296}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &2117863145
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2117863143}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_Sprite: {fileID: 21300000, guid: e4593991cbfac3842972ee69f9f50022, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2.24, y: 2.24}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_MaskInteraction: 0
+  m_SpriteSortPoint: 0
 --- !u!1 &2119214474
 GameObject:
   m_ObjectHideFlags: 0
