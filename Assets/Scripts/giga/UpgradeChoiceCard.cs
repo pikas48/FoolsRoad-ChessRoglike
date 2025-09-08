@@ -73,9 +73,9 @@ public class UpgradeChoiceCard : MonoBehaviour
 
         int cost = isFree ? 0 : Mathf.Max(0, def.cost);
         string msg = cost == 0
-            ? $"Upgrade to {CleanName(def.upgradedPrefab.name)} (FREE)?"
-            : $"Upgrade to {CleanName(def.upgradedPrefab.name)} for {cost} Spoils?";
-
+            ? $"Upgrade to for free?"
+            : $"Train {CleanName(def.upgradedPrefab.name)} for {cost}?";
+            
         if (confirmUI != null)
         {
             confirmUI.Show(
@@ -84,7 +84,7 @@ public class UpgradeChoiceCard : MonoBehaviour
                 {
                     gc.ClearUpgradeSelectionHighlight();  // board
                     gc.ClearUpgradeSlotHighlight();       // slot
-                    
+
                     SafeApply(cost);
                     gc.ValidateRemainingUpgradeCards();
                     (tooltipUI ?? gc.UpgradeTooltipUI)?.Hide();
@@ -160,6 +160,13 @@ public class UpgradeChoiceCard : MonoBehaviour
         {
             ProgressTracker.Coins -= cost;
             gc?.UpdateCoinUI();
+        }
+        // reward coins
+        if (def.rewardCoins > 0)
+        {
+            ProgressTracker.Coins += def.rewardCoins;
+            gc?.UpdateCoinUI();
+            Debug.Log($"[UpgradeReward] Gained {def.rewardCoins} coins from upgrade.");
         }
 
         // Replace at the same spot

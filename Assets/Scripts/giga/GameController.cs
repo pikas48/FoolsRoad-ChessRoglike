@@ -2776,6 +2776,12 @@ public class GameController : MonoBehaviour
     ///////////////
     #region //SHOP//
     private int _coinPreviewDelta = 0;
+    bool IsForcedUpgradeRoundNow()
+    {
+        bool f4 = (ProgressTracker.BattleCount == 4) && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0;
+        bool f9 = (ProgressTracker.BattleCount == 9) && forcedBattle9Pool != null && forcedBattle9Pool.Count > 0;
+        return f4 || f9;
+    }
     public void UpdateCoinUI()
     {
         if (coinText == null) return;
@@ -2900,8 +2906,18 @@ public class GameController : MonoBehaviour
 
         ClearUpgradeSelectionHighlight();
         ClearUpgradeSlotHighlight();
+        if (currentShopMode == ShopMode.Upgrade && IsForcedUpgradeRoundNow())
+        {
+            foreach (var slot in shopSlots)
+                if (slot) Destroy(slot);
+            shopSlots.Clear();
+
+            if (rerollButton) rerollButton.gameObject.SetActive(false);
+            return; // done
+        }
+
         if (currentShopMode == ShopMode.Upgrade)
-        ValidateRemainingUpgradeCards();
+            ValidateRemainingUpgradeCards();
     }
     static string CleanName(string raw)
     {
@@ -3315,6 +3331,7 @@ public class GameController : MonoBehaviour
                 baseName = e.baseName,
                 upgradedPrefab = e.upgradedPrefab,
                 cost = free ? 0 : e.cost,
+                rewardCoins = e.rewardCoins,
                 tooltipKey = string.IsNullOrEmpty(e.baseName) ? CleanName(e.upgradedPrefab.name) : null
             };
 
@@ -3398,7 +3415,7 @@ public class GameController : MonoBehaviour
             {
                 string cleanedName = child.name.Replace("(Clone)", "").Trim();
 
-                if (cleanedName == "White King")
+                if (cleanedName.Contains("White King"))
                 {
                     Debug.Log("King type detected: RegularKing");
                     return "RegularKing";
