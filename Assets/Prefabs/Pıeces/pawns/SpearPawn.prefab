@@ -99,7 +99,7 @@ GameObject:
   - component: {fileID: -5106758588030043498}
   - component: {fileID: -1272240310398973614}
   m_Layer: 0
-  m_Name: SpearP
+  m_Name: SpearPawn
   m_TagString: White
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
