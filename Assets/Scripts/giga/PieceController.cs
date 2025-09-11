@@ -44,6 +44,9 @@ public class PieceController : MonoBehaviour
     public GameObject activeShieldFx;
     [SerializeField] private bool isKing;             // tick this on your King prefab in Inspector
     public bool IsKing => isKing || name.Contains("King"); // name fallback if you prefer
+    private Animator landFx;
+    private SpriteRenderer pieceSR;
+    private SpriteRenderer landFxSR;
 
     #endregion
     //
@@ -60,9 +63,24 @@ public class PieceController : MonoBehaviour
         }
         // Store original color
         var sr = GetComponent<SpriteRenderer>();
+        pieceSR = GetComponent<SpriteRenderer>();
         if (sr != null)
             OriginalColor = sr.color;
+
+        landFx = transform.Find("FX_Land")?.GetComponent<Animator>();
+        landFxSR = landFx ? landFx.GetComponent<SpriteRenderer>() : null;
+
+        SyncFxSorting();
+    
     }
+    private void SyncFxSorting()
+{
+    if (pieceSR != null && landFxSR != null)
+    {
+        landFxSR.sortingLayerID = pieceSR.sortingLayerID;
+        landFxSR.sortingOrder   = pieceSR.sortingOrder - 1; // behind the piece
+    }
+}
     Transform GetKingTransform()
     {
         var container = (tag == "White" ? WhitePieces : BlackPieces).transform;
@@ -73,7 +91,7 @@ public class PieceController : MonoBehaviour
     void Start()
     {
         if (GameController == null) GameController = FindObjectOfType<GameController>();
-        if (this.name.Contains("Knight")) MoveSpeed *= 2;        
+        if (this.name.Contains("Knight")) MoveSpeed *= 2; 
     }
     // Update is called once per frame
     void Update()
@@ -1683,8 +1701,16 @@ public class PieceController : MonoBehaviour
         transform.position = original;
         return false;        
     }
+    private bool landFxTriggered = false;
     void MoveSideBySide()
     {
+        if (!landFxTriggered && landFx != null && (MovingX || MovingY))
+        {
+            SyncFxSorting();                 // keep FX behind
+            landFx.ResetTrigger("Land");
+            landFx.SetTrigger("Land");
+            landFxTriggered = true;          // <- prevents re-triggering each frame
+        }
         if (MovingY == true)
         {
             this.transform.SetPositionAndRotation(Vector3.Lerp(this.transform.position, newPositionY, Time.deltaTime * MoveSpeed), this.transform.rotation);
@@ -1693,16 +1719,18 @@ public class PieceController : MonoBehaviour
                 SnapToGrid();
                 MovingY = false;
                 MovingX = true;
+                landFxTriggered = false;
             }
         }
         if (MovingX == true)
         {
             this.transform.SetPositionAndRotation(Vector3.Lerp(this.transform.position, newPositionX, Time.deltaTime * MoveSpeed), this.transform.rotation);
             if (this.transform.position == newPositionX)
-            {
+            {                
                 this.transform.SetPositionAndRotation(newPositionX, this.transform.rotation);
                 SnapToGrid();
                 MovingX = false;
+                landFxTriggered = false;                
                 if (GameController.SelectedPiece != null)
                 {
                     GameController.DeselectPiece();
@@ -1721,6 +1749,13 @@ public class PieceController : MonoBehaviour
     }
     void MoveDiagonally()
     {
+        if (!landFxTriggered && landFx != null && MovingY)
+            {
+                SyncFxSorting();
+                landFx.ResetTrigger("Land");
+                landFx.SetTrigger("Land");
+                landFxTriggered = true;
+            }
         if (MovingY == true)
         {
             this.transform.SetPositionAndRotation(Vector3.Lerp(this.transform.position, newPositionX, Time.deltaTime * MoveSpeed), this.transform.rotation);
@@ -1730,6 +1765,7 @@ public class PieceController : MonoBehaviour
                 SnapToGrid();
                 MovingY = false;
                 MovingX = false;
+                landFxTriggered = false;
                 if (GameController.SelectedPiece != null)
                 {
                     GameController.DeselectPiece();

@@ -985,20 +985,18 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "~~Read plz uwu >w< :3 ~~\n\n--NOT BALANCED YET\n                                  
-    \n--Use cheatmode on top left to toggle ai, cheat win battles, add coins, lock/unlock
-    classes\n(dont use +battle it will break the game)\n--if you lock/unlock class
-    press aplly to save and use backtomenu button during battle to refresh\n--win 
-    by either checkmate or capture all enemies\n--loosing insta restarts from main
-    menu for now\n                                     BUGS that I know of;\n--surv
-    king upgrade adds bush count 1 turn late\n--Diffulty scales up to btl 10 after
-    it commits sudoku.\n--ai pieces dont react to knight king capture threats \n                                    
-    Changes from last time;\n--added class progression system (will be improved)\n--removed
-    king upgrades from regular upgrade shops\n--fixed getting stuck on checkmate\n--fixed
-    getting checkmate eventhough could defend with order action\n--fixed random ass
-    tile highlights\n--added back to menu and quitting buttons lmao\n--changed game
-    into resizeable window no more fullscreen\n--fixed shop errors when you try to
-    buy/reroll fast\n"
+  m_text: "~~Read plz uwu >w< :3 ~~\n                                   \n--Use cheatmode
+    on top left to toggle ai, cheat win battles, add coins, lock/unlock classes\n(dont
+    use +battle it will break the game)\n--if you lock/unlock class press aplly to
+    save and use backtomenu button during battle to refresh\n--win  by either checkmate
+    or capture all enemies\n--loosing insta restarts from main menu for now\n                                    
+    !!Known Bugs!!\n--surv king upgrade adds bush count 1 turn late\n--Diffulty scales
+    up to btl 10 after it commits sudoku.\n--ai pieces dont react to knight king
+    capture threats \n--moving the king in shop breaks the ai no idea why\n                                   
+    !! Changes from last time!!\n--added a menu finaly yay\n--scene was feeling empty
+    added a lot of stuff\n--small animations \n--QoL changes but forgot lmao\n\t\t                      
+    !!WorkinProgress!!\n--started on balancing\n--sound file are ready gona implement
+    soons\n--couple bosses inc on 5th and 10th battle\n--tutorials\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

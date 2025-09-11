@@ -7,6 +7,7 @@ TagManager:
   - White
   - Black
   - Board
+  - HidingBush
   layers:
   - Default
   - TransparentFX
@@ -15,7 +16,7 @@ TagManager:
   - Water
   - UI
   - Pixelate
-  - 
+  - vfx
   - 
   - 
   - 
