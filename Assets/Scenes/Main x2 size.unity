@@ -359,7 +359,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 00000100
+  unlockToggles: 01010101
   unlockNames:
   - CommandKing
   - SurvKing
@@ -6997,6 +6997,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa8dbd65f9d2589489338ce4dd74dfa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  VariantsPath: 
   Depth: 1
   Elo: 1320
   SkillLevel: 0
@@ -7646,8 +7647,6 @@ MonoBehaviour:
   startButton: {fileID: 893641952}
   gotoshopButton: {fileID: 1541793479}
   nextBattleButton: {fileID: 1233343361}
-  quitButton: {fileID: 0}
-  backToMenuButton: {fileID: 0}
   tooltipUI: {fileID: 2012406390}
   startBattleButton: {fileID: 2119214475}
   boardObject: {fileID: 2010157977}
@@ -17385,10 +17384,10 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1380550320}
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: e38f45ac53b6ff2458dea02320fa8c5d, type: 3}
+  m_audioClip: {fileID: 0}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -17536,6 +17535,14 @@ MonoBehaviour:
   - {fileID: 3685996481153642055, guid: b66b3c4fcdbb6a44382dc41d01c56fd3, type: 3}
   - {fileID: 4920591142558621477, guid: 991d7f9946bb2cb42bb36a0ed47a136b, type: 3}
   - {fileID: 2181321209377434333, guid: 78cd311d87609854199c281916af7cd2, type: 3}
+  LandFXPrefab: {fileID: 634425592091330085, guid: 1bb38ef6298920e43a508e4af7d9da0d,
+    type: 3}
+  LandFXLifetime: 1
+  LandFXZ: -0.45
+  LandFXOffset: {x: -0.2, y: 0}
+  LandFXLeadDistance: 0.02
+  MinLeadDelay: 0.02
+  EnableAIFX: 1
   StockfishAI: {fileID: 0}
   BlackIsAI: 1
   RandomizeWhitePieces: 0
@@ -22452,7 +22459,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 00000100
+  unlockToggles: 01010101
   unlockNames:
   - CommandKing
   - SurvKing

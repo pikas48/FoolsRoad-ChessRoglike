@@ -208,6 +208,25 @@ public class UpgradeChoiceCard : MonoBehaviour
         }
         gc?.OnUpgradeApplied(newObj);
         gc?.RefreshShopAreaAfterUpgrade();
+        try
+        {
+            // require: GameController.GenerateCurrentFEN() must be public
+            if (gc != null && gc.StockfishAI != null)
+            {
+                string fen = gc.GenerateCurrentFEN(); // make this method public in GameController
+                                                      // We don’t need move history here; engine gets exact position via FEN.
+                gc.StockfishAI.ApplyVariantForBoard(gc, fenToSync: fen, moveHistory: null);
+                Debug.Log("[Upgrade] Synced engine variant/position after upgrade.");
+            }
+            else
+            {
+                Debug.Log("[Upgrade] Skipped engine sync (gc or StockfishAI missing).");
+            }
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[Upgrade] Engine sync failed after upgrade: {ex.Message}");
+        }
     }
     public bool TryRebindFromBase()
     {

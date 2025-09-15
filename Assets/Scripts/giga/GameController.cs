@@ -1199,6 +1199,19 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //HELPERS//
+    public void SyncEngineNow()
+    {
+        if (StockfishAI == null) return;
+
+        // Preview what the engine *would* choose based on the active pieces
+        string preview = StockfishAI.ComputeVariantForBoard(this) ?? "(none)";
+
+        string fen = GenerateCurrentFEN();
+        StockfishAI.ApplyVariantForBoard(this, fenToSync: fen, moveHistory: null);
+
+        // Log before/after so you can see if it actually switched
+        Debug.Log($"[SyncEngineNow] variantPreview={preview} -> engineNow={StockfishAI.CurrentVariant} | turn={(WhiteTurn ? "w" : "b")} | FEN={fen}");
+    }
     private bool IsPawn(PieceController pc)
     {
         if (pc == null) return false;
@@ -1579,7 +1592,7 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //AI//    
-    string GenerateCurrentFEN()
+    public string GenerateCurrentFEN()
     {
         // rank, file
         char?[,] grid = new char?[8, 8];
@@ -1670,6 +1683,7 @@ public class GameController : MonoBehaviour
         if (type == "Bishop") return white ? 'B' : 'b';
         if (type == "Queen") return white ? 'Q' : 'q';
         if (type == "King" || pc.name.Contains("King")) return white ? 'K' : 'k';
+        if (pc.name.Contains("CavalryKUP")) return white ? 'J' : 'j';
 
         throw new System.NotSupportedException($"No FEN mapping for “{type}”");
         throw new System.NotSupportedException($"No FEN mapping for “{pc.name}”");
@@ -1785,7 +1799,7 @@ public class GameController : MonoBehaviour
             {
                 // If your client is still GetBestMove("", fen), change it to use the new overload.
                 best = StockfishAI.GetBestMove("", StartingFEN, allowed, depth: null, movetimeMs: null); // searchmoves
-                                                                      // best = StockfishAI.GetBestMove("", StartingFEN, allowed); // if your client expects path param first
+                // best = StockfishAI.GetBestMove("", StartingFEN, allowed); // if your client expects path param first
             }
             catch (System.Exception ex)
             {
@@ -1899,7 +1913,7 @@ public class GameController : MonoBehaviour
         return null;
     }
     // Brute-force allowed moves using your ValidateMovement (optimize later per piece type)
-    List<string> BuildAllowedBlackMoves()
+    List<string> BuildAllowedBlackMoves1() // old version
     {
         var allowed = new List<string>(64);
         foreach (Transform t in BlackPieces.transform)
@@ -1927,6 +1941,49 @@ public class GameController : MonoBehaviour
                 }
         }
         return allowed;
+    }
+    public List<string> BuildAllowedBlackMoves()
+    {
+        var legal = new HashSet<string>();                  // de-dup cheaply
+        bool blackInCheck = IsKingInCheckFor("Black");      // compute once
+
+        foreach (Transform child in BlackPieces.transform)
+        {
+            if (child == null || !child.gameObject.activeSelf) continue;
+            var pc = child.GetComponent<PieceController>();
+            if (pc == null) continue;
+
+            Vector3 from = child.position;
+            Vector2Int fromC = ChessUtils.WorldToCoord(from);
+            string fromUci = CoordsToUCI(fromC);
+
+            foreach (Transform square in Board.transform)
+            {
+                if (!square.CompareTag("Board")) continue;
+
+                var to = new Vector3(square.position.x, square.position.y, from.z);
+                if (!pc.ValidateMovement(from, to, out _, true)) continue;
+
+                // If currently in check, only allow moves that actually resolve it
+                if (blackInCheck && pc.IsInCheck(to)) continue;
+
+                Vector2Int toC = ChessUtils.WorldToCoord(to);
+                string uci = fromUci + CoordsToUCI(toC);
+
+                // simple promotion handling for Black pawns hitting rank 0
+                var type = pc.GetComponent<PieceType>()?.TypeName;
+                if (type == "Pawn" && toC.y == 0) uci += "q";
+
+                legal.Add(uci);
+            }
+        }
+        return legal.ToList();
+    }
+    private static string CoordsToUCI(Vector2Int c)
+    {
+        char file = (char)('a' + c.x);
+        char rank = (char)('1' + c.y);
+        return $"{file}{rank}";
     }
     public void RefreshKingDrivenUI()
     {
@@ -2477,6 +2534,7 @@ public class GameController : MonoBehaviour
     // Randomly initialize board setup
     public void InitializeRandomSetup()
     {
+        SyncEngineNow();
         #region
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();

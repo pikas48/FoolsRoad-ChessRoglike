@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using System;
 public class OpeningSequenceController : MonoBehaviour
 {
     #region
@@ -120,6 +121,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
+        
         /////
         if (!ProgressTracker.IsClassUnlocked(index))
         {
@@ -150,6 +152,7 @@ public class OpeningSequenceController : MonoBehaviour
         {
             Debug.LogWarning("Invalid class index: " + selectedClassIndex);
         }
+        gameController.SyncEngineNow();
 
         ActivateCam(idleCam); // Switch to idle camera
         roadMapObject.SetActive(true); // Show roadmap
@@ -263,6 +266,7 @@ public class OpeningSequenceController : MonoBehaviour
     [SerializeField] private Transform buttonsParent;
     IEnumerator AfterFlip()
     {
+        
         yield return new WaitForSeconds(pageFlipDuration);
         ActivateCam(selectClassCam);
         chooseText.SetActive(true);
@@ -305,6 +309,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator AfterSecondFlip()
     {
+        
         yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
         ActivateCam(battleCam); // Switch to battle camera
 
@@ -313,6 +318,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator BackToFlip()
     {
+        
         yield return new WaitForSeconds(camBlendDuration); // Wait for camera blend
         roadMapObject.SetActive(false); // Hide roadmap
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
@@ -320,6 +326,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator StampAndContinue(Vector3 position)
     {
+        gameController.SyncEngineNow();
         yield return new WaitForSeconds(0.3f); // Wait for stamp animation
 
         stampSpriteObject.transform.position = position; // Move static stamp
@@ -329,6 +336,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public IEnumerator FlipToBattle()
     {
+        gameController.SyncEngineNow();
         stampAnimator.gameObject.SetActive(false); // Hide stamp animator
 
         yield return new WaitForSeconds(roadmapDisplayTime); // Wait for roadmap display
