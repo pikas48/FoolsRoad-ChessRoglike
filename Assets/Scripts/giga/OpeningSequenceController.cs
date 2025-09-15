@@ -49,8 +49,6 @@ public class OpeningSequenceController : MonoBehaviour
     public Button startButton; // "Play" button
     public Button gotoshopButton; // Shop button
     public Button nextBattleButton; // Next Battle button
-    //public Button quitButton;
-    //public Button backToMenuButton;
     public TooltipUI tooltipUI; // Assign this in the Inspector
 
     [Header("Battle Start")]
@@ -261,9 +259,8 @@ public class OpeningSequenceController : MonoBehaviour
         ProgressTracker.ResetBattleCount(); // Optional: reset progress if needed
         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
     }
-    [SerializeField] private Transform classSelectRoot;  // drag your "Classselect" object here
-    [SerializeField] private Transform buttonsParent;    // drag the "buttons" child here
-
+    [SerializeField] private Transform classSelectRoot;
+    [SerializeField] private Transform buttonsParent;
     IEnumerator AfterFlip()
     {
         yield return new WaitForSeconds(pageFlipDuration);
@@ -312,9 +309,7 @@ public class OpeningSequenceController : MonoBehaviour
         ActivateCam(battleCam); // Switch to battle camera
 
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
-        StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
-        //StartCoroutine(ShowAfterBlend(quitButton.gameObject));
-        //StartCoroutine(ShowAfterBlend(backToMenuButton.gameObject));
+        StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend        
     }
     IEnumerator BackToFlip()
     {

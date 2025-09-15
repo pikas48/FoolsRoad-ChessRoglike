@@ -44,12 +44,8 @@ public class PieceController : MonoBehaviour
     public GameObject activeShieldFx;
     [SerializeField] private bool isKing;             // tick this on your King prefab in Inspector
     public bool IsKing => isKing || name.Contains("King"); // name fallback if you prefer
-    private Animator landFx;
-    private SpriteRenderer pieceSR;
-    private SpriteRenderer landFxSR;
-
+    
     #endregion
-    //
     void Awake()
     {
         GameController = FindObjectOfType<GameController>();
@@ -63,37 +59,21 @@ public class PieceController : MonoBehaviour
         }
         // Store original color
         var sr = GetComponent<SpriteRenderer>();
-        pieceSR = GetComponent<SpriteRenderer>();
+      
         if (sr != null)
-            OriginalColor = sr.color;
-
-        landFx = transform.Find("FX_Land")?.GetComponent<Animator>();
-        landFxSR = landFx ? landFx.GetComponent<SpriteRenderer>() : null;
-
-        SyncFxSorting();
-    
-    }
-    private void SyncFxSorting()
-{
-    if (pieceSR != null && landFxSR != null)
-    {
-        landFxSR.sortingLayerID = pieceSR.sortingLayerID;
-        landFxSR.sortingOrder   = pieceSR.sortingOrder - 1; // behind the piece
-    }
-}
+            OriginalColor = sr.color;          
+    }    
     Transform GetKingTransform()
     {
         var container = (tag == "White" ? WhitePieces : BlackPieces).transform;
         return container.Cast<Transform>()
                         .FirstOrDefault(t => t.name.Contains("King") && t.tag == tag);
     }
-    // Use this for initialization
     void Start()
     {
         if (GameController == null) GameController = FindObjectOfType<GameController>();
         if (this.name.Contains("Knight")) MoveSpeed *= 2; 
     }
-    // Update is called once per frame
     void Update()
     {
         if (GameController.IsInShopPhase) return;
@@ -1645,10 +1625,7 @@ public class PieceController : MonoBehaviour
         }
         return blockers;
     }
-    // helper btw
     private bool SameCell(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) < 0.01f && Mathf.Abs(a.y - b.y) < 0.01f;
-    // Finds a piece even if it’s visually hidden / different layer / collider off.
-    // Assumes you have a singleton or reference to the GameController that exposes the piece roots.
     private GameObject LookupAnyPieceAt(Vector3 pos)
     {
         var gc = GameController; // or however you access it
@@ -1701,16 +1678,8 @@ public class PieceController : MonoBehaviour
         transform.position = original;
         return false;        
     }
-    private bool landFxTriggered = false;
     void MoveSideBySide()
     {
-        if (!landFxTriggered && landFx != null && (MovingX || MovingY))
-        {
-            SyncFxSorting();                 // keep FX behind
-            landFx.ResetTrigger("Land");
-            landFx.SetTrigger("Land");
-            landFxTriggered = true;          // <- prevents re-triggering each frame
-        }
         if (MovingY == true)
         {
             this.transform.SetPositionAndRotation(Vector3.Lerp(this.transform.position, newPositionY, Time.deltaTime * MoveSpeed), this.transform.rotation);
@@ -1719,7 +1688,6 @@ public class PieceController : MonoBehaviour
                 SnapToGrid();
                 MovingY = false;
                 MovingX = true;
-                landFxTriggered = false;
             }
         }
         if (MovingX == true)
@@ -1730,7 +1698,6 @@ public class PieceController : MonoBehaviour
                 this.transform.SetPositionAndRotation(newPositionX, this.transform.rotation);
                 SnapToGrid();
                 MovingX = false;
-                landFxTriggered = false;                
                 if (GameController.SelectedPiece != null)
                 {
                     GameController.DeselectPiece();
@@ -1749,13 +1716,6 @@ public class PieceController : MonoBehaviour
     }
     void MoveDiagonally()
     {
-        if (!landFxTriggered && landFx != null && MovingY)
-            {
-                SyncFxSorting();
-                landFx.ResetTrigger("Land");
-                landFx.SetTrigger("Land");
-                landFxTriggered = true;
-            }
         if (MovingY == true)
         {
             this.transform.SetPositionAndRotation(Vector3.Lerp(this.transform.position, newPositionX, Time.deltaTime * MoveSpeed), this.transform.rotation);
@@ -1765,7 +1725,6 @@ public class PieceController : MonoBehaviour
                 SnapToGrid();
                 MovingY = false;
                 MovingX = false;
-                landFxTriggered = false;
                 if (GameController.SelectedPiece != null)
                 {
                     GameController.DeselectPiece();

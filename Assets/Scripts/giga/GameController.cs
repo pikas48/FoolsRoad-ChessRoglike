@@ -9,7 +9,8 @@ using TMPro; // For TextMeshPro UI components
 
 using static UnityEngine.GraphicsBuffer; // Static import for GraphicsBuffer
 using UnityEngine.Purchasing; // For in-app purchases (if used)
-using System.Runtime.Serialization.Formatters; // For serialization
+using System.Runtime.Serialization.Formatters;
+using System.Net.NetworkInformation; // For serialization
 
 // Main game controller class that manages the chess game
 public class GameController : MonoBehaviour
@@ -31,6 +32,23 @@ public class GameController : MonoBehaviour
     [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")] // Inspector tooltip
     public List<GameObject> BlackPrefabs; // Prefabs for spawning black pieces
     public List<GameObject> WhitePiecePrefabs; // Prefabs for white pieces
+    [Header("FX")]
+    public GameObject LandFXPrefab;         // assign your Land animation prefab in inspector
+    [Tooltip("How long before auto-destroying spawned Land FX")]
+    public float LandFXLifetime = 1.2f;     // tweak to match your animation length
+    [Tooltip("Z of the Land FX so it renders behind pieces (board is usually ~-0.5 for highlights)")]
+    public float LandFXZ = -0.45f;
+    [Tooltip("Offset from the piece/tile center to position the Land FX (XY only, in world units)")]
+    public Vector2 LandFXOffset = Vector2.zero;
+    [Header("Land FX Lead")]
+    [Tooltip("Play Land FX when the moving piece is this close to its destination (world units)")]
+    public float LandFXLeadDistance = 0.20f;   // tweak: 0.1–0.3 works well
+    [Tooltip("Safety: don't trigger earlier than this after the move starts (sec)")]
+    public float MinLeadDelay = 0.05f;         // avoids instant triggers on tiny hops
+    [Header("AI FX")]
+    public bool EnableAIFX = true;
+    // internal pool (optional simple reuse)
+    private readonly Queue<GameObject> _landFxPool = new Queue<GameObject>();
     #endregion
     //
     #region AI
@@ -956,7 +974,6 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //CLICKS//
-    // Handle clicking on a piece
     void HandlePieceClick(GameObject clicked)
     {
         if (isHidingSpotMode) return;
@@ -1011,10 +1028,13 @@ public class GameController : MonoBehaviour
             return;
         }
         // enemy capture
-        SelectedPiece.GetComponent<PieceController>()
-                     .MovePiece(clicked.transform.position);
+        var mover = SelectedPiece.GetComponent<PieceController>();
+        Vector3 dest = clicked.transform.position;              // capture square
+        mover.MovePiece(dest);
+        StartCoroutine(PlayLandFXNearArrival(mover, dest));
+        /*SelectedPiece.GetComponent<PieceController>()
+                     .MovePiece(clicked.transform.position);*/
     }
-    // Select a piece and show highlights
     public void SelectPiece(GameObject piece)
     {
         if (IsInShopPhase) return;
@@ -1057,6 +1077,7 @@ public class GameController : MonoBehaviour
             SelectedPiece = piece;
             var sr = piece.GetComponent<SpriteRenderer>();
             sr.color = Color.yellow;
+            PlayLandFXAt(piece.transform.position);
             var p = piece.transform.position;
             piece.transform.position = new Vector3(p.x, p.y, p.z); // -1 z changed
             ShowMoveHighlights();
@@ -1074,7 +1095,6 @@ public class GameController : MonoBehaviour
             }
         }
     }
-    // Deselect currently selected piece
     public void DeselectPiece()
     {
         if (SelectedPiece == null) return;
@@ -1101,14 +1121,81 @@ public class GameController : MonoBehaviour
         SelectedPiece = null;
         ClearMoveHighlights();
     }
-    // Destroy all move highlights
     public void ClearMoveHighlights()
     {
         foreach (var h in moveHighlights)
             Destroy(h);
         moveHighlights.Clear();
     }
-    // Remove all shield flags from pieces
+    void PlayLandFXAt(Vector3 worldPos)
+    {
+        if (LandFXPrefab == null) return;
+
+        // Apply offset
+        Vector3 posWithOffset = new Vector3(
+            worldPos.x + LandFXOffset.x,
+            worldPos.y + LandFXOffset.y,
+            LandFXZ
+        );
+
+        // get or create
+        GameObject fx = _landFxPool.Count > 0 ? _landFxPool.Dequeue() : Instantiate(LandFXPrefab);
+        fx.transform.position = posWithOffset;
+        fx.SetActive(true);
+
+        // trigger animation if Animator is present
+        var anim = fx.GetComponent<Animator>();
+        if (anim != null) anim.SetTrigger("Land");
+
+        StartCoroutine(ReturnLandFX(fx, LandFXLifetime));
+    }
+    IEnumerator ReturnLandFX(GameObject fx, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        if (fx != null)
+        {
+            fx.SetActive(false);
+            _landFxPool.Enqueue(fx);
+        }
+    }
+    IEnumerator PlayLandFXWhenStopped(PieceController pc, Vector3 destWorld)
+    {
+        if (pc == null) yield break;
+        // Wait until movement begins (in case MovePiece is instant)
+        yield return null;
+        // Wait while moving
+        while (pc != null && pc.IsMoving())
+            yield return null;
+
+        // Snap Z to board layer and play once
+        destWorld.z = LandFXZ;
+        PlayLandFXAt(destWorld);
+    }
+    IEnumerator PlayLandFXNearArrival(PieceController pc, Vector3 destWorld)
+    {
+        if (pc == null) yield break;
+
+        // Wait 1 frame so movement can begin
+        yield return null;
+
+        // Optional: tiny guard delay so very short moves don’t trigger immediately
+        if (MinLeadDelay > 0f) yield return new WaitForSeconds(MinLeadDelay);
+
+        // Wait until we're close enough to the destination OR movement ends (fallback)
+        while (pc != null && pc.IsMoving())
+        {
+            float dist = Vector3.Distance(pc.transform.position, destWorld);
+            if (dist <= LandFXLeadDistance) break;
+            yield return null;
+        }
+
+        // Play slightly before the final snap/stop
+        PlayLandFXAt(destWorld);
+
+        // (Optional) If you still want a second FX exactly on stop, you can add:
+        // while (pc != null && pc.IsMoving()) yield return null;
+        // PlayLandFXAt(destWorld);
+    }
     #endregion
     ///////////////
     #region //HELPERS//
@@ -1753,7 +1840,8 @@ public class GameController : MonoBehaviour
                 yield return null;
                 continue;
             }
-
+            if (EnableAIFX)
+            PlayLandFXAt(fromT.position);
             // 6) Execute the move
             bool moved = pc.MovePiece(target /*, promo if your MovePiece supports it */);
 
@@ -1766,12 +1854,22 @@ public class GameController : MonoBehaviour
                 if (wasPawn)
                     pc.Promote(target); // will no-op unless it’s actually on rank 8/1
             }
-
             if (!moved)
             {
                 Debug.LogError($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
                 EndTurn(); // safer than silently forcing “moved=true”
                 yield break;
+            }
+            if (EnableAIFX)
+            {
+                // Prefer a little "early" play for a natural feel:
+                StartCoroutine(PlayLandFXNearArrival(pc, target));
+
+                // Optional: if some AI moves snap instantly, ensure we still show FX:
+                StartCoroutine(AIFXTeleportFallback(pc, target));
+
+                // If you *prefer* exact landing (instead of early), use this instead:
+                // StartCoroutine(PlayLandFXWhenStopped(pc, target));
             }
 
             Debug.Log($"[AI Move] {fromT.name} {fromSq}→{toSq}");
@@ -1841,6 +1939,47 @@ public class GameController : MonoBehaviour
             SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
 
         UpdateBushUsesUI();                         // Show/Hide + update remaining count text
+    }
+    public void ApplyAIMoveWithFX(GameObject pieceGO, Vector3 destWorld, bool useLead = true)
+    {
+        if (pieceGO == null) return;
+
+        var pc = pieceGO.GetComponent<PieceController>();
+        if (pc == null) return;
+
+        // 1) AI "select" feel – play once at the FROM square (behind piece)
+        if (EnableAIFX)
+            PlayLandFXAt(pieceGO.transform.position);
+
+        // 2) Start the movement the same way you already do
+        pc.MovePiece(destWorld);
+
+        // 3) Destination FX (near-arrival or on-stop)
+        if (EnableAIFX)
+        {
+            if (useLead)
+            {
+                // plays a little earlier (you already added this coroutine)
+                StartCoroutine(PlayLandFXNearArrival(pc, destWorld));
+            }
+            else
+            {
+                // plays exactly when movement ends
+                StartCoroutine(PlayLandFXWhenStopped(pc, destWorld));
+            }
+        }
+
+        // 4) Fallback for instant teleports (if any AI moves snap with no IsMoving())
+        //    If the piece didn't start moving by next frame, just fire at dest.
+        StartCoroutine(AIFXTeleportFallback(pc, destWorld));
+    }
+    IEnumerator AIFXTeleportFallback(PieceController pc, Vector3 destWorld)
+    {
+        yield return null; // wait a frame to see if movement actually begins
+        if (pc != null && !pc.IsMoving() && EnableAIFX)
+        {
+            PlayLandFXAt(destWorld);
+        }
     }
     #endregion
     ///////////////
@@ -2661,8 +2800,16 @@ public class GameController : MonoBehaviour
             && !SelectedPiece.GetComponent<PieceController>().IsMoving())
         {
             var box = boxHit.collider.GetComponentInParent<BoxController>();
-            SelectedPiece.GetComponent<PieceController>()
-                         .MovePiece(box.transform.position);
+
+            var mover = SelectedPiece.GetComponent<PieceController>();
+            // resolve the exact snapped world pos you use for moving (sample below)
+            Vector3 target = new Vector3(box.transform.position.x, box.transform.position.y, SelectedPiece.transform.position.z);
+
+            // perform the move as you already do
+            mover.MovePiece(target);
+
+            // play Land once after movement fully finishes
+            StartCoroutine(PlayLandFXNearArrival(mover, target));
         }
     }
     [System.Serializable]
@@ -2720,31 +2867,12 @@ public class GameController : MonoBehaviour
 
         if (instantiateWhiteCo != null) StopCoroutine(instantiateWhiteCo);
         instantiateWhiteCo = StartCoroutine(InstantiateWhitePieces_Co(layout, battleNumber));
-
-        /*int placed = 0;
-        foreach (var data in layout.whitePieces)
-        {
-            GameObject prefab = WhitePiecePrefabs.FirstOrDefault(p => p.name == data.prefabName);
-            if (prefab != null)
-            {
-                GameObject piece = Instantiate(prefab, data.position, Quaternion.identity, WhitePieces.transform);
-                piece.name = prefab.name;
-                placed++;
-            }
-            else
-            {
-                Debug.LogWarning($"[LOAD] Missing prefab: {data.prefabName}");
-            }
-        }
-
-        Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
-        */
     }
     private IEnumerator InstantiateWhitePieces_Co(BoardLayout layout, int battleNumber)
     {
         // Let Destroy() complete
         yield return null; // or: yield return new WaitForEndOfFrame();
-
+        
         int placed = 0;
         foreach (var data in layout.whitePieces)
         {
@@ -2760,7 +2888,7 @@ public class GameController : MonoBehaviour
                 // optional: snap to your grid to avoid equality edge cases
                 var c = ChessUtils.WorldToCoord(piece.transform.position);
                 piece.transform.position = ChessUtils.CoordToWorld(c, piece.transform.position.z);
-
+                                
                 placed++;
             }
             else
@@ -3578,7 +3706,6 @@ public class GameController : MonoBehaviour
     }
 
     #endregion
-
 }
 
 /*
