@@ -355,7 +355,7 @@ public class GameController : MonoBehaviour
         ClearMoveHighlights();
     }
     // Check if white has a CommandKing
-    bool IsWhiteCommandKing()
+    public bool IsWhiteCommandKing()
     {
         foreach (Transform piece in WhitePieces.transform)
         {
@@ -3154,6 +3154,7 @@ public class GameController : MonoBehaviour
     }
     public void ExitShop()
     {
+        ShowOrder(); // restore command order UI
         IsInShopPhase = false; 
         if (shopAreaVisual) shopAreaVisual.SetActive(false);
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);

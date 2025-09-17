@@ -359,7 +359,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 00000100
+  unlockToggles: 01000100
   unlockNames:
   - CommandKing
   - SurvKing
@@ -9598,7 +9598,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -4
+  m_SortingOrder: -2
   m_Sprite: {fileID: 21300000, guid: 543f88f669861da43b3c796a71973e12, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 0.38039216}
   m_FlipX: 0
@@ -22584,7 +22584,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 00000100
+  unlockToggles: 01000100
   unlockNames:
   - CommandKing
   - SurvKing
