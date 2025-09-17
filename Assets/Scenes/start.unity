@@ -157,7 +157,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 6.43, y: -2.53}
+  m_AnchoredPosition: {x: 5.49, y: -3.32}
   m_SizeDelta: {x: 4.514, y: 3.9906}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &120619448
@@ -180,11 +180,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '----Upgraded pieces not tested enough use cheat to buy and upgrade more
-    pieces plz :3
-
-    ----bushes on surv class think works mostly fine but still
-    not sure about rooks with bushes'
+  m_text: "try to start regularly and progres through game plz\n\nty for help \n\nwill
+    send nudes for each bug found"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -962,7 +959,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.43, y: 1.78}
+  m_AnchoredPosition: {x: -2.46, y: 1.05}
   m_SizeDelta: {x: 17.48, y: 10}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1392219379
@@ -988,15 +985,11 @@ MonoBehaviour:
   m_text: "~~Read plz uwu >w< :3 ~~\n                                   \n--Use cheatmode
     on top left to toggle ai, cheat win battles, add coins, lock/unlock classes\n(dont
     use +battle it will break the game)\n--if you lock/unlock class press aplly to
-    save and use backtomenu button during battle to refresh\n--win  by either checkmate
-    or capture all enemies\n--loosing insta restarts from main menu for now\n                                    
-    !!Known Bugs!!\n--surv king upgrade adds bush count 1 turn late\n--Diffulty scales
-    up to btl 10 after it commits sudoku.\n--ai pieces dont react to knight king
-    capture threats \n--moving the king in shop breaks the ai no idea why\n                                   
-    !! Changes from last time!!\n--added a menu finaly yay\n--scene was feeling empty
-    added a lot of stuff\n--small animations \n--QoL changes but forgot lmao\n\t\t                      
-    !!WorkinProgress!!\n--started on balancing\n--sound file are ready gona implement
-    soons\n--couple bosses inc on 5th and 10th battle\n--tutorials\n"
+    save and use backtomenu button during battle to refresh\n                                   
+    !! Changes from last time!!\n--added a menu and tutorial ui finaly yay\n--scene
+    was feeling empty added a lot of stuff\n--small animations\n--giga changes on
+    the ai if it breaks send copy the log and send it to me plzzz\n\t\t                      
+    !!WorkinProgress!!\n--sound file are ready gona implement soons\n--bosses inc\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

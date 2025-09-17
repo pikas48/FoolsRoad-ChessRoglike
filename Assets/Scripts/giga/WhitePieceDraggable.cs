@@ -22,15 +22,30 @@ public class WhitePieceDraggable : MonoBehaviour
         if (!gc.IsInShopPhase) return;
         // are we dragging a piece that was on the board?
         _dragStartedFromBoard = (transform.parent == gc.WhitePieces.transform);
-
-        if (_dragStartedFromBoard /* && !gameObject.name.Contains("King") */ )
+        int cost = gc.GetPieceValue(gameObject);
+        if (_dragStartedFromBoard)
         {
-            int cost = gc.GetPieceValue(gameObject);
+            
             _previewRefund = GetSellRefund(cost);
 
             // show Spoils: X (+Y)
             gc.ShowCoinPreview(+_previewRefund);
         }
+        else
+        {
+            // BUY preview
+            if (ProgressTracker.Coins >= cost)
+            {
+                // Example: 6(-2)
+                gc.ShowCoinPreview(-cost);
+            }
+            else
+            {
+                // Optional: show red text if not enough coins
+                gc.ShowCoinPreview(-cost, insufficient:true);
+            }
+        }
+
         originalPos = transform.position;
         offset = originalPos - GetMouseWorldPos();
     }

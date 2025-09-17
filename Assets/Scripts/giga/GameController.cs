@@ -108,6 +108,7 @@ public class GameController : MonoBehaviour
     public PieceController defendChosenPawn = null; // Pawn selected for defend command
     private bool isDefendPointReserved = false; // Flag if defend point is reserved
     private List<GameObject> defendHighlights = new List<GameObject>(); // Highlights for defend positions
+
     [Header("Surv UI")] // Inspector header for SurvKing UI
     public Text BushUsesText; // UI text showing remaining bush uses
     public GameObject HidingBushPrefab; // Prefab for hiding bush objects
@@ -123,15 +124,21 @@ public class GameController : MonoBehaviour
     [SerializeField] public GameObject shopAreaVisual; // Visual container for shop area
     [SerializeField] private GameObject shopSlotPrefab; // Prefab for shop slots
 
+    [Header("Coin UI Colors")]
+    [SerializeField] private Color normalCoinColor = Color.white;
+    [SerializeField] private Color insufficientCoinColor = new Color(1f, 0.4f, 0.4f);
+    [SerializeField] private Color gainCoinColor = new Color(0.5f, 1f, 0.5f);
+
     public enum ShopMode { Store, Upgrade } // Enum for shop modes
     [SerializeField] private ShopMode currentShopMode = ShopMode.Store; // Current shop mode
-    // Tabs to switch between modes
+
     [Header("Shop Tabs")] // Inspector header
     [SerializeField] private UnityEngine.UI.Button shopTabButton; // Button for store tab
     [SerializeField] private UnityEngine.UI.Button upgradeTabButton; // Button for upgrade tab
     [SerializeField] private UnityEngine.UI.Button rerollButton;
     private bool _shopBusy = false;
     public bool IsShopBusy => _shopBusy;
+
     [Header("Upgrade Tooltip (custom)")] // Inspector header
     public UpgradeTooltipSimple UpgradeTooltipUI; // Custom tooltip for upgrades
     public UpgradeTooltipEntry[] UpgradeTooltipList; // Array of upgrade tooltip entries
@@ -2962,6 +2969,7 @@ public class GameController : MonoBehaviour
     ///////////////
     #region //SHOP//
     private int _coinPreviewDelta = 0;
+    private bool _coinPreviewInsufficient = false;
     bool IsForcedUpgradeRoundNow()
     {
         bool f4 = (ProgressTracker.BattleCount == 4) && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0;
@@ -2971,6 +2979,24 @@ public class GameController : MonoBehaviour
     public void UpdateCoinUI()
     {
         if (coinText == null) return;
+
+        int current = ProgressTracker.Coins;
+        if (_coinPreviewDelta != 0)
+        {
+            int after = current + _coinPreviewDelta;
+            string sign = _coinPreviewDelta > 0 ? "+" : "";
+            coinText.text = $"{current} ({sign}{_coinPreviewDelta})";
+
+              // color: green for gain, red for insufficient cost, otherwise normal
+            coinText.color = (_coinPreviewDelta > 0)
+            ? gainCoinColor
+            : (_coinPreviewInsufficient ? insufficientCoinColor : Color.white);
+        }
+        else
+        {
+            coinText.text = current.ToString();
+            coinText.color = Color.white;
+        }
 
         if (!IsInShopPhase)
         {
@@ -2983,22 +3009,28 @@ public class GameController : MonoBehaviour
         {
             string sign = _coinPreviewDelta > 0 ? "+" : "";
             coinText.text = $"Spoils: {ProgressTracker.Coins} ({sign}{_coinPreviewDelta})";
+            coinText.color = (_coinPreviewDelta > 0)
+            ? gainCoinColor
+            : (_coinPreviewInsufficient ? insufficientCoinColor : Color.white);
         }
         else
         {
             coinText.text = $"Spoils: {ProgressTracker.Coins}";
+            coinText.color = Color.white;
         }
     }
-    public void ShowCoinPreview(int delta)
+    public void ShowCoinPreview(int delta, bool insufficient = false)
     {
         _coinPreviewDelta = delta;
+        _coinPreviewInsufficient = insufficient;
         UpdateCoinUI();
     }
     public void ClearCoinPreview()
     {
-        if (_coinPreviewDelta != 0)
+        if (_coinPreviewDelta != 0 || _coinPreviewInsufficient)
         {
             _coinPreviewDelta = 0;
+            _coinPreviewInsufficient = false;
             UpdateCoinUI();
         }
     }
