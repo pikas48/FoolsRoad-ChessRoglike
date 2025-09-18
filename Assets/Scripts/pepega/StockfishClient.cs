@@ -2,33 +2,156 @@
 using System.IO;
 using UnityEngine;
 using System.Linq;
+using System.Collections.Generic;
 
 public class StockfishClient : MonoBehaviour
 {
     private Process _proc;
     private StreamWriter _stdin;
     private StreamReader _stdout;
-
-    // Track what variant the engine is currently set to (so we only switch when needed)
     private string _currentVariant = null;
-
-    // Optional: point to your variants.ini in the Inspector (leave empty if not needed)
     [Tooltip("Optional full path to variants.ini; leave blank if engine already knows the path")]
     public string VariantsPath = "";
-
     //min 1 max infinite
     [Tooltip("Depth to search at each turn")]
-    public int Depth = 1;
-
+    public int Depth = 2;
     //min 1320 max 3190
     [Tooltip("Target playing strength, in Elo (e.g. 1350)")]
-    public int Elo = 1320;
-
+    public int Elo = 1400;
     [Tooltip("Skill Level (0 = weakest … 20 = strongest)")]
-    public int SkillLevel = 0;
+    public int SkillLevel = 1;
     public string CurrentVariant => _currentVariant ?? "(unset)";
+    [UnityEngine.SerializeField]
+    private string variantsIniPathOverride = "";
+    private static readonly HashSet<char> BaseFenLetters = new HashSet<char>(
+        "prnbqkPRNBQK".ToCharArray()
+    );
+    private readonly Dictionary<string, HashSet<char>> variantCustomLettersCache =
+    new Dictionary<string, HashSet<char>>(System.StringComparer.OrdinalIgnoreCase);
+    public IReadOnlyCollection<char> GetAllowedFenLetters()
+    {
+        var set = new HashSet<char>(BaseFenLetters);
+        foreach (var c in GetCustomLettersForVariant(CurrentVariant))
+            set.Add(c);
+        return set;
+    }
+    private IEnumerable<char> GetCustomLettersForVariant(string variant)
+    {
+        if (string.IsNullOrWhiteSpace(variant))
+            yield break;
 
-    // Let other scripts ask "what variant would you choose right now?" without changing anything
+        if (!variantCustomLettersCache.TryGetValue(variant, out var letters))
+        {
+            letters = LoadCustomLettersFromIni(variant);
+            variantCustomLettersCache[variant] = letters; // cache even if empty
+        }
+
+        foreach (var c in letters)
+            yield return c;
+    }
+    private HashSet<char> LoadCustomLettersFromIni(string variant)
+    {
+        var result = new HashSet<char>();
+
+        string iniPath = ResolveVariantsIniPath();
+        if (string.IsNullOrEmpty(iniPath) || !System.IO.File.Exists(iniPath))
+        {
+            UnityEngine.Debug.LogWarning($"[StockfishClient] variants.ini not found at {iniPath}. Using base FEN set only.");
+            return result;
+        }
+
+        try
+        {
+            // Very small INI scanner: find the section [variant:chess],
+            // then collect lines like: customPiece1 = j:C
+            // We add the left letter ('j') in both cases (j/J).
+            string[] lines = System.IO.File.ReadAllLines(iniPath);
+            string targetHeader = $"[{variant}:chess]";
+            bool inSection = false;
+
+            foreach (var rawLine in lines)
+            {
+                var line = rawLine.Trim();
+
+                // Section detection
+                if (line.StartsWith("[") && line.EndsWith("]"))
+                {
+                    inSection = string.Equals(line, targetHeader, System.StringComparison.OrdinalIgnoreCase);
+                    continue;
+                }
+                if (!inSection) continue;
+
+                // Stop when next section begins
+                if (line.StartsWith("[") && line.EndsWith("]")) break;
+
+                // Skip comments / blanks
+                if (line.Length == 0 || line.StartsWith("#") || line.StartsWith(";")) continue;
+
+                // Parse: customPieceX = <letter>:<descriptor>
+                // examples: "customPiece1 = j:C", "customPiece2 = k:KC"
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+
+                string key = line.Substring(0, eq).Trim();
+                string val = line.Substring(eq + 1).Trim();
+
+                if (!key.StartsWith("customPiece", System.StringComparison.OrdinalIgnoreCase)) continue;
+
+                int colon = val.IndexOf(':');
+                if (colon <= 0) continue;
+
+                string letterPart = val.Substring(0, colon).Trim(); // e.g. "j"
+                if (letterPart.Length != 1) continue;
+
+                char lower = letterPart[0];
+                char upper = char.ToUpperInvariant(lower);
+                char lowerCase = char.ToLowerInvariant(lower);
+
+                // Don’t add standard letters again (harmless but tidy)
+                if (!BaseFenLetters.Contains(lowerCase)) result.Add(lowerCase);
+                if (!BaseFenLetters.Contains(upper)) result.Add(upper);
+            }
+        }
+        catch (System.Exception ex)
+        {
+            UnityEngine.Debug.LogWarning($"[StockfishClient] Failed to parse variants.ini: {ex.Message}");
+        }
+
+        return result;
+    }
+    private string ResolveVariantsIniPath()
+    {
+        if (!string.IsNullOrWhiteSpace(variantsIniPathOverride))
+            return variantsIniPathOverride;
+
+        try
+        {
+            // 1) Your actual folder structure: StreamingAssets/stockfish/src/variants
+            string p = Path.Combine(Application.streamingAssetsPath, "stockfish", "src", "variants.ini");
+            if (File.Exists(p))
+                return p;
+            p = Path.Combine(Application.streamingAssetsPath, "stockfish", "src", "variants");
+            if (File.Exists(p))
+                return p;
+
+            // 2) Common alternative: StreamingAssets/variants.ini
+            p = Path.Combine(Application.streamingAssetsPath, "variants.ini");
+            if (File.Exists(p))
+                return p;
+
+            // 3) Fallback: StreamingAssets/variants (without extension)
+            p = Path.Combine(Application.streamingAssetsPath, "variants");
+            if (File.Exists(p))
+                return p;
+
+            // Nothing found
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
     public string ComputeVariantForBoard(GameController gc)
     {
         return DecideVariantNameFromBoard(gc);
@@ -145,7 +268,7 @@ public class StockfishClient : MonoBehaviour
         UnityEngine.Debug.Log($"[SF] Switched variant -> {variantName} (engine reset)");
     }
     public string GetBestMove(string moveHistory, string fen, System.Collections.Generic.IEnumerable<string> searchMoves,
-                              int? depth = null, int? movetimeMs = null)
+    int? depth = null, int? movetimeMs = null)
     {
         // Send the current position (fen or startpos + moves)
         string cmd = !string.IsNullOrEmpty(fen) ? $"position fen {fen}" : "position startpos";
@@ -195,7 +318,6 @@ public class StockfishClient : MonoBehaviour
         if (i >= 0) n = n.Substring(0, i);
         return n.Trim();
     }
-
     void OnApplicationQuit()
     {
         if (_proc != null && !_proc.HasExited)
@@ -205,6 +327,7 @@ public class StockfishClient : MonoBehaviour
         }
     }
 }
+
 
 #region 
 /*  OLD VERSION - using stockfish directly

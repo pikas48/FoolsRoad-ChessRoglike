@@ -1621,14 +1621,12 @@ public class GameController : MonoBehaviour
                 Debug.LogWarning($"FEN: {t.name} at {t.position} is off-board → skipped.");
                 return;
             }
-
             var pc = t.GetComponent<PieceController>();
             if (pc == null)
             {
                 Debug.LogWarning($"FEN: {t.name} has no PieceController → skipped.");
                 return;
             }
-
             char code;
             try
             {
@@ -1639,13 +1637,11 @@ public class GameController : MonoBehaviour
                 Debug.LogError($"FEN: Unrecognized piece “{pc.name}” → {ex.Message} → skipped.");
                 return;
             }
-
-            if ("prnbqkPRNBQK".IndexOf(code) < 0)
+            if (!IsAllowedFenPiece(code))
             {
                 Debug.LogError($"FEN: Mapper returned invalid code '{code}' for {pc.name} → skipped.");
                 return;
             }
-
             if (grid[r, f] != null)
             {
                 Debug.LogWarning($"FEN: Square conflict at {f},{r} → overwriting {grid[r, f]} with {code}.");
@@ -1686,14 +1682,27 @@ public class GameController : MonoBehaviour
 
         if (type == "Pawn") return white ? 'P' : 'p';
         if (type == "Rook") return white ? 'R' : 'r';
-        if (type == "Knight") return white ? 'N' : 'n';
+        if (pc.name.Contains("CavalryKUP")) return white ? 'J' : 'j';
+        if (type == "Knight" && !pc.name.Contains("CavalryKUP")) return white ? 'N' : 'n';
         if (type == "Bishop") return white ? 'B' : 'b';
         if (type == "Queen") return white ? 'Q' : 'q';
         if (type == "King" || pc.name.Contains("King")) return white ? 'K' : 'k';
-        if (pc.name.Contains("CavalryKUP")) return white ? 'J' : 'j';
+        
 
         throw new System.NotSupportedException($"No FEN mapping for “{type}”");
         throw new System.NotSupportedException($"No FEN mapping for “{pc.name}”");
+    }
+    private bool IsAllowedFenPiece(char code)
+    {
+        // Base letters if engine not ready
+        const string baseAllowed = "prnbqkPRNBQK";
+
+        if (StockfishAI == null)
+            return baseAllowed.IndexOf(code) >= 0;
+
+        // Ask engine client for full set (base + custom from variants.ini)
+        var allowed = StockfishAI.GetAllowedFenLetters();
+        return allowed.Contains(code);
     }
     public int GetPieceValue(GameObject go)
     {
@@ -2037,6 +2046,20 @@ public class GameController : MonoBehaviour
         //    If the piece didn't start moving by next frame, just fire at dest.
         StartCoroutine(AIFXTeleportFallback(pc, destWorld));
     }
+    public void SyncVariantAfterClassSelection()
+    {
+        // fire-and-forget
+        StartCoroutine(SyncVariantNextFrame());
+    }
+    private System.Collections.IEnumerator SyncVariantNextFrame()
+    {
+        // Wait a frame (and end-of-frame) so the selected king is definitely active in the hierarchy
+        yield return null;
+        yield return new WaitForEndOfFrame();
+
+        // Now push FEN and variant into the engine
+        SyncEngineNow();  // calls GenerateCurrentFEN + ApplyVariantForBoard
+    }
     IEnumerator AIFXTeleportFallback(PieceController pc, Vector3 destWorld)
     {
         yield return null; // wait a frame to see if movement actually begins
@@ -2161,7 +2184,6 @@ public class GameController : MonoBehaviour
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
     }
-    // Prevents declaring checkmate if ANY special piece/command could still resolve the check.
     private bool CanResolveCheckWithDefend()
     {
         // --- Find White king (whatever its variant is called) ---
@@ -2469,9 +2491,20 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            // Normal rounds: show tabs and wait for the player to choose
-            if (shopTabButton) shopTabButton.gameObject.SetActive(true);
-            if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+            if (!HasAnyUpgradeAvailable())
+            {
+                // No valid upgrades -> hide tabs and go to Store automatically
+                if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+                if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+                SwitchShopMode(ShopMode.Store);
+            }
+            else
+            {
+                // Upgrades are possible -> let the player choose
+                if (shopTabButton) shopTabButton.gameObject.SetActive(true);
+                if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+                // (optional) upgradeTabButton.interactable = true; // it will be anyway
+            }
         }
     }
     #endregion
@@ -3069,6 +3102,8 @@ public class GameController : MonoBehaviour
         else
         {
             GenerateUpgradePieces();
+            if (currentShopMode == ShopMode.Upgrade && (shopSlots == null || shopSlots.Count == 0))
+            rerollButton.gameObject.SetActive(false);
         }
     }
     public void RerollShop()
@@ -3382,6 +3417,7 @@ public class GameController : MonoBehaviour
         if (candidates.Count == 0)
         {
             Debug.LogWarning("[UpgradeShop] No eligible upgrade entries for current board/king.");
+            if (rerollButton) rerollButton.gameObject.SetActive(false);
             return;
         }
 
@@ -3625,6 +3661,10 @@ public class GameController : MonoBehaviour
                 slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, shopZFront);
             }
         }
+        if (currentShopMode == ShopMode.Upgrade && (shopSlots == null || shopSlots.Count == 0))
+        {
+            if (rerollButton) rerollButton.gameObject.SetActive(false);
+        }
     }
     string GetCurrentKingName()
     {
@@ -3646,10 +3686,40 @@ public class GameController : MonoBehaviour
         //Debug.Log("No King found — defaulting to RegularKing");
         return "RegularKing"; // fallback
     }
-    private void ShowShopTabs()
+    public void ShowShopTabs()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(true);
-        if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+        if (upgradeTabButton)
+        {
+            upgradeTabButton.gameObject.SetActive(true);
+            upgradeTabButton.interactable = HasAnyUpgradeAvailable();
+        }
+    }
+    private bool HasAnyUpgradeAvailable()
+    {
+        var king = GetCurrentKingType();
+
+        // Forced rounds first (these ignore the board state)
+        if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0)
+            return forcedBattle4Pool.Any(e => e != null && e.upgradedPrefab != null &&
+                                              (e.requiredKing == ShopPieceEntry.RequiredKingType.Any || e.requiredKing == king));
+
+        if (ProgressTracker.BattleCount == 9 && forcedBattle9Pool != null && forcedBattle9Pool.Count > 0)
+            return forcedBattle9Pool.Any(e => e != null && e.upgradedPrefab != null &&
+                                              (e.requiredKing == ShopPieceEntry.RequiredKingType.Any || e.requiredKing == king));
+
+        // Normal weighted upgrade round: require a matching base piece on the board
+        foreach (var e in upgradePool)
+        {
+            if (e == null || e.upgradedPrefab == null) continue;
+            if (e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
+
+            string baseClean = CleanName(e.baseName);
+            bool anyTarget = WhitePieces.transform.Cast<Transform>()
+                             .Any(t => t.gameObject.activeSelf && CleanName(t.name) == baseClean);
+            if (anyTarget) return true;
+        }
+        return false;
     }
     private void HideShopTabs()
     {
@@ -3716,14 +3786,12 @@ public class GameController : MonoBehaviour
                 Destroy(mb);
         }
     }
-    // Helper container for weighted sampling
     private class WeightedCandidate
     {
         public GameObject piece;          // piece on the board to upgrade
         public UpgradeDefinition def;     // its upgrade data (contains weight)
         public int weight;                // >= 1
     }
-    // Weighted sample without replacement
     private List<WeightedCandidate> WeightedSampleNoReplacement(List<WeightedCandidate> pool, int k)
     {
         var result = new List<WeightedCandidate>(k);

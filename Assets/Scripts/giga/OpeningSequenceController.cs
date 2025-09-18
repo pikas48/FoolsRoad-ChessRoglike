@@ -121,15 +121,11 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
-        
-        /////
         if (!ProgressTracker.IsClassUnlocked(index))
         {
             Debug.Log("[Unlocks] Class is locked.");
             return;
         }
-        /////
-
         selectedClassIndex = index;
         Debug.Log("Class selected: " + index); // Log selected class
 
@@ -175,6 +171,8 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnStartBattleClicked()
     {
+        GameController gc = FindObjectOfType<GameController>();
+        if (gc != null) gc.SyncVariantAfterClassSelection();
 
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);
 

@@ -860,20 +860,10 @@ public class PieceController : MonoBehaviour
         }
         if (this.name.Contains("CavalryKUP"))
         {
-            bool extendedL =
-                (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 3) ||
-                (Mathf.Abs(oldPosition.x - newPosition.x) == 3 && Mathf.Abs(oldPosition.y - newPosition.y) == 1);
-
-            if (extendedL)
+            if ((Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 3) ^
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 3 && Mathf.Abs(oldPosition.y - newPosition.y) == 1))
             {
-                encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
-
-                // cannot land on own piece
-                if (encounteredEnemy != null && encounteredEnemy.tag == this.tag)
-                {
-                    isValid = false;
-                }
-                else if (excludeCheck || !IsInCheck(newPosition))
+                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
                 {
                     isValid = true;
                 }
@@ -895,58 +885,59 @@ public class PieceController : MonoBehaviour
         if (this.name.Contains("ArcherP"))
         {
             bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
-
-            // Convert to grid coordinates (if needed)
             int oldFile = Mathf.RoundToInt(oldPosition.x - ChessUtils.MinCoord);
             int oldRank = Mathf.RoundToInt(oldPosition.y - ChessUtils.MinCoord);
             int newFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
             int newRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
-
-            GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
-
-            // =========================
-            // FORWARD NON-CAPTURE MOVES
-            // =========================
-            if (oldFile == newFile && otherPiece == null)
+            GameObject target = GetPieceOnPosition(newPosition.x, newPosition.y);
+            encounteredEnemy = null; // set only on real capture
+            // forward move(s): like a pawn (no capture)
+            if (oldFile == newFile && target == null)
             {
-                if (
-                    (this.tag == "White" && (newRank == oldRank + 1 || (boosted && newRank == oldRank + 2))) ||
-                    (this.tag == "Black" && (newRank == oldRank - 1 || (boosted && newRank == oldRank - 2)))
-                   )
+                // 1-step forward
+                bool oneStep = (this.tag == "White" && newRank == oldRank + 1) ||
+                               (this.tag == "Black" && newRank == oldRank - 1);
+                // boosted 2-step forward (must have clear intermediate square)
+                bool twoStep = false;
+                if (boosted)
+                {
+                    // compute intermediate square world pos
+                    int midRank = (this.tag == "White") ? oldRank + 1 : oldRank - 1;
+                    Vector3 midWorld = ChessUtils.CoordToWorld(new Vector2Int(oldFile, midRank), oldPosition.z);
+                    bool midEmpty = GetPieceOnPosition(midWorld.x, midWorld.y) == null;
+                    twoStep = midEmpty &&
+                        ((this.tag == "White" && newRank == oldRank + 2) ||
+                         (this.tag == "Black" && newRank == oldRank - 2));
+                }
+                if (oneStep || twoStep)
                 {
                     if (excludeCheck || !IsInCheck(newPosition))
-                    {
-                        isValid = true;
-                    }
+                        return true;
                 }
             }
-
-            // =========================
-            // DIAGONAL CAPTURES - 1 tile
-            // =========================
-            else if (otherPiece != null && otherPiece.tag != this.tag)
+            // captures: 1-diagonal or 2-diagonal only if an enemy is on the landing square
+            else if (target != null && target.tag != this.tag)
             {
-                bool isOneDiag =
+                bool oneDiag =
+                    Mathf.Abs(newFile - oldFile) == 1 &&
                     ((this.tag == "White" && newRank == oldRank + 1) ||
-                     (this.tag == "Black" && newRank == oldRank - 1))
-                    && Mathf.Abs(newFile - oldFile) == 1;
+                     (this.tag == "Black" && newRank == oldRank - 1));
 
-                bool isTwoDiag =
+                bool twoDiag =
+                    Mathf.Abs(newFile - oldFile) == 2 &&
                     ((this.tag == "White" && newRank == oldRank + 2) ||
-                     (this.tag == "Black" && newRank == oldRank - 2))
-                    && Mathf.Abs(newFile - oldFile) == 2
-                    && !otherPiece.name.Contains("King");
-
-                if (isOneDiag || isTwoDiag)
+                     (this.tag == "Black" && newRank == oldRank - 2)) &&
+                    !target.name.Contains("King");  // can't snipe kings
+                if (oneDiag || twoDiag)
                 {
                     if (excludeCheck || !IsInCheck(newPosition))
                     {
-                        isValid = true;
+                        encounteredEnemy = target;  // actually a capture
+                        return true;
                     }
                 }
             }
-
-            encounteredEnemy = otherPiece;
+            return false;
         }
         if (this.name.Contains("SpearP"))
         {
