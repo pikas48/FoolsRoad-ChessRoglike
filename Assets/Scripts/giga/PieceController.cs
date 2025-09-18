@@ -1633,9 +1633,9 @@ public class PieceController : MonoBehaviour
     public bool IsInCheck(Vector3 potentialPosition) => IsInCheck(potentialPosition, null);
     public bool IsInCheck(Vector3 potentialPosition, GameObject[] ignore)
     {
-        //bool isInCheck = false;
         Vector3 original = transform.position;
-        transform.position = new Vector3(potentialPosition.x, potentialPosition.y, original.z);
+        var originalZ = original.z;
+        transform.position = new Vector3(potentialPosition.x, potentialPosition.y, originalZ);
         var kingT = GetKingTransform();
         if (kingT == null)
         {
@@ -1645,29 +1645,45 @@ public class PieceController : MonoBehaviour
         }
         Vector3 kingPos = kingT.position;
         var enemyContainer = (tag == "White" ? BlackPieces : WhitePieces).transform;
+        GameObject captured = null;
+        bool capturedWasActive = false;
         foreach (Transform enemy in enemyContainer)
         {
             var eg = enemy.gameObject; ///////
-            if (!eg.activeSelf) continue; //////////
-            // skip any “ignored” pieces
-            if (ignore != null && ignore.Contains(enemy.gameObject))
-                continue;
+            if (!eg.activeSelf) continue;
+            if (ignore != null && ignore.Contains(enemy.gameObject)) continue;
 
-            // if we’re hypothetically capturing this enemy with our move, skip it
             if (Mathf.Approximately(enemy.position.x, potentialPosition.x) &&
-            Mathf.Approximately(enemy.position.y, potentialPosition.y))
-            continue;
+                Mathf.Approximately(enemy.position.y, potentialPosition.y))
+            {
+                captured = eg;
+                capturedWasActive = eg.activeSelf;
+                eg.SetActive(false); // critical: unblock lines for other enemies
+                break;
+            }
+        }
+        // Scan enemy attacks (pseudo-legal)
+        foreach (Transform enemy in enemyContainer)
+        {
+            var eg = enemy.gameObject;
+            if (!eg.activeSelf) continue;
 
-                // Does this enemy ATTACK our king’s square (pseudo-legal: ignore their own king safety)?
+            // skip any explicitly ignored pieces
+            if (ignore != null && ignore.Contains(eg)) continue;
+
             var epc = eg.GetComponent<PieceController>();
             if (epc != null && epc.ValidateMovement(enemy.position, kingPos, out _, true))
             {
+                // restore and report check
+                if (captured != null && capturedWasActive) captured.SetActive(true);
                 transform.position = original;
                 return true;
             }
         }
+        // restore and report safe
+        if (captured != null && capturedWasActive) captured.SetActive(true);
         transform.position = original;
-        return false;        
+        return false;
     }
     void MoveSideBySide()
     {

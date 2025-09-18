@@ -1856,11 +1856,13 @@ public class GameController : MonoBehaviour
             var coords = ChessUtils.UCIToCoords(coreUci);
             var target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
 
-            // 5) Final safety check (should already be legal thanks to searchmoves)
-            if (!pc.ValidateMovement(fromT.position, target, out _, true))
+            // 5) Final safety check (shape + king safety)
+            bool pseudoLegal = pc.ValidateMovement(fromT.position, target, out _, true);
+            bool kingSafe    = !pc.IsInCheck(target);
+            if (!pseudoLegal || !kingSafe)
             {
                 aiRetries++;
-                Debug.LogWarning($"Engine returned illegal move {best}, retry #{aiRetries}; trying again…");
+                Debug.LogWarning($"Engine returned illegal/unsafe move {best}, retry #{aiRetries}; trying again…");
                 if (aiRetries >= MAX_AI_RETRIES)
                 {
                     Debug.LogError($"[DoAIMove] Invalid after {aiRetries} retries — FEN {StartingFEN}");
@@ -1870,6 +1872,7 @@ public class GameController : MonoBehaviour
                 yield return null;
                 continue;
             }
+
             if (EnableAIFX)
             PlayLandFXAt(fromT.position);
             // 6) Execute the move
@@ -1912,7 +1915,6 @@ public class GameController : MonoBehaviour
             yield break;
         }
     }
-    // Finds a piece using rounding-tolerant square comparison (avoids float drift issues)
     Transform FindByUCI(Transform root, string uci)
     {
         foreach (Transform t in root)
@@ -1928,40 +1930,9 @@ public class GameController : MonoBehaviour
         }
         return null;
     }
-    // Brute-force allowed moves using your ValidateMovement (optimize later per piece type)
-    List<string> BuildAllowedBlackMoves1() // old version
-    {
-        var allowed = new List<string>(64);
-        foreach (Transform t in BlackPieces.transform)
-        {
-            if (!t.gameObject.activeSelf) continue;
-            var pc = t.GetComponent<PieceController>();
-            string from = ChessUtils.PosToUCI(t.position);
-            string type = pc.GetComponent<PieceType>()?.TypeName;
-            bool isPawn = (type == "Pawn") || pc.name.Contains("Pawn");
-
-            for (int f = 0; f < 8; f++)
-                for (int r = 0; r < 8; r++)
-                {
-                    var target = ChessUtils.CoordToWorld(new Vector2Int(f, r), t.position.z);
-                    if (pc.ValidateMovement(t.position, target, out _, true))
-                    {
-                        string to = ChessUtils.FileRankToUCI(f, r);
-
-                        // Add promotion suffix if a BLACK pawn reaches rank 0
-                        if (isPawn && r == 0)
-                            allowed.Add(from + to + "q"); // default promote to queen
-                        else
-                            allowed.Add(from + to);
-                    }
-                }
-        }
-        return allowed;
-    }
     public List<string> BuildAllowedBlackMoves()
     {
         var legal = new HashSet<string>();                  // de-dup cheaply
-        bool blackInCheck = IsKingInCheckFor("Black");      // compute once
 
         foreach (Transform child in BlackPieces.transform)
         {
@@ -1981,7 +1952,7 @@ public class GameController : MonoBehaviour
                 if (!pc.ValidateMovement(from, to, out _, true)) continue;
 
                 // If currently in check, only allow moves that actually resolve it
-                if (blackInCheck && pc.IsInCheck(to)) continue;
+                if (pc.IsInCheck(to)) continue;
 
                 Vector2Int toC = ChessUtils.WorldToCoord(to);
                 string uci = fromUci + CoordsToUCI(toC);
