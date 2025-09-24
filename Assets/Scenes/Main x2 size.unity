@@ -7468,28 +7468,28 @@ MonoBehaviour:
     height: 400
   allowDrag: 1
   clampWindowToScreen: 1
-  helpText: "                                   Press F1 to Toggle info screens\n\n                                                              
+  helpText: "                                   Press F1 to Toggle info screens\n\n                                             
     GAMEPLAY   \n    \u2022 WIN by checkmate or capturing all enemy pieces.(same
     applies to you)\n    \u2022 You get back the pieces you lost during battle upon
     win.\n    \u2022 Winning with Checkmate doubles the reward.\n    \u2022 Dont
     be afraid to sacrifice pieces since you can win with domination                                                   
-    \n\n                                                                       SHOP\n   
-    \u2022 Each 5th battle you will get king upgrades.\n    \u2022 Drag pieces from
-    your board to shop area to sell pieces.\n    \u2022 Other way to buy pieces.\n   
-    \u2022 You can reroll shop as long as you have moniy.\n    \u2022 Dont try to
-    drag the king during shop phase it will break the game.\n    \u2022 Not all king
-    classes have the same shop pool.\n    \u2022 You cant upgrade the pieces you
-    have left from other classes.\n                                                                 
-    CLASSES\n    \u2022 Special rules will be added to your UI or the king of the
-    class will have an explanation in the tooltip window.\n    \u2022 You dont have
-    to change classes on each 5th battle they have upgraded versions."
+    \n\n                                                    SHOP\n    \u2022 Each
+    5th battle you will get king upgrades.\n    \u2022 Drag pieces from your board
+    to shop area to sell pieces.\n    \u2022 Other way to buy pieces.\n    \u2022
+    You can reroll shop as long as you have moniy.\n    \u2022 Dont try to drag the
+    king during shop phase it will break the game.\n    \u2022 Not all king classes
+    have the same shop pool.\n    \u2022 You cant upgrade the pieces you have left
+    from other classes.\n                                               CLASSES\n   
+    \u2022 Special rules will be added to your UI or the king of the class will have
+    an explanation in the tooltip window.\n    \u2022 You dont have to change classes
+    on each 5th battle they have upgraded versions."
   bodyRichText: 0
-  bodyFontSize: 26
+  bodyFontSize: 28
   bodyFont: {fileID: 12800000, guid: f571774063f23a8438658944c89a2143, type: 3}
   bodyColor: {r: 1, g: 1, b: 1, a: 1}
   bodyTopOffset: -30
   tintUI: 1
-  uiTint: {r: 1, g: 1, b: 1, a: 1}
+  uiTint: {r: 0, g: 0, b: 0, a: 1}
   windowBackground: {fileID: 0}
   windowBgLeft: 16
   windowBgRight: 16

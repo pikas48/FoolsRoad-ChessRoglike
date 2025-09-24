@@ -1799,7 +1799,8 @@ public class GameController : MonoBehaviour
         {
             // 1) Truthful, in-sync FEN
             StartingFEN = GenerateCurrentFEN();
-
+            // (optional but recommended) hard-sync variant + FEN before we ask:
+            StockfishAI.ApplyVariantForBoard(this, fenToSync: StartingFEN, moveHistory: null);
             // 2) Restrict engine to moves that obey your Unity rules (bush/shield etc.)
             var allowed = BuildAllowedBlackMoves();
             if (allowed.Count == 0)
@@ -1808,7 +1809,14 @@ public class GameController : MonoBehaviour
                 Checkmate(); // or stalemate depending on your rules
                 yield break;
             }
-
+            // NEW: strip anything the engine considers illegal in THIS variant/FEN
+            allowed = StockfishAI.FilterMovesEngineLegal(StartingFEN, allowed);
+            if (allowed.Count == 0)
+            {
+                Debug.Log("No engine-legal replies from this FEN—game over.");
+                Checkmate(); // or stalemate
+                yield break;
+            }
             // 3) Ask Stockfish (restricted search)
             string best;
             try
@@ -1858,9 +1866,19 @@ public class GameController : MonoBehaviour
 
             // 5) Final safety check (shape + king safety)
             bool pseudoLegal = pc.ValidateMovement(fromT.position, target, out _, true);
-            bool kingSafe    = !pc.IsInCheck(target);
+            bool kingSafe = !LeavesOwnKingInCheck(fromT, target);
             if (!pseudoLegal || !kingSafe)
             {
+                allowed.Remove(best);
+                string newBest = StockfishAI.GetBestMove("", StartingFEN, allowed);
+
+                if (!string.IsNullOrEmpty(newBest) && newBest != "(none)")
+                {
+                    best = newBest;
+                    yield return null;
+                    continue; // go back up and validate new candidate
+                }
+
                 aiRetries++;
                 Debug.LogWarning($"Engine returned illegal/unsafe move {best}, retry #{aiRetries}; trying again…");
                 if (aiRetries >= MAX_AI_RETRIES)
@@ -1952,7 +1970,7 @@ public class GameController : MonoBehaviour
                 if (!pc.ValidateMovement(from, to, out _, true)) continue;
 
                 // If currently in check, only allow moves that actually resolve it
-                if (pc.IsInCheck(to)) continue;
+                if (LeavesOwnKingInCheck(child, to)) continue;
 
                 Vector2Int toC = ChessUtils.WorldToCoord(to);
                 string uci = fromUci + CoordsToUCI(toC);
@@ -1965,6 +1983,61 @@ public class GameController : MonoBehaviour
             }
         }
         return legal.ToList();
+    }
+    bool LeavesOwnKingInCheck(Transform mover, Vector3 toWorld)
+    {
+        // Locate own king (after move, the king might be the mover)
+        bool moverIsWhite = mover.tag == "White";
+        Transform ownKing = mover.name.Contains("King")
+            ? mover
+            : (moverIsWhite
+                ? WhitePieces.transform.Cast<Transform>().FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf)
+                : BlackPieces.transform.Cast<Transform>().FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf));
+
+        // Find any enemy piece occupying the destination (capture)
+        Transform enemyRoot = moverIsWhite ? BlackPieces.transform : WhitePieces.transform;
+        Transform captured = FindByWorld(enemyRoot, toWorld);
+
+        // --- simulate on board (non-visual, single frame) ---
+        Vector3 from = mover.position;
+        bool capturedWasActive = captured != null && captured.gameObject.activeSelf;
+        mover.position = toWorld;
+        if (capturedWasActive) captured.gameObject.SetActive(false);
+
+        // After-move king square to test (if the king moved, use its new square)
+        Vector3 kingPos = ownKing.position;
+
+        // “Square attacked?” must look at ALL enemy piece types, including J
+        bool attacked = IsSquareAttackedByEnemy(kingPos, enemyRoot);
+
+        // --- revert ---
+        mover.position = from;
+        if (capturedWasActive) captured.gameObject.SetActive(true);
+
+        return attacked;
+    }
+    // helper to find a piece exactly on a board square
+    Transform FindByWorld(Transform root, Vector3 w)
+    {
+        foreach (Transform t in root)
+            if (Mathf.Approximately(t.position.x, w.x) &&
+                Mathf.Approximately(t.position.y, w.y)) return t;
+        return null;
+    }
+    // generic “attack map” that uses each piece’s capture logic
+    bool IsSquareAttackedByEnemy(Vector3 target, Transform enemyRoot)
+    {
+        foreach (Transform enemy in enemyRoot)
+        {
+            if (enemy == null || !enemy.gameObject.activeSelf) continue;
+            var epc = enemy.GetComponent<PieceController>();
+            if (epc == null) continue;
+
+            // IMPORTANT: this must treat it as a capture check, not quiet move
+            if (epc.ValidateMovement(enemy.position, target, out _, true))
+                return true;
+        }
+        return false;
     }
     private static string CoordsToUCI(Vector2Int c)
     {

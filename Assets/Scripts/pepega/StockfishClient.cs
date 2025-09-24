@@ -159,7 +159,6 @@ public class StockfishClient : MonoBehaviour
     void Awake()
     {
         // --- launch Fairy-Stockfish
-        // var exePath = Path.Combine(Application.dataPath, "stockfish", "stockfish-windows-x86-64-avx2.exe");
         var exePath = Path.Combine(Application.streamingAssetsPath, "stockfish", "fairy-stockfish-largeboard_x86-64.exe");
         _proc = new Process
         {
@@ -180,24 +179,32 @@ public class StockfishClient : MonoBehaviour
         _stdin.WriteLine("uci");
         _stdin.WriteLine("isready");
 
-        // (Optional) provide variants.ini path
-        if (!string.IsNullOrEmpty(VariantsPath))
-            _stdin.WriteLine($"setoption name VariantPath value {VariantsPath}");
+        // --- Always provide VariantPath (Inspector value, else fallback)
+        string variantPath = !string.IsNullOrEmpty(VariantsPath) ? VariantsPath : ResolveVariantsIniPath();
+        if (!string.IsNullOrEmpty(variantPath))
+        {
+            _stdin.WriteLine($"setoption name VariantPath value {variantPath}");
+            _stdin.WriteLine("isready");       // ensure the ini is parsed before we set the variant
+            UnityEngine.Debug.Log($"[SF] VariantPath set -> {variantPath}");
+        }
+        else
+        {
+            UnityEngine.Debug.LogWarning("[SF] No VariantPath found. Custom pieces will NOT load.");
+        }
 
         // --- Decide initial variant from the current board and set it
         var gc = FindObjectOfType<GameController>();
         string variantName = DecideVariantNameFromBoard(gc);
-        // DEFER: if no active kings yet, skip setting the variant now
         if (!string.IsNullOrEmpty(variantName))
         {
-            SetVariantAndReset(variantName);
+            SetVariantAndReset(variantName);   // sends: setoption name UCI_Variant value <name>, ucinewgame
             UnityEngine.Debug.Log($"[SF] Initial variant set to {variantName}");
         }
         else
         {
-            _currentVariant = null; // unknown until a king gets activated
+            _currentVariant = null;            // unknown until a king gets activated
             UnityEngine.Debug.Log("[SF] Variant deferred: no active kings yet.");
-        }
+    }
 
         // --- Skill / strength config
         _stdin.WriteLine("setoption name UCI_LimitStrength value true");
@@ -317,6 +324,35 @@ public class StockfishClient : MonoBehaviour
         int i = n.IndexOf('(');
         if (i >= 0) n = n.Substring(0, i);
         return n.Trim();
+    }
+    public List<string> FilterMovesEngineLegal(string fen, IEnumerable<string> candidateMoves)
+    {
+        var legal = new List<string>();
+        if (candidateMoves == null) return legal;
+
+        foreach (var m in candidateMoves)
+        {
+            // Ask engine: "is THIS move legal in this FEN/variant?"
+            // If it's illegal (e.g., leaves king in check), bestmove will be "(none)".
+            _stdin.WriteLine($"position fen {fen}");
+            _stdin.WriteLine($"go depth 1 searchmoves {m}");
+            _stdin.Flush();
+
+            string best = null, line;
+            while ((line = _stdout.ReadLine()) != null)
+            {
+                if (line.StartsWith("bestmove"))
+                {
+                    var parts = line.Split(' ');
+                    if (parts.Length >= 2) best = parts[1];
+                    break;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(best) && best != "(none)")
+                legal.Add(m);
+        }
+        return legal;
     }
     void OnApplicationQuit()
     {

@@ -448,13 +448,34 @@ public class PieceController : MonoBehaviour
         }
         if (this.name.Contains("King"))
         {
-            // If the path is 1 square away in any direction
+            // 1-square king step (including capture)
             if (Mathf.Abs(oldPosition.x - newPosition.x) <= 1 && Mathf.Abs(oldPosition.y - newPosition.y) <= 1)
             {
-                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
-                {
-                    isValid = true;
-                }
+                // Never land on a friendly piece
+                var occupant = GetPieceOnPosition(newPosition.x, newPosition.y);
+                if (occupant != null && occupant.tag == this.tag)
+                    return false;
+
+                // Build an ignore set for the attack scan:
+                //  - ignore *this* king (we're moving it)
+                //  - if capturing, also ignore the captured piece (it would be gone)
+                var ignore = new List<GameObject> { this.gameObject };
+                if (occupant != null && occupant.tag != this.tag)
+                    ignore.Add(occupant);
+
+                // Who could attack this square? The *other* side.
+                string enemyTag = (this.tag == "White") ? "Black" : "White";
+
+                // Hard block: king cannot enter an attacked square.
+                bool attacked = IsSquareAttackedBy(enemyTag, newPosition, ignore);
+                if (attacked)
+                    return false;
+
+                // Also keep your existing king-safety (redundant but safe)
+                if (excludeCheck || !IsInCheck(newPosition))
+                    return true;
+
+                return false;
             }
             // Check for castling
             else if (Mathf.Abs(oldPosition.x - newPosition.x) == 2 && oldPosition.y == newPosition.y && this.moved == false)
@@ -860,10 +881,21 @@ public class PieceController : MonoBehaviour
         }
         if (this.name.Contains("CavalryKUP"))
         {
-            if ((Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 3) ^
-                (Mathf.Abs(oldPosition.x - newPosition.x) == 3 && Mathf.Abs(oldPosition.y - newPosition.y) == 1))
+            // convert world -> board to avoid float equality issues
+            Vector2Int from = ChessUtils.WorldToCoord(oldPosition);
+            Vector2Int to = ChessUtils.WorldToCoord(newPosition);
+
+            int dx = Mathf.Abs(to.x - from.x);
+            int dy = Mathf.Abs(to.y - from.y);
+
+            bool patternOK = (dx == 1 && dy == 3) || (dx == 3 && dy == 1); // use OR, not XOR
+
+            if (patternOK)
             {
-                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                // For attack map (excludeCheck == true), accept the pattern outright.
+                // For normal legal moves (excludeCheck == false), leave king-safety to the caller if possible.
+                // If you must keep a local check, at least guard it behind excludeCheck:
+                if (excludeCheck || (!excludeCheck && IsInCheck(newPosition) == false))
                 {
                     isValid = true;
                 }
@@ -1393,6 +1425,44 @@ public class PieceController : MonoBehaviour
             }
         }
         return isValid;
+    }
+    // Returns true if `square` is attacked by ANY piece on the given team.
+    // Optionally skips some objects (e.g., the king itself, or a piece being captured).
+    bool IsSquareAttackedBy(string byTag, Vector3 square, IEnumerable<GameObject> ignore = null)
+    {
+        var ignored = ignore != null ? new HashSet<GameObject>(ignore) : new HashSet<GameObject>();
+
+        // quick guard: enemy king adjacency (kings cannot be adjacent)
+        var enemyKing = (byTag == "White" ? WhitePieces : BlackPieces)
+            .GetComponentsInChildren<PieceController>(includeInactive: false)
+            .FirstOrDefault(p => p != null && p.gameObject.activeSelf && p.name.Contains("King") && p.tag == byTag);
+
+        if (enemyKing != null)
+        {
+            if (Mathf.Abs(enemyKing.transform.position.x - square.x) <= 1f &&
+                Mathf.Abs(enemyKing.transform.position.y - square.y) <= 1f)
+                return true;
+        }
+
+        // iterate all attackers on `byTag`
+        var container = (byTag == "White" ? WhitePieces : BlackPieces).transform;
+        foreach (Transform t in container)
+        {
+            if (t == null || !t.gameObject.activeSelf) continue;
+            if (ignored.Contains(t.gameObject)) continue;
+
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null) continue;
+
+            // If we're *capturing* the occupant on `square`, don't let that occupant count as an attacker
+            var occupant = GetPieceOnPosition(square.x, square.y);
+            if (occupant != null && occupant == t.gameObject) continue;
+
+            // Use excludeCheck=true so their own king-safety logic doesn't recurse
+            if (pc.ValidateMovement(pc.transform.position, square, out _, true))
+                return true;
+        }
+        return false;
     }
     public bool IsInBush()
     {
