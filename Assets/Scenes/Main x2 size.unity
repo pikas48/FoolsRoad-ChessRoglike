@@ -359,7 +359,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 01010101
+  unlockToggles: 01000100
   unlockNames:
   - CommandKing
   - SurvKing
@@ -17423,6 +17423,10 @@ MonoBehaviour:
   - {fileID: 3685996481153642055, guid: b66b3c4fcdbb6a44382dc41d01c56fd3, type: 3}
   - {fileID: 4920591142558621477, guid: 991d7f9946bb2cb42bb36a0ed47a136b, type: 3}
   - {fileID: 2181321209377434333, guid: 78cd311d87609854199c281916af7cd2, type: 3}
+  - {fileID: 4449976269467066309, guid: 8c66156fbe786924fb1c714c9703c2d5, type: 3}
+  - {fileID: 4449976269467066309, guid: 524f104eef52add4e8040712dd9ed996, type: 3}
+  - {fileID: 3685996481153642055, guid: 81f35f6941349b045a2fd66d5379a045, type: 3}
+  - {fileID: 3685996481153642055, guid: 5660987699dfd9a429acc37d8c8ca975, type: 3}
   LandFXPrefab: {fileID: 634425592091330085, guid: 1bb38ef6298920e43a508e4af7d9da0d,
     type: 3}
   LandFXLifetime: 1
@@ -17531,7 +17535,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: HdogPawn
     title: Doggy
-    body: Imagine Explanations LULE
+    body: You like dogs? sus.....
     icon: {fileID: 0}
   - key: RoyalPawn
     title: Royal
@@ -17624,6 +17628,22 @@ MonoBehaviour:
   - key: White King
     title: Gain Coins
     body: Keep playing like a CHAD
+    icon: {fileID: 0}
+  - key: BmKing
+    title: BeastMaster
+    body: Maybe the road was the friends we made along the way...
+    icon: {fileID: 0}
+  - key: BeastMaster+
+    title: Gain Coins
+    body: Use your friends efficiently...
+    icon: {fileID: 0}
+  - key: WHorsenK
+    title: Horsen
+    body: Cheats? I love cheats
+    icon: {fileID: 0}
+  - key: WHorsenKUP
+    title: Horsen+
+    body: Leave nothing on your trail
     icon: {fileID: 0}
   upgradePool:
   - baseName: White Pawn
@@ -17802,6 +17822,30 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 2
     perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: c0b545b1f3a4d494ba12ac21adb8c673,
+      type: 3}
+    cost: 3
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 10
+    perKingWeights: []
+  - baseName: White Knight
+    upgradedPrefab: {fileID: 3685996481153642055, guid: 81f35f6941349b045a2fd66d5379a045,
+      type: 3}
+    cost: 3
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 10
+    perKingWeights: []
+  - baseName: WHorsenK
+    upgradedPrefab: {fileID: 3685996481153642055, guid: 5660987699dfd9a429acc37d8c8ca975,
+      type: 3}
+    cost: 3
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 10
+    perKingWeights: []
   forcedBattle4Pool:
   - baseName: White King
     upgradedPrefab: {fileID: 4449976269467066309, guid: 0fe22fe598caa694580a0e6363c9f692,
@@ -17866,6 +17910,22 @@ MonoBehaviour:
     rewardCoins: 8
     defaultWeight: 1
     requiredKing: 1
+    perKingWeights: []
+  - baseName: SurvKing
+    upgradedPrefab: {fileID: 4449976269467066309, guid: 8c66156fbe786924fb1c714c9703c2d5,
+      type: 3}
+    cost: 0
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: BmKing
+    upgradedPrefab: {fileID: 4449976269467066309, guid: 524f104eef52add4e8040712dd9ed996,
+      type: 3}
+    cost: 0
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 10
     perKingWeights: []
   forcedBattle9Pool:
   - baseName: CommandKing
@@ -17932,6 +17992,22 @@ MonoBehaviour:
     defaultWeight: 0
     requiredKing: 1
     perKingWeights: []
+  - baseName: SurvKing
+    upgradedPrefab: {fileID: 4449976269467066309, guid: 8c66156fbe786924fb1c714c9703c2d5,
+      type: 3}
+    cost: 0
+    rewardCoins: 6
+    defaultWeight: 0
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: BmKing
+    upgradedPrefab: {fileID: 4449976269467066309, guid: 524f104eef52add4e8040712dd9ed996,
+      type: 3}
+    cost: 0
+    rewardCoins: 6
+    defaultWeight: 0
+    requiredKing: 10
+    perKingWeights: []
   TooltipUI: {fileID: 2012406390}
   TooltipInfoList:
   - {fileID: 11400000, guid: 0eb173eaae256254b8aca7dafd580023, type: 2}
@@ -17967,6 +18043,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7b2e8f612779a004f9e7fdc64e76cfbb, type: 2}
   - {fileID: 11400000, guid: f23df034f65d20341861a55319fb882d, type: 2}
   - {fileID: 11400000, guid: 0542b7540b473c04094b8bbab1884c9a, type: 2}
+  - {fileID: 11400000, guid: 139912856b2f3e649ab00949d81bcdee, type: 2}
+  - {fileID: 11400000, guid: 49ae61ca09d5b924a9d3b6d07b4bee8d, type: 2}
+  - {fileID: 11400000, guid: fb2b4d39838e28042abcd889c1f6e30e, type: 2}
+  - {fileID: 11400000, guid: 08be5e58b6e1a334db4a7e5d5679ff6c, type: 2}
+  - {fileID: 11400000, guid: eec8276818e6b88419205a80c7b41475, type: 2}
   popupPanel: {fileID: 1389303783}
   popupText: {fileID: 518344329}
   rerollButtonText: {fileID: 2093122173}
@@ -22276,7 +22357,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 01010101
+  unlockToggles: 01000100
   unlockNames:
   - CommandKing
   - SurvKing
