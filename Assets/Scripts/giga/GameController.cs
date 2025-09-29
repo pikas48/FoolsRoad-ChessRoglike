@@ -1683,6 +1683,7 @@ public class GameController : MonoBehaviour
         if (type == "Pawn") return white ? 'P' : 'p';
         if (type == "Rook") return white ? 'R' : 'r';
         if (pc.name.Contains("CavalryKUP")) return white ? 'J' : 'j';
+        if (type == "WHorsenK" || pc.name.Contains("WHorsenK")) return white ? 'E' : 'e';
         if (type == "Knight" && !pc.name.Contains("CavalryKUP")) return white ? 'N' : 'n';
         if (type == "Bishop") return white ? 'B' : 'b';
         if (type == "Queen") return white ? 'Q' : 'q';
@@ -1724,6 +1725,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("GodKing")) return 12;
         if (go.name.Contains("DuduKing")) return 12;
         if (go.name.Contains("BmKing")) return 12;
+        if (go.name.Contains("BmKingUP")) return 15;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
         if (go.name.Contains("SpearP")) return 3;
@@ -1750,7 +1752,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("DkK")) return 5;
         if (go.name.Contains("TemplarK")) return 5;
         if (go.name.Contains("CentK")) return 5;
-        if (go.name.Contains("WHorsenK")) return 5;
+        if (go.name == "WHorsenK") return 6;
+        if (go.name.Contains("WHorsenKUP")) return 9;
         //bishops
         if (go.name.Contains("ElepB")) return 4;
         if (go.name == "MahoB") return 4;
@@ -1762,7 +1765,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("ThundMB")) return 5;
         if (go.name.Contains("NecroB")) return 5;
         if (go.name.Contains("ArcbB")) return 5;
-        if (go.name.Contains("HunterB")) return 5;
+        if (go.name == "HunterB") return 5;
+        if (go.name.Contains("HunterBUP")) return 8;
         //rooks
         if (go.name.Contains("WallR")) return 6;
         if (go.name.Contains("WTowR")) return 6;
@@ -1775,7 +1779,8 @@ public class GameController : MonoBehaviour
         if (go.name == "CamoufR") return 6;
         if (go.name.Contains("CamoufRUP")) return 9;
         if (go.name.Contains("BearR")) return 7;
-        if (go.name.Contains("CageR")) return 7;
+        if (go.name == "CageR") return 7;
+        if (go.name.Contains("CageRUP")) return 10;
         //queens
         if (go.name == "Vizier") return 10;
         if (go.name.Contains("VizierUP")) return 12;
@@ -1783,7 +1788,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("SaintesQ")) return 9;
         if (go.name.Contains("HuntresQ")) return 10;
         if (go.name.Contains("LionQ")) return 11;
-        if (go.name.Contains("VetQ")) return 11;
+        if (go.name == "VetQ") return 11;
+        if (go.name.Contains("VetQUP")) return 15;
 
         return 0;
     }
@@ -2818,22 +2824,22 @@ public class GameController : MonoBehaviour
         // Manually define your value targets per battle
         Dictionary<int, int> valueTable = new Dictionary<int, int>()
     {
-        { 0, 6 },
-        { 1, 9 },
-        { 2, 12 },
-        { 3, 15 },
-        { 4, 18 },
-        { 5, 22 },
-        { 6, 26 },
-        { 7, 30 },
-        { 8, 35 },
-        { 9, 40 },
-        { 10, 46 },
-        { 11, 52 },
-        { 12, 58 },
-        { 13, 64 },
-        { 14, 72 },
-        { 15, 80 },
+        { 0, 3 },
+        { 1, 6 },
+        { 2, 9 },
+        { 3, 12 },
+        { 4, 15 },
+        { 5, 19 },
+        { 6, 23 },
+        { 7, 27 },
+        { 8, 31 },
+        { 9, 35 },
+        { 10, 40 },
+        { 11, 45 },
+        { 12, 50 },
+        { 13, 55 },
+        { 14, 60 },
+        { 15, 66 },
         // Add more as needed
         };
         #region
