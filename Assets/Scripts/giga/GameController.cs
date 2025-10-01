@@ -24,11 +24,8 @@ public class GameController : MonoBehaviour
     public GameObject BlackPieces; // Container holding all black pieces
     public GameObject SelectedPiece; // Currently selected piece by player
     public OpeningSequenceController openingSequenceController; // Controls opening/victory sequences
-    public bool isHidingSpotMode = false; // Flag for hiding spot placement mode
     public bool WhiteTurn = true; // Tracks whose turn it is (true = white, false = black)
-    public bool IsInShopPhase = false; // Flag indicating if game is in shop phase
-    public int CommandPoints = 3; // Available command points for CommandKing abilities
-    private int remainingBushUses = 3; // Remaining uses for SurvKing hiding bushes
+    public bool IsInShopPhase = false; // Flag indicating if game is in shop phase        
     [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")] // Inspector tooltip
     public List<GameObject> BlackPrefabs; // Prefabs for spawning black pieces
     public List<GameObject> WhitePiecePrefabs; // Prefabs for white pieces
@@ -91,32 +88,8 @@ public class GameController : MonoBehaviour
     public PieceController LastWhiteMovedPiece; // Reference to last moved white piece
     #endregion
     //
-    #region UI - Shop
-    [Header("Command UI")] // Inspector header for command system UI
-    public Button OrderButton; // Button to show command options
-    public Button AttackButton; // Button for attack command
-    public Button DefendButton; // Button for defend command
-    public Button CancelButton; // Button to cancel command mode
-    private bool hasUsedCommandThisTurn = false; // Flag if command was used this turn
-    private bool isCancellingCommandMode = false; // Flag for cancelling command mode
-    public PieceController attackChosenPawn = null; // Pawn selected for attack command
-    private List<GameObject> attackHighlights = new List<GameObject>(); // Highlights for attack targets
-    private bool isAttackSelectingPawn = false; // Flag for attack pawn selection phase
-    public TMP_Text CommandPointsText; // UI text displaying command points
-    private bool isAttackPointReserved = false; // Flag if attack point is reserved
-    private bool isDefendSelectingPawn = false; // Flag for defend pawn selection phase
-    public PieceController defendChosenPawn = null; // Pawn selected for defend command
-    private bool isDefendPointReserved = false; // Flag if defend point is reserved
-    private List<GameObject> defendHighlights = new List<GameObject>(); // Highlights for defend positions
-
-    [Header("Surv UI")] // Inspector header for SurvKing UI
-    public Text BushUsesText; // UI text showing remaining bush uses
-    public GameObject HidingBushPrefab; // Prefab for hiding bush objects
-    public Button SetHidingSpotButton; // Button to enter hiding spot mode
-    public Button CancelHidingButton; // Button to cancel hiding spot placement
-    private List<GameObject> activeBushes = new(); // List of placed hiding bushes
-    private List<BoardSnapshot> whiteHistory = new(); // History of board states for undo
-    
+    #region UI - Shop   
+    private List<BoardSnapshot> whiteHistory = new(); // History of board states for undo    
     [Header("shop")] // Inspector header for shop system
     [SerializeField] private TMP_Text coinText; // UI text displaying coins
     [SerializeField] private Transform shopPieceHolder; // Container for shop piece displays
@@ -153,6 +126,60 @@ public class GameController : MonoBehaviour
     [Header("Tooltip")] // Inspector header
     public TooltipUI TooltipUI; // General tooltip UI system
     public List<PieceTooltipInfo> TooltipInfoList; // List of piece tooltip information
+    #endregion
+    //
+    #region HunterB+UI
+    [Header("HunterB")]
+    public Button TrapOrderButton;     // "Set Traps" main button (rename your SetTrapButton or keep both)
+    public Button TrapRootButton;      // option shown always
+    public Button TrapKillButton;      // option shown only if HunterBUP exists
+    public Button TrapCancelButton;    // cancels trap mode (hides options)
+    public TMP_Text TrapUsesText;          // optional, to show remaining uses
+    public GameObject RootTrapPrefab;      // small tile marker prefab
+    public GameObject KillTrapPrefab;
+    private int remainingTrapUses = 0;
+    private int maxTrapUses = 0;
+    private bool isTrapPlacementMode = false;
+    private enum TrapType { Root, Kill }
+    private TrapType _selectedTrapType;
+    private readonly List<GameObject> activeRootTraps = new();
+    private readonly List<GameObject> activeKillTraps = new();
+    // ── Trap placement preview ("ghost") ──
+    private GameObject trapGhost;
+    [SerializeField] private float trapGhostAlpha = 0.45f;  // transparency
+    [SerializeField] private float trapGhostZ = -0.49f;     // render slightly above board
+    #endregion
+    //
+    #region COMMAND KING - CommandKing ability state
+    [Header("CommandKing")] // Inspector header for CommandKing UI
+    public int CommandPoints = 3; // Available command points for CommandKing abilities
+    public Button OrderButton; // Button to show command options
+    public Button AttackButton; // Button for attack command
+    public Button DefendButton; // Button for defend command
+    public Button CancelButton; // Button to cancel command mode
+    private bool hasUsedCommandThisTurn = false; // Flag if command was used this turn
+    private bool isCancellingCommandMode = false; // Flag for cancelling command mode
+    public PieceController attackChosenPawn = null; // Pawn selected for attack command
+    private List<GameObject> attackHighlights = new List<GameObject>(); // Highlights for attack targets
+    private bool isAttackSelectingPawn = false; // Flag for attack pawn selection phase
+    public TMP_Text CommandPointsText; // UI text displaying command points
+    private bool isAttackPointReserved = false; // Flag if attack point is reserved
+    private bool isDefendSelectingPawn = false; // Flag for defend pawn selection phase
+    public PieceController defendChosenPawn = null; // Pawn selected for defend command
+    private bool isDefendPointReserved = false; // Flag if defend point is reserved
+    private List<GameObject> defendHighlights = new List<GameObject>(); // Highlights for defend positions
+
+    #endregion
+    //
+    #region Surv KING - SurvKing hiding bush state
+    [Header("Surv")] // Inspector header for SurvKing UI
+    public bool isHidingSpotMode = false; // Flag for hiding spot placement mode
+    private int remainingBushUses = 3; // Remaining uses for SurvKing hiding bushes
+    public Text BushUsesText; // UI text showing remaining bush uses
+    public GameObject HidingBushPrefab; // Prefab for hiding bush objects
+    public Button SetHidingSpotButton; // Button to enter hiding spot mode
+    public Button CancelHidingButton; // Button to cancel hiding spot placement
+    private List<GameObject> activeBushes = new(); // List of placed hiding bushes
     #endregion
     //
     #region UI POPUPS - Popup system for messages
@@ -235,6 +262,406 @@ public class GameController : MonoBehaviour
     {
         if (popupPanel != null)
             popupPanel.SetActive(false);
+    }
+    #endregion
+    ///////////////
+    #region //HELPERS//
+    public void SyncEngineNow()
+    {
+        if (StockfishAI == null) return;
+
+        // Preview what the engine *would* choose based on the active pieces
+        string preview = StockfishAI.ComputeVariantForBoard(this) ?? "(none)";
+
+        string fen = GenerateCurrentFEN();
+        StockfishAI.ApplyVariantForBoard(this, fenToSync: fen, moveHistory: null);
+
+        // Log before/after so you can see if it actually switched
+        Debug.Log($"[SyncEngineNow] variantPreview={preview} -> engineNow={StockfishAI.CurrentVariant} | turn={(WhiteTurn ? "w" : "b")} | FEN={fen}");
+    }
+    private bool IsPawn(PieceController pc)
+    {
+        if (pc == null) return false;
+        var pieceType = pc.GetComponent<PieceType>();
+        return pieceType != null && pieceType.TypeName == "Pawn";
+    }
+    public bool IsTileOccupiedByWhite(Vector2Int coord, GameObject ignore)
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf || t.gameObject == ignore) continue;
+
+            Vector2Int other = ChessUtils.WorldToCoord(t.position);
+            if (other == coord) return true;
+        }
+        return false;
+    }
+    private bool DoesPawnThreatenEnemyKing(PieceController pawn, PieceController enemyKing, Vector3 targetPosition)
+    {
+        if (pawn == null || enemyKing == null) return false;
+
+        return pawn.ValidateMovement(targetPosition, enemyKing.transform.position, out _, true);
+    }
+    // Destroy all defend highlights
+    private void ClearDefendHighlights()
+    {
+        foreach (var h in defendHighlights)
+            Destroy(h);
+        defendHighlights.Clear();
+    }
+    // Check if two positions are adjacent
+    bool IsAdjacent(Vector3 a, Vector3 b)
+    {
+        return Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1;
+    }
+    // Simulate removing pawn and check if king is left in check
+    bool LeavesKingInCheckAfterRemove(PieceController pawn)
+    {
+        Vector3 oldPos = pawn.transform.position;
+        pawn.gameObject.SetActive(false);
+
+        bool result = false;
+        var whiteKing = WhitePieces.GetComponentsInChildren<PieceController>()
+                        .FirstOrDefault(p => p.name.Contains("King"));
+        var blackKing = BlackPieces.GetComponentsInChildren<PieceController>()
+                        .FirstOrDefault(p => p.name.Contains("King"));
+        if (whiteKing != null && whiteKing.IsInCheck(whiteKing.transform.position)) result = true;
+        if (blackKing != null && blackKing.IsInCheck(blackKing.transform.position)) result = true;
+
+        pawn.gameObject.SetActive(true);
+        pawn.transform.position = oldPos;
+
+        return result;
+    }
+    private void ClearAllWardKShields()
+    {
+        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
+        {
+            pc.IsShielded = false;
+
+            if (pc.activeShieldFx != null)
+            {
+                Destroy(pc.activeShieldFx);
+                pc.activeShieldFx = null;
+            }
+        }
+        foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
+        {
+            pc.IsShielded = false;
+
+            if (pc.activeShieldFx != null)
+            {
+                Destroy(pc.activeShieldFx);
+                pc.activeShieldFx = null;
+            }
+        }
+    }
+    // Check if any pieces are currently moving
+    private bool AnyPiecesMoving()
+    {
+        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
+            if (pc.IsMoving()) return true;
+        foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
+            if (pc.IsMoving()) return true;
+        return false;
+    }
+    // Add move to history
+    public void AppendToHistory(string uciMove)
+    {
+        MoveHistory += uciMove + " ";
+    }
+    Transform FindKingForSide(string sideTag)
+    {
+        var root = sideTag == "White" ? WhitePieces : BlackPieces;
+        if (root == null) return null;
+
+        foreach (Transform t in root.transform)
+            if (t != null && t.tag == sideTag && t.name.Contains("King"))
+                return t;
+
+        return null;
+    }
+    // Show move highlights for selected piece
+    private void ShowMoveHighlights()
+    {
+        if (IsInShopPhase) return;
+        if (isAttackSelectingPawn) return;
+        if (SelectedPiece == null) return;
+
+        ClearMoveHighlights();
+
+        var pc = SelectedPiece.GetComponent<PieceController>();
+        var sideTag = pc.tag;
+
+        // Are we in check? Only if our King actually exists.
+        bool mustResolveCheck = false;
+        var ourKing = FindKingForSide(sideTag);
+        if (ourKing != null)
+        {
+            var kpc = ourKing.GetComponent<PieceController>();
+            if (kpc != null)
+                mustResolveCheck = kpc.IsInCheck(ourKing.position);
+        }
+
+        Vector3 from = SelectedPiece.transform.position;
+
+        foreach (Transform square in Board.transform)
+        {
+            Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
+            if (!square.CompareTag("Board")) continue;
+            /* the one above or to ignore the middle `square` at 0,0
+            if (Mathf.Approximately(square.position.x, 0f) &&
+            Mathf.Approximately(square.position.y, 0f))
+            continue;
+            */
+            // First: is the move shape/rules-valid?
+            if (!pc.ValidateMovement(from, target, out _)) continue;
+
+            // If we're currently in check, only show moves that actually resolve it.
+            if (mustResolveCheck && pc.IsInCheck(target)) continue;
+
+            var go = Instantiate(
+                MoveHighlightPrefab,
+                new Vector3(square.position.x, square.position.y, -0.5f),
+                Quaternion.identity);
+            moveHighlights.Add(go);
+        }
+    }
+    // Check if a piece has any valid moves
+    bool HasValidMoves(GameObject piece)
+    {        
+        //GameObject encounteredEnemy;
+        var pc = piece.GetComponent<PieceController>();
+        bool mustResolveCheck = IsKingInCheckFor(pc.tag);   // assumes you added this helper
+
+        foreach (Transform square in Board.transform)
+        {
+            Vector3 from   = piece.transform.position;
+            Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
+
+            if (pc.ValidateMovement(from, target, out _))
+                {
+                    // If we are currently in check, only a move that leaves us NOT in check counts.
+                    if (!mustResolveCheck || !pc.IsInCheck(target))
+                        return true;
+                }
+        }
+        return false;
+    }
+    private bool IsKingInCheckFor(string teamTag)
+    {
+        var container = teamTag == "White" ? WhitePieces : BlackPieces;
+        var king = container.GetComponentsInChildren<PieceController>()
+                            .FirstOrDefault(p => p.name.Contains("King") && p.tag == teamTag);
+        if (king == null) return false;
+        // Ask the king-piece if, at its current square, the side is in check
+        return king.IsInCheck(king.transform.position);
+    }
+    // Check if only black king remains
+    bool IsBlackOnlyKingRemaining()
+    {
+        foreach (Transform piece in BlackPieces.transform)
+        {
+            if (piece.name.Contains("King")) continue;
+            if (piece.gameObject.activeSelf)
+                return false;
+        }
+        return true;
+    }
+    // Check if only white king remains
+    bool IsWhiteOnlyKingRemaining()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (piece.name.Contains("King")) continue;
+            if (piece.gameObject.activeSelf)
+                return false;
+        }
+        return true;
+    }
+    // Try special HdogP move for BmKing
+    void TryHdogPMove()
+    {
+        Debug.Log("[HdogP] Trying to trigger synergy...");
+        // 1. Find White BmK
+        Transform whiteKing = WhitePieces.transform
+            .Cast<Transform>()
+            .FirstOrDefault(t => t.name.Contains("BmKing") && t.gameObject.activeSelf);
+
+        if (whiteKing == null)
+        {
+            // No BmK = no special move
+            Debug.Log("[HdogP] No BmKing found on board!");
+            return;
+        }
+        Debug.Log($"[HdogP] Found BmKing at {whiteKing.position}");
+
+        // 2. Find all active HdogP
+        var hdogs = WhitePieces.transform
+            .Cast<Transform>()
+            .Where(t => t.name.Contains("HdogP") && t.gameObject.activeSelf)
+            .ToList();
+
+        if (hdogs.Count == 0)
+        {
+            Debug.Log("[HdogP] No active HdogP pieces found!");
+            return;
+        }
+        Debug.Log($"[HdogP] Found {hdogs.Count} HdogP pieces.");
+
+        // 3. Get king's grid coords
+        int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinCoord);
+        int kRank = Mathf.RoundToInt(whiteKing.position.y - ChessUtils.MinCoord);
+
+        // 4. List of potential adjacent empty squares
+        var potentialSquares = new List<Vector2Int>();
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                int nx = kFile + dx;
+                int ny = kRank + dy;
+                if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
+
+                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(nx, ny), 0f);
+                if (GetPieceOnPosition(world.x, world.y) == null)
+                {
+                    potentialSquares.Add(new Vector2Int(nx, ny));
+                }
+            }
+        }
+
+        if (potentialSquares.Count == 0)
+        {
+            Debug.Log("[HdogP] No empty adjacent squares next to BmKing!");
+            return;
+        }
+        Debug.Log($"[HdogP] {potentialSquares.Count} empty squares available next to BmKing.");
+        // 5. Randomly select one HdogP
+        var chosenHdog = hdogs[Random.Range(0, hdogs.Count)];
+        var chosenPC = chosenHdog.GetComponent<PieceController>();
+
+        // 6. Shuffle the empty tiles
+        var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
+
+        foreach (var targetCoord in shuffledSquares)
+        {
+            Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenHdog.position.z);
+            Debug.Log($"[HdogP] Trying move to {targetWorld}");
+
+            // Validate ignoring check
+            GameObject dummy;
+            chosenPC.AllowSynergyMove = true;
+            if (!chosenPC.ValidateMovement(chosenHdog.position, targetWorld, out dummy, excludeCheck: true))
+            {
+                Debug.Log("[HdogP] Movement not valid (even ignoring check).");
+                chosenPC.AllowSynergyMove = false;
+                continue;
+            }
+            chosenPC.AllowSynergyMove = false;
+            Debug.Log("[HdogP] Simulating move to test king safety.");
+            // Simulate move to test if both kings safe
+            Vector3 oldPos = chosenHdog.position;
+            chosenHdog.position = targetWorld;
+
+            bool whiteKingInCheck = false;
+            bool blackKingInCheck = false;
+
+            // Test for both kings in check
+            var whiteKingTransform = WhitePieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+            if (whiteKingTransform != null)
+            {
+                var pc = whiteKingTransform.GetComponent<PieceController>();
+                whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
+            }
+
+            var blackKingTransform = BlackPieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+            if (blackKingTransform != null)
+            {
+                var pc = blackKingTransform.GetComponent<PieceController>();
+                blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
+            }
+
+            // Undo move
+            chosenHdog.position = oldPos;
+
+            if (whiteKingInCheck || blackKingInCheck)
+            {
+                Debug.Log("[HdogP] Move rejected—would leave a king in check.");
+                continue;
+            }
+
+            // Only proceed if both kings safe
+            if (!whiteKingInCheck && !blackKingInCheck)
+            {
+                // Execute real move
+                /*chosenPC.ForceInstantMove = true;
+                chosenPC.MovePiece(targetWorld);
+                chosenPC.ForceInstantMove = false;*/
+                chosenPC.AllowSynergyMove = true;
+                chosenPC.MovePiece(targetWorld);
+                chosenPC.AllowSynergyMove = false;
+                Debug.Log($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
+                return;
+            }
+        }
+    }
+    // Get piece at given board position
+    GameObject GetPieceOnPosition(float x, float y)
+    {
+        Vector2Int targetCoord = ChessUtils.WorldToCoord(new Vector3(x, y, 0));
+
+        // Check White pieces
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            Vector2Int pieceCoord = ChessUtils.WorldToCoord(t.position);
+            if (pieceCoord == targetCoord)
+                return t.gameObject;
+        }
+
+        // Check Black pieces
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            Vector2Int pieceCoord = ChessUtils.WorldToCoord(t.position);
+            if (pieceCoord == targetCoord)
+                return t.gameObject;
+        }
+
+        return null;
+    }
+    // Save current board state for undo/history
+    void SnapshotBoard()
+    {
+        var snap = new BoardSnapshot();
+        foreach (Transform t in WhitePieces.transform)
+            snap.whiteStates.Add(new PieceState
+            {
+                pc = t.GetComponent<PieceController>(),
+                pos = t.position,
+                active = t.gameObject.activeSelf
+            });
+        foreach (Transform t in BlackPieces.transform)
+            snap.blackStates.Add(new PieceState
+            {
+                pc = t.GetComponent<PieceController>(),
+                pos = t.position,
+                active = t.gameObject.activeSelf
+            });
+        whiteHistory.Add(snap);
+    }
+    const float BoardMin = -3.5f;
+    const float BoardMax = 3.5f;
+    bool IsWithinBoardBounds(Vector3 worldPos)
+    {
+        return worldPos.x >= BoardMin && worldPos.x <= BoardMax
+            && worldPos.y >= BoardMin && worldPos.y <= BoardMax;
     }
     #endregion
     ///////////////
@@ -918,6 +1345,12 @@ public class GameController : MonoBehaviour
 
                 Vector2Int coord = ChessUtils.WorldToCoord(clickWorld);
                 Vector3 snappedPos = ChessUtils.CoordToWorld(coord, -0.5f);
+                if (!IsWithinBoardBounds(snappedPos))
+                {
+                    Debug.Log("Clicked outside board bounds for hiding bush.");
+                    yield return null;
+                    continue;
+                }        
 
                 if (GetPieceOnPosition(snappedPos.x, snappedPos.y) == null)
                 {
@@ -977,6 +1410,314 @@ public class GameController : MonoBehaviour
             }
             UpdateBushUsesUI();
         }
+    }
+    #endregion
+    ///////////////
+    #region //BMKING//
+    int CountHunters()
+    {
+        int c = 0;
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "HunterB" || n == "HunterBUP") c++;
+        }
+        return c;
+    }
+    void RecomputeTrapUses(bool refill)
+    {
+        maxTrapUses = 2 * CountHunters();
+        if (refill) remainingTrapUses = maxTrapUses;
+        else remainingTrapUses = Mathf.Min(remainingTrapUses, maxTrapUses);
+        UpdateTrapUsesUI();
+    }
+    bool CanUseTrapsNow()
+    {
+        return WhiteTurn
+            && !IsInShopPhase
+            && remainingTrapUses > 0
+            && (IsWhiteHunterB() || IsWhiteHunterBUP())
+            && !isTrapPlacementMode; // no re-entry while already placing
+    }
+    bool IsWhiteHunterB()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+            string n = CleanName(piece.name);
+            if (n == "HunterB") return true;
+        }
+        return false;
+    }
+    bool IsWhiteHunterBUP()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+            string n = CleanName(piece.name);
+            if (n == "HunterBUP") return true;
+        }
+        return false;
+    }
+    bool IsTrapOnTile(Vector3 worldPos)
+    {
+        // compare by grid coord so tiny float diffs don't matter
+        Vector2Int target = ChessUtils.WorldToCoord(worldPos);
+
+        for (int i = 0; i < activeRootTraps.Count; i++)
+        {
+            var t = activeRootTraps[i];
+            if (t && ChessUtils.WorldToCoord(t.transform.position) == target)
+                return true;
+        }
+        for (int i = 0; i < activeKillTraps.Count; i++)
+        {
+            var t = activeKillTraps[i];
+            if (t && ChessUtils.WorldToCoord(t.transform.position) == target)
+                return true;
+        }
+        return false;
+    }
+    public void UpdateTrapUsesUI()
+    {
+        bool hasHunter = IsWhiteHunterB() || IsWhiteHunterBUP();
+        if (TrapUsesText != null)
+        {
+            TrapUsesText.gameObject.SetActive(hasHunter);
+            if (hasHunter)
+            {
+                // e.g. "Traps: 3/6"
+                TrapUsesText.text = (maxTrapUses > 0)
+                    ? $"Traps: {remainingTrapUses}/{maxTrapUses}"
+                    : "Traps: 0/0";
+            }
+        }
+        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(CanUseTrapsNow());
+    }
+    public void ShowTrapOrder()
+    {
+        // reset any placement
+        isTrapPlacementMode = false;
+
+        // Show only the main "Set Traps" button if we have a HunterB
+        bool hasHunter = IsWhiteHunterB() || IsWhiteHunterBUP();
+        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(CanUseTrapsNow());
+        // Hide options by default
+        if (TrapRootButton) TrapRootButton.gameObject.SetActive(false);
+        if (TrapKillButton) TrapKillButton.gameObject.SetActive(false);
+        if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(false);
+    }
+    public void ShowTrapOptions()
+    {
+        if (!CanUseTrapsNow()) { ShowTrapOrder(); return; }
+        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(false);
+        if (TrapRootButton) TrapRootButton.gameObject.SetActive(true);
+        if (TrapKillButton) TrapKillButton.gameObject.SetActive(IsWhiteHunterBUP());
+        if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(true);
+
+        // safety: deselect board piece
+        DeselectPiece();
+    }
+    void SetTrapButtonsForPlacement(bool placing)
+    {
+        // During placement: hide order/options, show only Cancel
+        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(!placing);
+        if (TrapRootButton) TrapRootButton.gameObject.SetActive(!placing);
+        if (TrapKillButton) TrapKillButton.gameObject.SetActive(!placing || IsWhiteHunterBUP());
+        if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(placing);
+
+        // Optionally also lock clicks on any that remain visible
+        if (TrapOrderButton) TrapOrderButton.interactable = !placing;
+        if (TrapRootButton) TrapRootButton.interactable = !placing;
+        if (TrapKillButton) TrapKillButton.interactable = !placing;
+    }
+    GameObject BuildGhostFromPrefab(GameObject prefab)
+    {
+        var g = Instantiate(prefab);
+        g.transform.position = new Vector3(9999, 9999, trapGhostZ); // park off-screen
+                                                                    // make semi-transparent & ignore raycasts
+        foreach (var sr in g.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            var c = sr.color; c.a = trapGhostAlpha; sr.color = c;
+            sr.sortingOrder += 1; // render above normal trap if needed
+        }
+        // ensure it doesn't interact
+        foreach (var col in g.GetComponentsInChildren<Collider2D>(true))
+            col.enabled = false;
+        return g;
+    }
+    void ShowTrapGhost(bool show)
+    {
+        if (trapGhost) trapGhost.SetActive(show);
+    }
+    void MoveTrapGhost(Vector3 worldPos)
+    {
+        if (trapGhost) trapGhost.transform.position = new Vector3(worldPos.x, worldPos.y, trapGhostZ);
+    }
+    void DestroyTrapGhost()
+    {
+        if (trapGhost) Destroy(trapGhost);
+        trapGhost = null;
+    }
+    public void OnTrapRoot()
+    {
+        if (!CanUseTrapsNow()) return;
+        _selectedTrapType = TrapType.Root;
+        StartCoroutine(OrderTrapPlacement());
+    }
+    public void OnTrapKill()
+    {
+        if (!CanUseTrapsNow() || !IsWhiteHunterBUP()) return;
+        _selectedTrapType = TrapType.Kill;
+        StartCoroutine(OrderTrapPlacement());
+    }
+    public void OnCancelTrapMode()
+    {
+        isTrapPlacementMode = false;
+        DestroyTrapGhost();
+        SetTrapButtonsForPlacement(false);
+        ShowTrapOrder();
+    }
+    IEnumerator OrderTrapPlacement()
+    {
+        isTrapPlacementMode = true;
+        SetTrapButtonsForPlacement(true);   // hide options, show only Cancel
+        // Build ghost based on selected trap type
+        var sourcePrefab = (_selectedTrapType == TrapType.Root) ? RootTrapPrefab : KillTrapPrefab;
+        DestroyTrapGhost();
+        trapGhost = BuildGhostFromPrefab(sourcePrefab);
+        ShowTrapGhost(false);
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+        while (isTrapPlacementMode)
+        {
+            // Update ghost every frame
+            Vector3 clickWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            clickWorld.z = -0.5f;
+            Vector2Int coord = ChessUtils.WorldToCoord(clickWorld);
+            Vector3 snappedPos = ChessUtils.CoordToWorld(coord, -0.5f);
+            bool valid =
+                IsWithinBoardBounds(snappedPos) &&
+                GetPieceOnPosition(snappedPos.x, snappedPos.y) == null &&
+                !IsTrapOnTile(snappedPos) &&
+                (UnityEngine.EventSystems.EventSystem.current == null ||
+                 !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject());
+            if (valid)
+            {
+                MoveTrapGhost(snappedPos);
+                ShowTrapGhost(true);
+            }
+            else
+            {
+                ShowTrapGhost(false);
+            }
+            // Place on click only if valid
+            if (valid && Input.GetMouseButtonDown(0))
+            {
+                if (remainingTrapUses <= 0)
+                {
+                    Debug.Log("No trap uses left.");
+                    break;
+                }
+                if (_selectedTrapType == TrapType.Root)
+                {
+                    var trap = Instantiate(RootTrapPrefab, snappedPos, Quaternion.identity);
+                    activeRootTraps.Add(trap);
+                }
+                else
+                {
+                    var trap = Instantiate(KillTrapPrefab, snappedPos, Quaternion.identity);
+                    activeKillTraps.Add(trap);
+                }
+                remainingTrapUses--;
+                UpdateTrapUsesUI();
+                isTrapPlacementMode = false;
+                DestroyTrapGhost();
+                SetTrapButtonsForPlacement(false); // restore buttons
+                ShowTrapOrder();                   // go back to the main "Set Traps" button
+                EndTurn();
+                yield break;
+            }
+            // Right-click (or Escape) to cancel quickly (optional but handy)
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+            {
+                break;
+            }
+            yield return null;
+        }
+        // Cleanup if cancelled or exited without placing
+        isTrapPlacementMode = false;
+        DestroyTrapGhost();
+        SetTrapButtonsForPlacement(false);
+        ShowTrapOrder();
+    }
+    public void ClearRootTraps(bool resetUses = false)
+    {
+        isTrapPlacementMode = false;
+        // hide options, show main button if hunter exists
+        ShowTrapOrder();
+        for (int i = activeRootTraps.Count - 1; i >= 0; i--)
+            if (activeRootTraps[i] != null) Destroy(activeRootTraps[i]);
+        activeRootTraps.Clear();
+
+        for (int i = activeKillTraps.Count - 1; i >= 0; i--)
+            if (activeKillTraps[i] != null) Destroy(activeKillTraps[i]);
+        activeKillTraps.Clear();
+        if (resetUses)
+        RecomputeTrapUses(refill: true);
+        else
+        UpdateTrapUsesUI();
+    }
+    public bool TryTriggerRootTrapAt(Vector3 worldTarget, PieceController mover)
+    {
+        // Only trigger if mover just ended on the tile and it’s an enemy to White (we assume White places traps)
+        if (mover == null || mover.tag != "Black") return false;          // traps are placed during White turn
+        if (mover.IsKing) return false;                                    // kings ignore traps
+
+        // match by board coord
+        Vector2Int target = ChessUtils.WorldToCoord(worldTarget);
+        for (int i = 0; i < activeRootTraps.Count; i++)
+        {
+            var t = activeRootTraps[i];
+            if (!t) continue;
+            if (ChessUtils.WorldToCoord(t.transform.position) == target)
+            {
+                // trigger: root for 1 full turn of the trapped side
+                mover.ApplyRoot(2);
+                Destroy(t);
+                activeRootTraps.RemoveAt(i);
+                Debug.Log($"Root trap triggered on {mover.name} for 1 turn.");
+                return true;
+            }
+        }
+        return false;
+    }
+    public bool TryTriggerKillTrapAt(Vector3 worldTarget, PieceController mover)
+    {
+        // Only Black pieces (enemy). Don't kill kings.
+        if (mover == null || mover.tag != "Black") return false;
+        if (mover.IsKing) return false;
+
+        Vector2Int target = ChessUtils.WorldToCoord(worldTarget);
+        for (int i = 0; i < activeKillTraps.Count; i++)
+        {
+            var t = activeKillTraps[i];
+            if (!t) continue;
+            if (ChessUtils.WorldToCoord(t.transform.position) == target)
+            {
+                // "Destroy" the mover like a capture
+                mover.gameObject.SetActive(false);
+                LastMoveCaptured = true;  // if you use this flag in your systems
+                Destroy(t);
+                activeKillTraps.RemoveAt(i);
+                skipNextAICallToEndTurn = true;
+                DeselectPiece();
+                EndTurn();
+                Debug.Log($"Kill trap triggered: {mover.name} removed.");
+                return true;
+            }
+        }
+        return false;
     }
     #endregion
     ///////////////
@@ -1202,399 +1943,6 @@ public class GameController : MonoBehaviour
         // (Optional) If you still want a second FX exactly on stop, you can add:
         // while (pc != null && pc.IsMoving()) yield return null;
         // PlayLandFXAt(destWorld);
-    }
-    #endregion
-    ///////////////
-    #region //HELPERS//
-    public void SyncEngineNow()
-    {
-        if (StockfishAI == null) return;
-
-        // Preview what the engine *would* choose based on the active pieces
-        string preview = StockfishAI.ComputeVariantForBoard(this) ?? "(none)";
-
-        string fen = GenerateCurrentFEN();
-        StockfishAI.ApplyVariantForBoard(this, fenToSync: fen, moveHistory: null);
-
-        // Log before/after so you can see if it actually switched
-        Debug.Log($"[SyncEngineNow] variantPreview={preview} -> engineNow={StockfishAI.CurrentVariant} | turn={(WhiteTurn ? "w" : "b")} | FEN={fen}");
-    }
-    private bool IsPawn(PieceController pc)
-    {
-        if (pc == null) return false;
-        var pieceType = pc.GetComponent<PieceType>();
-        return pieceType != null && pieceType.TypeName == "Pawn";
-    }
-    public bool IsTileOccupiedByWhite(Vector2Int coord, GameObject ignore)
-    {
-        foreach (Transform t in WhitePieces.transform)
-        {
-            if (!t.gameObject.activeSelf || t.gameObject == ignore) continue;
-
-            Vector2Int other = ChessUtils.WorldToCoord(t.position);
-            if (other == coord) return true;
-        }
-        return false;
-    }
-    private bool DoesPawnThreatenEnemyKing(PieceController pawn, PieceController enemyKing, Vector3 targetPosition)
-    {
-        if (pawn == null || enemyKing == null) return false;
-
-        return pawn.ValidateMovement(targetPosition, enemyKing.transform.position, out _, true);
-    }
-    // Destroy all defend highlights
-    private void ClearDefendHighlights()
-    {
-        foreach (var h in defendHighlights)
-            Destroy(h);
-        defendHighlights.Clear();
-    }
-    // Check if two positions are adjacent
-    bool IsAdjacent(Vector3 a, Vector3 b)
-    {
-        return Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1;
-    }
-    // Simulate removing pawn and check if king is left in check
-    bool LeavesKingInCheckAfterRemove(PieceController pawn)
-    {
-        Vector3 oldPos = pawn.transform.position;
-        pawn.gameObject.SetActive(false);
-
-        bool result = false;
-        var whiteKing = WhitePieces.GetComponentsInChildren<PieceController>()
-                        .FirstOrDefault(p => p.name.Contains("King"));
-        var blackKing = BlackPieces.GetComponentsInChildren<PieceController>()
-                        .FirstOrDefault(p => p.name.Contains("King"));
-        if (whiteKing != null && whiteKing.IsInCheck(whiteKing.transform.position)) result = true;
-        if (blackKing != null && blackKing.IsInCheck(blackKing.transform.position)) result = true;
-
-        pawn.gameObject.SetActive(true);
-        pawn.transform.position = oldPos;
-
-        return result;
-    }
-    private void ClearAllWardKShields()
-    {
-        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
-        {
-            pc.IsShielded = false;
-
-            if (pc.activeShieldFx != null)
-            {
-                Destroy(pc.activeShieldFx);
-                pc.activeShieldFx = null;
-            }
-        }
-        foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
-        {
-            pc.IsShielded = false;
-
-            if (pc.activeShieldFx != null)
-            {
-                Destroy(pc.activeShieldFx);
-                pc.activeShieldFx = null;
-            }
-        }
-    }
-    // Check if any pieces are currently moving
-    private bool AnyPiecesMoving()
-    {
-        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>())
-            if (pc.IsMoving()) return true;
-        foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>())
-            if (pc.IsMoving()) return true;
-        return false;
-    }
-    // Add move to history
-    public void AppendToHistory(string uciMove)
-    {
-        MoveHistory += uciMove + " ";
-    }
-    Transform FindKingForSide(string sideTag)
-    {
-        var root = sideTag == "White" ? WhitePieces : BlackPieces;
-        if (root == null) return null;
-
-        foreach (Transform t in root.transform)
-            if (t != null && t.tag == sideTag && t.name.Contains("King"))
-                return t;
-
-        return null;
-    }
-    // Show move highlights for selected piece
-    private void ShowMoveHighlights()
-    {
-        if (IsInShopPhase) return;
-        if (isAttackSelectingPawn) return;
-        if (SelectedPiece == null) return;
-
-        ClearMoveHighlights();
-
-        var pc = SelectedPiece.GetComponent<PieceController>();
-        var sideTag = pc.tag;
-
-        // Are we in check? Only if our King actually exists.
-        bool mustResolveCheck = false;
-        var ourKing = FindKingForSide(sideTag);
-        if (ourKing != null)
-        {
-            var kpc = ourKing.GetComponent<PieceController>();
-            if (kpc != null)
-                mustResolveCheck = kpc.IsInCheck(ourKing.position);
-        }
-
-        Vector3 from = SelectedPiece.transform.position;
-
-        foreach (Transform square in Board.transform)
-        {
-            Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
-            if (!square.CompareTag("Board")) continue;
-            /* the one above or to ignore the middle `square` at 0,0
-            if (Mathf.Approximately(square.position.x, 0f) &&
-            Mathf.Approximately(square.position.y, 0f))
-            continue;
-            */
-            // First: is the move shape/rules-valid?
-            if (!pc.ValidateMovement(from, target, out _)) continue;
-
-            // If we're currently in check, only show moves that actually resolve it.
-            if (mustResolveCheck && pc.IsInCheck(target)) continue;
-
-            var go = Instantiate(
-                MoveHighlightPrefab,
-                new Vector3(square.position.x, square.position.y, -0.5f),
-                Quaternion.identity);
-            moveHighlights.Add(go);
-        }
-    }
-    // Check if a piece has any valid moves
-    bool HasValidMoves(GameObject piece)
-    {        
-        //GameObject encounteredEnemy;
-        var pc = piece.GetComponent<PieceController>();
-        bool mustResolveCheck = IsKingInCheckFor(pc.tag);   // assumes you added this helper
-
-        foreach (Transform square in Board.transform)
-        {
-            Vector3 from   = piece.transform.position;
-            Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
-
-            if (pc.ValidateMovement(from, target, out _))
-                {
-                    // If we are currently in check, only a move that leaves us NOT in check counts.
-                    if (!mustResolveCheck || !pc.IsInCheck(target))
-                        return true;
-                }
-        }
-        return false;
-    }
-    private bool IsKingInCheckFor(string teamTag)
-    {
-        var container = teamTag == "White" ? WhitePieces : BlackPieces;
-        var king = container.GetComponentsInChildren<PieceController>()
-                            .FirstOrDefault(p => p.name.Contains("King") && p.tag == teamTag);
-        if (king == null) return false;
-        // Ask the king-piece if, at its current square, the side is in check
-        return king.IsInCheck(king.transform.position);
-    }
-    // Check if only black king remains
-    bool IsBlackOnlyKingRemaining()
-    {
-        foreach (Transform piece in BlackPieces.transform)
-        {
-            if (piece.name.Contains("King")) continue;
-            if (piece.gameObject.activeSelf)
-                return false;
-        }
-        return true;
-    }
-    // Check if only white king remains
-    bool IsWhiteOnlyKingRemaining()
-    {
-        foreach (Transform piece in WhitePieces.transform)
-        {
-            if (piece.name.Contains("King")) continue;
-            if (piece.gameObject.activeSelf)
-                return false;
-        }
-        return true;
-    }
-    // Try special HdogP move for BmKing
-    void TryHdogPMove()
-    {
-        Debug.Log("[HdogP] Trying to trigger synergy...");
-        // 1. Find White BmK
-        Transform whiteKing = WhitePieces.transform
-            .Cast<Transform>()
-            .FirstOrDefault(t => t.name.Contains("BmKing") && t.gameObject.activeSelf);
-
-        if (whiteKing == null)
-        {
-            // No BmK = no special move
-            Debug.Log("[HdogP] No BmKing found on board!");
-            return;
-        }
-        Debug.Log($"[HdogP] Found BmKing at {whiteKing.position}");
-
-        // 2. Find all active HdogP
-        var hdogs = WhitePieces.transform
-            .Cast<Transform>()
-            .Where(t => t.name.Contains("HdogP") && t.gameObject.activeSelf)
-            .ToList();
-
-        if (hdogs.Count == 0)
-        {
-            Debug.Log("[HdogP] No active HdogP pieces found!");
-            return;
-        }
-        Debug.Log($"[HdogP] Found {hdogs.Count} HdogP pieces.");
-
-        // 3. Get king's grid coords
-        int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinCoord);
-        int kRank = Mathf.RoundToInt(whiteKing.position.y - ChessUtils.MinCoord);
-
-        // 4. List of potential adjacent empty squares
-        var potentialSquares = new List<Vector2Int>();
-        for (int dx = -1; dx <= 1; dx++)
-        {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                if (dx == 0 && dy == 0) continue;
-                int nx = kFile + dx;
-                int ny = kRank + dy;
-                if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
-
-                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(nx, ny), 0f);
-                if (GetPieceOnPosition(world.x, world.y) == null)
-                {
-                    potentialSquares.Add(new Vector2Int(nx, ny));
-                }
-            }
-        }
-
-        if (potentialSquares.Count == 0)
-        {
-            Debug.Log("[HdogP] No empty adjacent squares next to BmKing!");
-            return;
-        }
-        Debug.Log($"[HdogP] {potentialSquares.Count} empty squares available next to BmKing.");
-        // 5. Randomly select one HdogP
-        var chosenHdog = hdogs[Random.Range(0, hdogs.Count)];
-        var chosenPC = chosenHdog.GetComponent<PieceController>();
-
-        // 6. Shuffle the empty tiles
-        var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
-
-        foreach (var targetCoord in shuffledSquares)
-        {
-            Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenHdog.position.z);
-            Debug.Log($"[HdogP] Trying move to {targetWorld}");
-
-            // Validate ignoring check
-            GameObject dummy;
-            chosenPC.AllowSynergyMove = true;
-            if (!chosenPC.ValidateMovement(chosenHdog.position, targetWorld, out dummy, excludeCheck: true))
-            {
-                Debug.Log("[HdogP] Movement not valid (even ignoring check).");
-                chosenPC.AllowSynergyMove = false;
-                continue;
-            }
-            chosenPC.AllowSynergyMove = false;
-            Debug.Log("[HdogP] Simulating move to test king safety.");
-            // Simulate move to test if both kings safe
-            Vector3 oldPos = chosenHdog.position;
-            chosenHdog.position = targetWorld;
-
-            bool whiteKingInCheck = false;
-            bool blackKingInCheck = false;
-
-            // Test for both kings in check
-            var whiteKingTransform = WhitePieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
-            if (whiteKingTransform != null)
-            {
-                var pc = whiteKingTransform.GetComponent<PieceController>();
-                whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
-            }
-
-            var blackKingTransform = BlackPieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
-            if (blackKingTransform != null)
-            {
-                var pc = blackKingTransform.GetComponent<PieceController>();
-                blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
-            }
-
-            // Undo move
-            chosenHdog.position = oldPos;
-
-            if (whiteKingInCheck || blackKingInCheck)
-            {
-                Debug.Log("[HdogP] Move rejected—would leave a king in check.");
-                continue;
-            }
-
-            // Only proceed if both kings safe
-            if (!whiteKingInCheck && !blackKingInCheck)
-            {
-                // Execute real move
-                /*chosenPC.ForceInstantMove = true;
-                chosenPC.MovePiece(targetWorld);
-                chosenPC.ForceInstantMove = false;*/
-                chosenPC.AllowSynergyMove = true;
-                chosenPC.MovePiece(targetWorld);
-                chosenPC.AllowSynergyMove = false;
-                Debug.Log($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
-                return;
-            }
-        }
-    }
-    // Get piece at given board position
-    GameObject GetPieceOnPosition(float x, float y)
-    {
-        Vector2Int targetCoord = ChessUtils.WorldToCoord(new Vector3(x, y, 0));
-
-        // Check White pieces
-        foreach (Transform t in WhitePieces.transform)
-        {
-            if (!t.gameObject.activeSelf) continue;
-            Vector2Int pieceCoord = ChessUtils.WorldToCoord(t.position);
-            if (pieceCoord == targetCoord)
-                return t.gameObject;
-        }
-
-        // Check Black pieces
-        foreach (Transform t in BlackPieces.transform)
-        {
-            if (!t.gameObject.activeSelf) continue;
-            Vector2Int pieceCoord = ChessUtils.WorldToCoord(t.position);
-            if (pieceCoord == targetCoord)
-                return t.gameObject;
-        }
-
-        return null;
-    }
-    // Save current board state for undo/history
-    void SnapshotBoard()
-    {
-        var snap = new BoardSnapshot();
-        foreach (Transform t in WhitePieces.transform)
-            snap.whiteStates.Add(new PieceState
-            {
-                pc = t.GetComponent<PieceController>(),
-                pos = t.position,
-                active = t.gameObject.activeSelf
-            });
-        foreach (Transform t in BlackPieces.transform)
-            snap.blackStates.Add(new PieceState
-            {
-                pc = t.GetComponent<PieceController>(),
-                pos = t.position,
-                active = t.gameObject.activeSelf
-            });
-        whiteHistory.Add(snap);
     }
     #endregion
     ///////////////
@@ -2061,6 +2409,9 @@ public class GameController : MonoBehaviour
         if (SetHidingSpotButton)                    // Toggle the bush button
             SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
 
+        // Bm King UI
+        ShowTrapOrder();                     // Show/Hide + update remaining count texts
+
         UpdateBushUsesUI();                         // Show/Hide + update remaining count text
     }
     public void ApplyAIMoveWithFX(GameObject pieceGO, Vector3 destWorld, bool useLead = true)
@@ -2139,6 +2490,18 @@ public class GameController : MonoBehaviour
         // Flip the active side
         WhiteTurn = !WhiteTurn;
 
+        // Tick rooting for the side that is about to move
+        void TickRootsFor(Transform sideRoot)
+        {
+            foreach (Transform t in sideRoot)
+            {
+                var pc = t.GetComponent<PieceController>();
+                if (!pc || !t.gameObject.activeSelf) continue;
+                pc.TickRoot();
+            }
+        }
+        TickRootsFor(WhiteTurn ? WhitePieces.transform : BlackPieces.transform);
+
         bool wasWhite = WhiteTurn;
         if (WhiteTurn)
         {
@@ -2195,7 +2558,6 @@ public class GameController : MonoBehaviour
             }
             return;
         }
-
         // Otherwise (White’s turn), clear double‐step flags, check for stalemate/checkmate
         bool kingIsInCheck = false;
         bool hasValidMoves = false;
@@ -2230,9 +2592,10 @@ public class GameController : MonoBehaviour
                 return;
             }
         }
-
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
+        ShowTrapOrder();
+        UpdateTrapUsesUI();
     }
     private bool CanResolveCheckWithDefend()
     {
@@ -2494,8 +2857,9 @@ public class GameController : MonoBehaviour
         IsInShopPhase = true; 
         Debug.Log("Going to shop phase...");
 
-        // Remove any leftover bushes from SurvKing
         ClearHidingBushesOnShop(true);
+        ClearRootTraps(true);
+        RecomputeTrapUses(refill: true);
 
         if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
 
@@ -2579,16 +2943,18 @@ public class GameController : MonoBehaviour
         {
             //InitializeRandomSetup();
         }
-
+        RecomputeTrapUses(refill: true);
         SnapshotBoard(); // Save initial board state
         StartingFEN = GenerateCurrentFEN(); // Generate FEN for current position
         MoveHistory = ""; // Clear move history
-        ShowOrder(); // Show command order UI        
+        ShowOrder(); // Show command order UI
+        ShowTrapOrder(); // Show trap order UI
 
         SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing()); // Enable hiding spot button if SurvKing exists
 
         UpdateCommandPointsUI(); // Update command points UI
         UpdateBushUsesUI(); // Update bush uses UI
+        UpdateTrapUsesUI(); // Update trap uses UI
 
         if (shopTabButton)
         {
@@ -3239,13 +3605,18 @@ public class GameController : MonoBehaviour
     }
     public void ExitShop()
     {
-        ShowOrder(); // restore command order UI
-        IsInShopPhase = false; 
+        ShowOrder(); // restore command order UI        
+        RecomputeTrapUses(refill: true);
+        ShowTrapOrder(); // restore trap order UI
+        IsInShopPhase = false;
         if (shopAreaVisual) shopAreaVisual.SetActive(false);
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
         if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
         if (rerollButton) rerollButton.gameObject.SetActive(false);
         ClearShopSlotsUI();
+        UpdateTrapUsesUI();
+        UpdateBushUsesUI();
+        UpdateCommandPointsUI();
     }
     public void GenerateShopPieces()
     {

@@ -44,7 +44,12 @@ public class PieceController : MonoBehaviour
     public GameObject activeShieldFx;
     [SerializeField] private bool isKing;             // tick this on your King prefab in Inspector
     public bool IsKing => isKing || name.Contains("King"); // name fallback if you prefer
-    
+    // Rooting / crowd-control
+    public int RootedTurns = 0;
+    public bool IsRooted => RootedTurns > 0;
+    public void ApplyRoot(int turns = 1) { RootedTurns = Mathf.Max(RootedTurns, turns); }
+    public void TickRoot() { if (RootedTurns > 0) RootedTurns--; }
+
     #endregion
     void Awake()
     {
@@ -103,6 +108,7 @@ public class PieceController : MonoBehaviour
     public bool MovePiece(Vector3 newPosition, bool castling = false, bool force = false)
     {
         if (GameController.IsInShopPhase) return false;
+        if (!force && IsRooted && !this.name.Contains("King")) return false;
         GameObject encounteredEnemy = null;
         newPosition.z = transform.position.z;
         this.oldPosition = transform.position;
@@ -313,7 +319,15 @@ public class PieceController : MonoBehaviour
             {
                 GameController.LastMoveCaptured = false;
             }
-
+            // ───── Trap triggers ─────
+            if (GameController != null)
+            {
+                // check kill traps first; if one triggers, skip root
+                if (!GameController.TryTriggerKillTrapAt(newPosition, this))
+                {
+                    GameController.TryTriggerRootTrapAt(newPosition, this);
+                }
+            }
             // ——— Record in history & finish ———
             if (!castling)
             {
@@ -321,7 +335,6 @@ public class PieceController : MonoBehaviour
                            + ChessUtils.PosToUCI(newPosition);
                 GameController.AppendToHistory(uci);
             }
-
             return true;
         }
         else
@@ -481,7 +494,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("King"))
+        if (this.name.Contains("King") && (!this.name.Contains("CommandKing") || !this.name.Contains("UPCommandKing")))
         {
             if (Mathf.Abs(oldPosition.x - newPosition.x) <= 1 && Mathf.Abs(oldPosition.y - newPosition.y) <= 1)
             {
@@ -542,7 +555,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier"))
+        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier")|| this.name.Contains("HunterB"))
         {
             // If the path is a straight diagonal line
             if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&
