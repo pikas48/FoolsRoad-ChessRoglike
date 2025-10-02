@@ -434,7 +434,7 @@ public class PieceController : MonoBehaviour
         {
             return false;
         }
-        if (this.name.Contains("Pawn"))
+        if (this.name.Contains("Pawn") || this.name.Contains("Hdog"))
         {
             bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
 
