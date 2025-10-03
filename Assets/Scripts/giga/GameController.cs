@@ -137,6 +137,13 @@ public class GameController : MonoBehaviour
     public Button CageOrderButton;
     public Button ReleaseDoggosButton;     // main button to start release mode
     public Button ReleaseCancelButton;     // cancels release mode and goes back to options
+    public Button VetOrderButton;     // main button in first order menu (like Trap/Cage)
+    public Button VetHealButton;      // shown inside Vet options
+    public Button VetCancelButton;    // shown inside Vet options
+    public TMP_Text VetUsesText;      // optional: "Heals: x/y"
+    private int remainingVetHeals = 0;
+    private int maxVetHeals = 0;
+    private bool isVetMenuOpen = false;
     public TMP_Text AnimalsInCageText;     // "Animals: current/max"
     public GameObject HdogPawnPrefab;      // assign your Hdog pawn prefab
     private bool isReleaseMode = false;
@@ -439,7 +446,8 @@ public class GameController : MonoBehaviour
     }
     // Check if a piece has any valid moves
     bool HasValidMoves(GameObject piece)
-    {        
+    {
+        if (IsPieceRooted(piece)) return false;
         //GameObject encounteredEnemy;
         var pc = piece.GetComponent<PieceController>();
         bool mustResolveCheck = IsKingInCheckFor(pc.tag);   // assumes you added this helper
@@ -457,6 +465,11 @@ public class GameController : MonoBehaviour
                 }
         }
         return false;
+    }
+    bool IsPieceRooted(GameObject go)
+    {
+        var pc = go ? go.GetComponent<PieceController>() : null;
+        return pc != null && pc.IsRooted;
     }
     private bool IsKingInCheckFor(string teamTag)
     {
@@ -1286,7 +1299,6 @@ public class GameController : MonoBehaviour
         return WhitePieces.GetComponentsInChildren<PieceController>(true)
             .Any(p => p.gameObject.activeSelf && CleanName(p.name) == "SurvUPKing");
     }
-    // Recompute cap from current pieces. If refill==true, refill remaining to cap; otherwise clamp.
     void RecomputeBushUses(bool refill)
     {
         if (!HasSurvKingNow())
@@ -1454,7 +1466,6 @@ public class GameController : MonoBehaviour
     ///////////////
     #region //BMKING//
     private Coroutine _releaseCR;
-    // ── Hdog placement preview ("dog ghost") ──
     private GameObject dogGhost;
     [SerializeField] private float dogGhostAlpha = 0.45f;  // same as trap ghost
     [SerializeField] private float dogGhostZ = -0.49f; // render above board
@@ -1464,6 +1475,215 @@ public class GameController : MonoBehaviour
     private bool _ghostLastValid = false;
     private int _ghostStableCount = 0;
     private Vector2Int _ghostLastCoord = new Vector2Int(int.MinValue, int.MinValue);
+    public void ShowFirstOrderHub()
+    {
+        bool hasHunter = IsWhiteHunterB() || IsWhiteHunterBUP();
+        // Main three buttons visible only if they’re usable now
+        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(CanUseTrapsNow());
+        if (CageOrderButton) CageOrderButton.gameObject.SetActive(CanReleaseNow());
+        if (VetOrderButton) VetOrderButton.gameObject.SetActive(CanUseVetNow());
+
+        // Hide sub-option panels
+        if (ReleaseDoggosButton) ReleaseDoggosButton.gameObject.SetActive(false);
+        if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
+        if (TrapRootButton) TrapRootButton.gameObject.SetActive(false);
+        if (TrapKillButton) TrapKillButton.gameObject.SetActive(false);
+        if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(false);
+        if (VetHealButton) VetHealButton.gameObject.SetActive(false);
+        if (VetCancelButton) VetCancelButton.gameObject.SetActive(false);
+        isReleaseMode = false;
+        isVetMenuOpen = false;
+        isTrapPlacementMode = false;
+    }
+    int CountVets()
+    {
+        int c = 0;
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "VetQ") c++;
+        }
+        return c;
+    }
+    int CountVetsUP()
+    {
+        int c = 0;
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "VetQUP") c++;
+        }
+        return c;
+    }
+    bool HasAnyVetNow() => CountVets() + CountVetsUP() > 0;
+    bool HasAnyVetUPNow() => CountVetsUP() > 0;
+    void RecomputeVetUses(bool refill)
+    {
+        if (!HasAnyVetNow())
+        {
+            maxVetHeals = 0;
+            remainingVetHeals = 0;
+        }
+        else
+        {
+            maxVetHeals = HasAnyVetUPNow() ? 2 : 1;
+            remainingVetHeals = refill ? maxVetHeals : Mathf.Min(remainingVetHeals, maxVetHeals);
+        }
+        UpdateVetUI();
+    }
+    bool CanUseVetNow()
+    {
+        return WhiteTurn
+            && !IsInShopPhase
+            && HasAnyVetNow()
+            && remainingVetHeals > 0
+            && !isReleaseMode
+            && !isTrapPlacementMode
+            && !isHidingSpotMode
+            && !isVetMenuOpen;   // don’t re-open while already open
+    }
+    public void UpdateVetUI()
+    {
+        bool hasVet = HasAnyVetNow();
+
+        if (VetUsesText != null)
+        {
+            VetUsesText.gameObject.SetActive(hasVet);
+            if (hasVet)
+                VetUsesText.text = (maxVetHeals > 0)
+                    ? $"Heals: {remainingVetHeals}/{maxVetHeals}"
+                    : "Heals: 0/0";
+        }
+    }
+    public void ShowVetOrder()
+    {
+        isVetMenuOpen = false;
+
+        // Only show the main Vet button if we can use it right now.
+        if (VetOrderButton) VetOrderButton.gameObject.SetActive(CanUseVetNow());
+
+        if (VetHealButton) VetHealButton.gameObject.SetActive(false);
+        if (VetCancelButton) VetCancelButton.gameObject.SetActive(false);
+    }
+    public void ShowVetOptions()
+    {
+        if (!HasAnyVetNow())
+        {
+            ShowVetOrder();
+            return;
+        }
+
+        isVetMenuOpen = true;
+
+        if (VetOrderButton) VetOrderButton.gameObject.SetActive(false);
+        if (VetHealButton) { VetHealButton.gameObject.SetActive(true); VetHealButton.interactable = remainingVetHeals > 0; }
+        if (VetCancelButton) VetCancelButton.gameObject.SetActive(true);
+
+        // Hide other first-order menus while Vet options are open
+        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(false);
+        if (CageOrderButton) CageOrderButton.gameObject.SetActive(false);
+        if (ReleaseDoggosButton) ReleaseDoggosButton.gameObject.SetActive(false);
+
+        DeselectPiece();
+    }
+    public void OnVetCancel()
+    {
+        isVetMenuOpen = false;
+        if (VetHealButton) VetHealButton.gameObject.SetActive(false);
+        if (VetCancelButton) VetCancelButton.gameObject.SetActive(false);
+        ShowFirstOrderHub(); // back to your “first-order” hub (see patch below)
+    }
+    public void OnVetHeal()
+    {
+        if (!HasAnyVetNow() || remainingVetHeals <= 0 || !WhiteTurn)
+        {
+            Debug.Log("[VetQ] Heal not available right now.");
+            return;
+        }
+
+        // Gather all INACTIVE white HdogPawn & Whorsenk
+        var reviveTargets = new List<Transform>();
+        foreach (Transform t in WhitePieces.transform)
+        {
+            string n = CleanName(t.name);
+            if (t.tag == "White" && !t.gameObject.activeSelf &&
+               (n == "HdogP" || n == "Hdog" || n == "HdogPawn" || n == "Whorsenk" || n == "WhorsenkUP"))
+            {
+                reviveTargets.Add(t);
+            }
+        }
+
+        if (reviveTargets.Count == 0)
+        {
+            Debug.Log("[VetQ] Nothing to heal.");
+            // still consume a use? usually no—so we skip.
+            OnVetCancel();
+            return;
+        }
+
+        // Simple spawn grid: white back two ranks (y = MinCoord and MinCoord+1), files 0..7
+        int spawned = 0;
+        foreach (var t in reviveTargets)
+        {
+            if (TryGetNextVetSpawn(out Vector3 spawnWorld))
+            {
+                t.position = new Vector3(spawnWorld.x, spawnWorld.y, t.position.z);
+                t.gameObject.SetActive(true);
+
+                // optional: small land FX like your move FX
+                if (LandFXPrefab != null)
+                {
+                    var fx = Instantiate(LandFXPrefab, new Vector3(spawnWorld.x + LandFXOffset.x, spawnWorld.y + LandFXOffset.y, LandFXZ), Quaternion.identity);
+                    if (LandFXLifetime > 0f) Destroy(fx, LandFXLifetime);
+                }
+
+                spawned++;
+            }
+            else
+            {
+                Debug.LogWarning("[VetQ] No free spawn tiles remaining; some pieces could not be revived.");
+                break;
+            }
+        }
+
+        Debug.Log($"[VetQ] Healed {spawned}/{reviveTargets.Count} captured pieces.");
+
+        // Consume use, close menu, end turn
+        remainingVetHeals = Mathf.Max(remainingVetHeals - 1, 0);
+        UpdateVetUI();
+
+        isVetMenuOpen = false;
+        ShowFirstOrderHub(); // back to hub
+        EndTurn();
+    }
+    private int _vetSpawnCursor = 0;
+    bool TryGetNextVetSpawn(out Vector3 world)
+    {
+        // Two ranks (r = 0, 1), eight files each (f = 0..7) => 16 slots
+        for (int i = 0; i < 16; i++)
+        {
+            int idx = (_vetSpawnCursor + i) % 16;
+            int rankOffset = idx / 8;    // 0 or 1
+            int file = idx % 8;    // 0..7
+
+            var coord = new Vector2Int(file, 0 + rankOffset); // 0..7, ranks 0 and 1 from MinCoord
+                                                              // Convert to world using your helper
+            world = ChessUtils.CoordToWorld(coord, -0.5f);
+
+            // Shift to White’s back ranks at MinCoord
+            // ChessUtils.CoordToWorld already accounts for MinCoord base; if not, adjust here.
+            // Safety: ensure on board & empty
+            if (!IsWithinBoardBounds(world)) continue;
+            if (GetPieceOnPosition(world.x, world.y) != null) continue;
+
+            _vetSpawnCursor = idx + 1; // next call continues
+            return true;
+        }
+        world = Vector3.zero;
+        return false;
+    }
     void CacheDogGhostRenderers()
     {
         dogGhostRenderers.Clear();
@@ -1541,11 +1761,7 @@ public class GameController : MonoBehaviour
     }
     public void ShowCageOrder()
     {
-        isReleaseMode = false;
-        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(CanUseTrapsNow());
-        if (CageOrderButton) CageOrderButton.gameObject.SetActive(CanReleaseNow());
-        if (ReleaseDoggosButton) ReleaseDoggosButton.gameObject.SetActive(false);
-        if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
+        ShowFirstOrderHub();
     }
     public void ShowCageOptions()
     {
@@ -1554,6 +1770,7 @@ public class GameController : MonoBehaviour
         if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
         if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(false);
         if (CageOrderButton) CageOrderButton.gameObject.SetActive(false);
+        if (VetOrderButton) VetOrderButton.gameObject.SetActive(false);
         if (ReleaseDoggosButton)
         {
             ReleaseDoggosButton.gameObject.SetActive(true);
@@ -1566,7 +1783,7 @@ public class GameController : MonoBehaviour
     {
         // If we were placing, exit placement first; then always return to MAIN.
         if (isReleaseMode) OnCancelRelease();
-        ShowCageOrder();
+        ShowFirstOrderHub();
     }
     public void OnCancelRelease()
     {
@@ -1677,8 +1894,12 @@ public class GameController : MonoBehaviour
         isReleaseMode = true;
         if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(true);
         if (ReleaseDoggosButton) ReleaseDoggosButton.gameObject.SetActive(false);
+
         DeselectPiece();
+
+        // Avoid catching an already-held click
         yield return new WaitUntil(() => !Input.GetMouseButton(0));
+
         if (remainingReleaseUses <= 0 || placementsLeftThisActivation <= 0)
         {
             Debug.Log("[CageR] Preflight failed: no uses or placements.");
@@ -1687,53 +1908,72 @@ public class GameController : MonoBehaviour
             ShowCageOptions();
             yield break;
         }
+
+        // Build/prepare ghost
         DestroyDogGhost();
         dogGhost = BuildDogGhostFromPrefab(HdogPawnPrefab);
         CacheDogGhostRenderers();
-        SetDogGhostVisible(true); // keep active; just control renderers
-        TintDogGhostValid(false); // default to invalid look until first evaluation
+        SetDogGhostVisible(true);     // control visibility via renderers per-frame
+        TintDogGhostValid(false);     // start as invalid until evaluated
+
         _ghostLastValid = false;
         _ghostStableCount = 0;
         _ghostLastCoord = new Vector2Int(int.MinValue, int.MinValue);
+
         while (isReleaseMode)
         {
+            // Mouse -> board coord + snapped world
             Vector3 mouseWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-            mouseWorld.z = -0.5f; // keep consistent with board plane
+            mouseWorld.z = -0.5f;
             Vector2Int coord = ChessUtils.WorldToCoord(mouseWorld);
             Vector3 snap = ChessUtils.CoordToWorld(coord, -0.5f);
+
             bool overUI = (UnityEngine.EventSystems.EventSystem.current != null) &&
-            UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
-            // Compute preview validity (no UI check here—only for click)
+                          UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
+            // Board bounds check (keep your original helper if it expects world; else switch to coord)
+            bool onBoard = IsWithinBoardBounds(snap);
+
+            // Preview validity (UI is not considered here—only for click gate)
             bool ghostValidNoUI =
-            IsWithinBoardBounds(snap) &&
-            GetPieceOnPosition(snap.x, snap.y) == null &&
-            IsAdjacentToAnyCager(coord);
+                onBoard &&
+                GetPieceOnPosition(coord.x, coord.y) == null &&
+                IsAdjacentToAnyCager(coord);
+
+            // Move ghost when grid cell changes
             if (coord != _ghostLastCoord)
             {
-            _ghostLastCoord = coord;
-            MoveDogGhost(snap);
+                _ghostLastCoord = coord;
+                MoveDogGhost(snap);
             }
+
+            // Show ghost only when over the board and not over UI
+            SetDogGhostVisible(onBoard && !overUI);
+
+            // Debounce validity for tint stability
             if (ghostValidNoUI == _ghostLastValid)
             {
-            _ghostStableCount = Mathf.Min(_ghostStableCount + 1, 3);
+                _ghostStableCount = Mathf.Min(_ghostStableCount + 1, 3);
             }
             else
             {
-            _ghostStableCount = 0;
-            _ghostLastValid = ghostValidNoUI;
+                _ghostStableCount = 0;
+                _ghostLastValid = ghostValidNoUI;
             }
+
             if (_ghostStableCount >= 2)
-            {
-            TintDogGhostValid(_ghostLastValid);
-            }
-            if (Input.GetMouseButtonDown(0) && !overUI)
+                TintDogGhostValid(_ghostLastValid);
+
+            // Left-click to place (must be on board, not over UI, and valid)
+            if (Input.GetMouseButtonDown(0) && !overUI && onBoard)
             {
                 if (!ghostValidNoUI)
                 {
-                    // ignore misclicks while visually invalid
+                    // Ignore clicks while invalid
                     yield return null;
                     continue;
                 }
+
                 if (HdogPawnPrefab == null)
                 {
                     Debug.LogWarning("[CageR] HdogPawnPrefab not assigned!");
@@ -1742,29 +1982,35 @@ public class GameController : MonoBehaviour
                     ShowCageOptions();
                     yield break;
                 }
+
                 // Place the Hdog on the board
                 GameObject dog = Instantiate(HdogPawnPrefab, snap, Quaternion.identity, WhitePieces.transform);
-                dog.name = "Hdog";
+                dog.name = "HdogPawn";
                 dog.tag = "White";
+
                 remainingReleaseUses--;
                 placementsLeftThisActivation--;
                 UpdateReleaseUI();
+
                 if (placementsLeftThisActivation <= 0 || remainingReleaseUses <= 0)
                 {
                     isReleaseMode = false;
                     DestroyDogGhost();
                     if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
-                    ShowCageOrder(); // back to Trap + Cage
+                    ShowFirstOrderHub();// back to Trap + Cage
                     EndTurn();
                     yield break;
                 }
             }
+
+            // Right-click / ESC to cancel without spending turn
             if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
             {
                 DestroyDogGhost();
-                OnCancelReleaseOrOptions(); // back to Trap + Cage, no turn spent
+                OnCancelReleaseOrOptions();
                 yield break;
             }
+
             yield return null;
         }
     }
@@ -1851,21 +2097,17 @@ public class GameController : MonoBehaviour
     }
     public void ShowTrapOrder()
     {
-        isTrapPlacementMode = false;
-        bool hasHunter = IsWhiteHunterB() || IsWhiteHunterBUP();
-        if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(CanUseTrapsNow());
-        if (TrapRootButton) TrapRootButton.gameObject.SetActive(false);
-        if (TrapKillButton) TrapKillButton.gameObject.SetActive(false);
-        if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(false);
+        ShowFirstOrderHub();
     }
     public void ShowTrapOptions()
     {
-        if (!CanUseTrapsNow()) { ShowTrapOrder(); return; }
+        if (!CanUseTrapsNow()) { ShowFirstOrderHub(); return; }
         if (TrapOrderButton) TrapOrderButton.gameObject.SetActive(false);
+        if (VetOrderButton) VetOrderButton.gameObject.SetActive(false);
+        if (CageOrderButton) CageOrderButton.gameObject.SetActive(false);
         if (TrapRootButton) TrapRootButton.gameObject.SetActive(true);
         if (TrapKillButton) TrapKillButton.gameObject.SetActive(IsWhiteHunterBUP());
         if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(true);
-        CageOrderButton.gameObject.SetActive(false);
         ReleaseDoggosButton.gameObject.SetActive(false);
         DeselectPiece();
     }
@@ -1927,7 +2169,7 @@ public class GameController : MonoBehaviour
         isTrapPlacementMode = false;
         DestroyTrapGhost();
         SetTrapButtonsForPlacement(false);
-        ShowTrapOrder();
+        ShowFirstOrderHub();
         CageOrderButton.gameObject.SetActive(CanReleaseNow());
     }
     IEnumerator OrderTrapPlacement()
@@ -1985,7 +2227,7 @@ public class GameController : MonoBehaviour
                 isTrapPlacementMode = false;
                 DestroyTrapGhost();
                 SetTrapButtonsForPlacement(false); // restore buttons
-                ShowTrapOrder();                   // go back to the main "Set Traps" button
+                ShowFirstOrderHub();                  // go back to the main "Set Traps" button
                 EndTurn();
                 yield break;
             }
@@ -2000,14 +2242,14 @@ public class GameController : MonoBehaviour
         isTrapPlacementMode = false;
         DestroyTrapGhost();
         SetTrapButtonsForPlacement(false);
-        ShowTrapOrder();
-        ShowCageOrder();
+        ShowFirstOrderHub();
+        ShowFirstOrderHub();
     }
     public void ClearRootTraps(bool resetUses = false)
     {
         isTrapPlacementMode = false;
         // hide options, show main button if hunter exists
-        ShowTrapOrder();
+        ShowFirstOrderHub();
         for (int i = activeRootTraps.Count - 1; i >= 0; i--)
             if (activeRootTraps[i] != null) Destroy(activeRootTraps[i]);
         activeRootTraps.Clear();
@@ -2753,17 +2995,16 @@ public class GameController : MonoBehaviour
     }
     public void RefreshKingDrivenUI()
     {
-        // Command King UI + points
         ResetCommandPointsToBase();                 // Recomputes CP; hides text if no CommandKing
+        RecomputeVetUses(true);
+        RecomputeReleaseUses(true);
+        RecomputeBushUses(true);
+        RecomputeTrapUses(true);
         ShowOrder();                                // Shows only Order button if CommandKing exists
-
         // Surv King UI
-        if (SetHidingSpotButton)                    // Toggle the bush button
-            SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
-
+        if (SetHidingSpotButton) SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
         // Bm King UI
-        ShowTrapOrder();                     // Show/Hide + update remaining count texts
-
+        ShowFirstOrderHub();                     // Show/Hide + update remaining count texts
         UpdateBushUsesUI();                         // Show/Hide + update remaining count text
     }
     public void ApplyAIMoveWithFX(GameObject pieceGO, Vector3 destWorld, bool useLead = true)
@@ -2942,11 +3183,9 @@ public class GameController : MonoBehaviour
         }
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
-        ShowTrapOrder();
-        ShowCageOrder();
+        ShowFirstOrderHub();
         UpdateTrapUsesUI();
         UpdateBushUsesUI();
-        ShowCageOrder();
         UpdateReleaseUI();
     }
     private bool CanResolveCheckWithDefend()
@@ -3213,6 +3452,7 @@ public class GameController : MonoBehaviour
         RecomputeTrapUses(refill: true);
         RecomputeBushUses(refill: true);
         RecomputeReleaseUses(refill: true);
+        RecomputeVetUses(true);
         UpdateTrapUsesUI();
         UpdateBushUsesUI();
         UpdateReleaseUI();
@@ -3294,6 +3534,7 @@ public class GameController : MonoBehaviour
             //InitializeRandomSetup();
         }
         RecomputeTrapUses(refill: true);
+        RecomputeVetUses(true);
         RecomputeBushUses(refill: true);
         RecomputeReleaseUses(refill: true);
         UpdateReleaseUI();
@@ -3301,8 +3542,7 @@ public class GameController : MonoBehaviour
         StartingFEN = GenerateCurrentFEN(); // Generate FEN for current position
         MoveHistory = ""; // Clear move history
         ShowOrder(); // Show command order UI
-        ShowTrapOrder(); // Show trap order UI
-        ShowCageOrder(); // Show cage order UI
+        ShowFirstOrderHub();
         SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing()); // Enable hiding spot button if SurvKing exists
         UpdateCommandPointsUI(); // Update command points UI
         UpdateBushUsesUI(); // Update bush uses UI
@@ -3956,8 +4196,9 @@ public class GameController : MonoBehaviour
     {
         ShowOrder(); // restore command order UI        
         RecomputeTrapUses(refill: true);
-        ShowTrapOrder(); // restore trap order UI
-        ShowCageOrder();
+        RecomputeVetUses(true);
+        RecomputeReleaseUses(refill: true);
+        ShowFirstOrderHub();
         IsInShopPhase = false;
         if (shopAreaVisual) shopAreaVisual.SetActive(false);
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);

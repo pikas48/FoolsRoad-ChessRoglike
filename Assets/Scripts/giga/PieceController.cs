@@ -402,7 +402,11 @@ public class PieceController : MonoBehaviour
     {
         bool isValid = false;
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
-
+        if (IsRooted)
+        {
+            encounteredEnemy = null;
+            return false;
+        }
         // ——— Capture Immunity: MahoBUP only (blocks Bishops & Knights) ———
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.name.Contains("MahoBUP"))
         {
@@ -543,7 +547,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("WHorsenK") || this.name.Contains("CageR"))
+        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("WHorsenK") || this.name.Contains("CageR") || this.name.Contains("VetQ"))
         {
             // If the path is a straight horizontal or vertical line
             if ((oldPosition.x == newPosition.x && CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0) ||
@@ -555,7 +559,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier")|| this.name.Contains("HunterB"))
+        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier")|| this.name.Contains("HunterB") || this.name.Contains("VetQ"))
         {
             // If the path is a straight diagonal line
             if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&
@@ -1614,8 +1618,25 @@ public class PieceController : MonoBehaviour
     }
     private void DeactivateAndDestroy(GameObject piece)
     {
+        if (piece == null) return;
+        string n = CleanName(piece.name);
+        if (n == "HdogPawn" || n == "Whorsenk")
+        {
+            piece.SetActive(false);
+            // Optionally move it far off-board so it's not in the way
+            piece.transform.position = new Vector3(999, 999, piece.transform.position.z);
+            return;
+        }
         piece.SetActive(false);
         Destroy(piece);
+    }
+    private string CleanName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return name;
+        name = name.Replace("(Clone)", "").Trim();
+        int idx = name.IndexOf(" (");
+        if (idx >= 0) name = name.Substring(0, idx).Trim();
+        return name;
     }
     GameObject GetPieceOnPosition(float positionX, float positionY, string color = null)
     {
