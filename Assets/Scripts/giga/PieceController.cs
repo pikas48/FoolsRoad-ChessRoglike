@@ -1627,8 +1627,11 @@ public class PieceController : MonoBehaviour
             piece.transform.position = new Vector3(999, 999, piece.transform.position.z);
             return;
         }
-        piece.SetActive(false);
-        Destroy(piece);
+        else
+        {
+            piece.SetActive(false);
+            Destroy(piece);
+        }
     }
     private string CleanName(string name)
     {

@@ -105,27 +105,26 @@ public class TutorialHelp : MonoBehaviour
     private RectOffset _windowPadding;
     private RectOffset _iconBlockBgBorder;
     private RectOffset _iconBlockPadding;
+    [Header("Body Font Style")]
+    public bool bodyBold = false;
+    public bool bodyItalic = false;
+    [Tooltip("Offset of the close button from the window's top-right corner (x=horizontal, y=vertical).")]
+    public Vector2 closeButtonOffset = new Vector2(-2, 2);
 
     void Awake()
     {
         _winId = GetInstanceID();
         _stylesReady = false;
     }
-
     void OnValidate()
     {
         _stylesReady = false; // styles rebuilt next OnGUI
     }
-
     void Update()
     {
-        if (Input.GetKeyDown(toggleKey))
-            showHelp = !showHelp;
-
-        if (showHelp && Input.GetKeyDown(KeyCode.Escape))
-            showHelp = false;
+        if (Input.GetKeyDown(toggleKey)) showHelp = !showHelp;
+        if (showHelp && Input.GetKeyDown(KeyCode.Escape)) showHelp = false;
     }
-
     void OnGUI()
     {
         if (!_stylesReady)
@@ -133,73 +132,47 @@ public class TutorialHelp : MonoBehaviour
             BuildStylesSafe();
             _stylesReady = true;
         }
-
         var oldColor = GUI.color;
         if (tintUI) GUI.color = uiTint;
-
         DrawIconBlock();
         DrawWindow();
-
         GUI.color = oldColor;
     }
-
-    // ---------- Icon Block (icon + text button) ----------
     void DrawIconBlock()
     {
         if (!showIcon) return;
 
-        // Base rect from anchor/custom
         Rect startRect = iconPositionMode == PositionMode.Anchored
-            ? GetAnchoredRect(iconAnchor, iconOffset, iconRect.size)
-            : iconRect;
-
-        // Measure text
+            ? GetAnchoredRect(iconAnchor, iconOffset, iconRect.size) : iconRect;
         Vector2 labelSize = string.IsNullOrEmpty(iconLabel)
-            ? Vector2.zero
-            : _iconLabelStyle.CalcSize(new GUIContent(iconLabel));
-
+            ? Vector2.zero : _iconLabelStyle.CalcSize(new GUIContent(iconLabel));
         float iW = iconTexture ? iconTexSize.x : 0f;
         float iH = iconTexture ? iconTexSize.y : 0f;
-
-        // Compute block size (icon + spacing + label)
         float w = 0f, h = 0f;
-
         if (iW > 0f)
         {
             w += iW;
             h = Mathf.Max(h, iH);
             if (labelSize.x > 0f) w += iconTextSpacing;
         }
-
         if (labelSize.x > 0f)
         {
             w += labelSize.x;
             h = Mathf.Max(h, labelSize.y);
         }
-
-        // Add padding
         w += _iconBlockPadding.left + _iconBlockPadding.right;
         h += _iconBlockPadding.top + _iconBlockPadding.bottom;
-
-        // Final block rect
         Rect blockRect = new Rect(startRect.x, startRect.y, w, h);
-
-        // Optional background
         if (drawIconBlockBg && _iconBlockBgStyle != null)
             GUI.Box(blockRect, GUIContent.none, _iconBlockBgStyle);
-
-        // Inner rect (after padding)
         Rect inner = new Rect(
             blockRect.x + _iconBlockPadding.left,
             blockRect.y + _iconBlockPadding.top,
             blockRect.width - _iconBlockPadding.left - _iconBlockPadding.right,
             blockRect.height - _iconBlockPadding.top - _iconBlockPadding.bottom
         );
-
-        // Layout: [icon][text]
         float x = inner.x;
         float midY = inner.y + inner.height * 0.5f;
-
         Rect iconR = new Rect(x, midY - iH * 0.5f, iW, iH);
         if (iW > 0f && iconTexture)
         {
@@ -209,21 +182,15 @@ public class TutorialHelp : MonoBehaviour
             GUI.color = old;
             x += iW + (labelSize.x > 0f ? iconTextSpacing : 0f);
         }
-
         Rect textR = new Rect(x, inner.y, Mathf.Max(0, inner.xMax - x), inner.height);
         if (!string.IsNullOrEmpty(iconLabel) && textR.width > 0f)
             GUI.Label(textR, iconLabel, _iconLabelStyle);
-
-        // Click anywhere on the block toggles open/close
         if (GUI.Button(blockRect, GUIContent.none, GUIStyle.none))
             showHelp = !showHelp;
     }
-
-    // ---------- Window (body with close button) ----------
     void DrawWindow()
     {
         if (!showHelp) return;
-
         if (windowPositionMode == PositionMode.Anchored)
         {
             var size = new Vector2(windowRect.width, windowRect.height);
@@ -231,34 +198,29 @@ public class TutorialHelp : MonoBehaviour
             windowRect.x = posRect.x;
             windowRect.y = posRect.y;
         }
-
         if (_windowStyle != null)
             windowRect = GUI.ModalWindow(_winId, windowRect, DrawBodyOnly, GUIContent.none, _windowStyle);
         else
             windowRect = GUI.ModalWindow(_winId, windowRect, DrawBodyOnly, GUIContent.none);
-
         if (clampWindowToScreen)
         {
             windowRect.x = Mathf.Clamp(windowRect.x, 0, Screen.width - windowRect.width);
             windowRect.y = Mathf.Clamp(windowRect.y, 0, Screen.height - windowRect.height);
         }
     }
-
     void DrawBodyOnly(int id)
     {
-        // Close button (top-right)
         if (showCloseButton)
         {
-            var closeRect = new Rect(windowRect.width - closeButtonSize.x - 8,
-                                     8,
-                                     closeButtonSize.x, closeButtonSize.y);
-            if (GUI.Button(closeRect, "×", _closeBtn))
-                showHelp = false;
+            var closeRect = new Rect
+            (
+            windowRect.width - closeButtonSize.x + closeButtonOffset.x,
+            closeButtonOffset.y,
+            closeButtonSize.x, closeButtonSize.y
+            );
+            if (GUI.Button(closeRect, "×", _closeBtn)) showHelp = false;
         }
-
-        // Body area: top padding + adjustable offset
         float topStart = _windowPadding.top + bodyTopOffset;
-
         GUILayout.BeginArea(new Rect(
             _windowPadding.left, topStart,
             windowRect.width - _windowPadding.left - _windowPadding.right,
@@ -268,21 +230,15 @@ public class TutorialHelp : MonoBehaviour
         GUILayout.Label(helpText, _bodyStyle);
         GUILayout.EndScrollView();
         GUILayout.EndArea();
-
         if (allowDrag)
             GUI.DragWindow(new Rect(0, 0, windowRect.width, 24)); // small drag strip
     }
-
-    // ---------- Styles ----------
     void BuildStylesSafe()
     {
-        // Build RectOffsets from inspector ints (safe at IMGUI time)
         _windowBgBorder    = new RectOffset(windowBgLeft, windowBgRight, windowBgTop, windowBgBottom);
         _windowPadding     = new RectOffset(windowPadLeft, windowPadRight, windowPadTop, windowPadBottom);
         _iconBlockBgBorder = new RectOffset(iconBlockBgLeft, iconBlockBgRight, iconBlockBgTop, iconBlockBgBottom);
         _iconBlockPadding  = new RectOffset(iconPadLeft, iconPadRight, iconPadTop, iconPadBottom);
-
-        // Icon label
         _iconLabelStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleLeft,
@@ -291,8 +247,6 @@ public class TutorialHelp : MonoBehaviour
         };
         _iconLabelStyle.normal.textColor = iconLabelColor;
         if (iconLabelFont) _iconLabelStyle.font = iconLabelFont;
-
-        // Body
         _bodyStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.UpperLeft,
@@ -300,10 +254,19 @@ public class TutorialHelp : MonoBehaviour
             fontSize = bodyFontSize,
             richText = bodyRichText
         };
-        _bodyStyle.normal.textColor = bodyColor;
+        _bodyStyle.normal.textColor  = bodyColor;
+        _bodyStyle.hover.textColor   = bodyColor;
+        _bodyStyle.active.textColor  = bodyColor;
+        _bodyStyle.focused.textColor = bodyColor;
         if (bodyFont) _bodyStyle.font = bodyFont;
-
-        // Close button
+        if (bodyBold && bodyItalic)
+        _bodyStyle.fontStyle = FontStyle.BoldAndItalic;
+        else if (bodyBold)
+            _bodyStyle.fontStyle = FontStyle.Bold;
+        else if (bodyItalic)
+            _bodyStyle.fontStyle = FontStyle.Italic;
+        else
+            _bodyStyle.fontStyle = FontStyle.Normal;
         _closeBtn = new GUIStyle(GUI.skin.button)
         {
             alignment = TextAnchor.MiddleCenter,
@@ -313,8 +276,6 @@ public class TutorialHelp : MonoBehaviour
             fixedHeight = closeButtonSize.y,
             padding = new RectOffset(0, 0, 0, 0)
         };
-
-        // Window style
         if (windowBackground != null)
         {
             _windowStyle = new GUIStyle(GUI.skin.window)
@@ -335,8 +296,6 @@ public class TutorialHelp : MonoBehaviour
                 padding = _windowPadding
             };
         }
-
-        // Icon block background
         if (iconBlockBg != null)
         {
             _iconBlockBgStyle = new GUIStyle(GUI.skin.box)
@@ -350,12 +309,9 @@ public class TutorialHelp : MonoBehaviour
             _iconBlockBgStyle = new GUIStyle(GUI.skin.box);
         }
     }
-
-    // ---------- Helpers ----------
     Rect GetAnchoredRect(Anchor anchor, Vector2 offset, Vector2 size)
     {
         float x = 0f, y = 0f;
-
         switch (anchor)
         {
             case Anchor.TopLeft:      x = 0; y = 0; break;
@@ -368,7 +324,6 @@ public class TutorialHelp : MonoBehaviour
             case Anchor.BottomCenter: x = (Screen.width - size.x) * 0.5f; y = Screen.height - size.y; break;
             case Anchor.BottomRight:  x = Screen.width - size.x; y = Screen.height - size.y; break;
         }
-
         x += offset.x;
         y += offset.y;
         return new Rect(x, y, size.x, size.y);
