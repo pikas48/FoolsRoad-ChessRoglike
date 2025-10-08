@@ -192,7 +192,7 @@ public class GameController : MonoBehaviour
     public bool isHidingSpotMode = false; // Flag for hiding spot placement mode
     private int remainingBushUses = 3; // Remaining uses for SurvKing hiding bushes
     private int maxBushUses = 0;
-    public Text BushUsesText; // UI text showing remaining bush uses
+    public TMP_Text BushUsesText; // UI text showing remaining bush uses
     public GameObject HidingBushPrefab; // Prefab for hiding bush objects
     public Button SetHidingSpotButton; // Button to enter hiding spot mode
     public Button CancelHidingButton; // Button to cancel hiding spot placement
@@ -732,7 +732,7 @@ public class GameController : MonoBehaviour
         CommandPointsText.gameObject.SetActive(hasCommandKing); // Show/hide UI
 
         if (hasCommandKing)
-            CommandPointsText.text = $"Command Points: {CommandPoints}";
+            CommandPointsText.text = $"Command: {CommandPoints}";
     }
     // Show command order UI and reset command state
     public void ShowOrder()
@@ -1329,7 +1329,7 @@ public class GameController : MonoBehaviour
         {
             BushUsesText.gameObject.SetActive(hasSurv);
             if (hasSurv)
-                BushUsesText.text = $"Hiding Bushes Left: {remainingBushUses}/{maxBushUses}";
+                BushUsesText.text = $"Bushes: {remainingBushUses}/{maxBushUses}";
         }
 
         if (SetHidingSpotButton != null)
@@ -3405,28 +3405,29 @@ public class GameController : MonoBehaviour
         // No piece/order can resolve it
         return false;
     }
-    void Stalemate()
-    {
-        Debug.Log("Stalemate!");
-    }
+    [Header("Animation")]
+    public Animator checkmateAnimator;              // Assign in Inspector
+    public string checkmateStateName = "CheckmateAnim"; // Must match your clip/state name
+    bool isHandlingCheckmate = false;
+    public GameObject Banner;
+    public GameObject StaleMate;
     void Checkmate()
     {
         Debug.Log("Checkmate!");
-        //   WhiteTurn == false  it’s Black’s turn → Black was mated 
-        //   WhiteTurn == true   it’s White’s turn  → White was mated
         int MateReward = 6;
         ProgressTracker.Coins += MateReward;
-            
         if (!WhiteTurn)
         {
-            // White checkmated Black show Victory screen
             openingSequenceController.OnGoToShopClicked();
         }
         else
         {
-            // Black checkmated White show You Lost / Retry screen
-            SceneManager.LoadScene("Main x2 size");
-            ProgressTracker.ResetBattleCount();
+            if (Banner != null) Banner.SetActive(true);
+            if (!isHandlingCheckmate)  // prevent double calls
+            {
+                isHandlingCheckmate = true;
+                StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+            }
         }
     }
     void CheckmateByValue(bool whiteWins)
@@ -3439,13 +3440,81 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            SceneManager.LoadScene("Main x2 size");
-            ProgressTracker.ResetBattleCount();
+            if (Banner != null) Banner.SetActive(true);
+            if (!isHandlingCheckmate)  // prevent double calls
+            {
+                isHandlingCheckmate = true;
+                StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+            }
         }
+    }
+    void Stalemate()
+    {
+        if (WhiteTurn)
+        {
+            openingSequenceController.OnGoToShopClicked();
+        }
+        else
+        {
+            if (Banner != null) Banner.SetActive(true);
+            if (StaleMate != null) StaleMate.SetActive(true);
+            if (!isHandlingCheckmate)
+            {
+                isHandlingCheckmate = true;
+                StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+            }
+        }
+        Debug.Log("Stalemate!");
+    }
+    IEnumerator PlayCheckmateThenLoad(string sceneName)
+    {
+        DeactivateOnBanner();
+        if (checkmateAnimator == null)
+        {
+            ProgressTracker.ResetBattleCount();
+            yield break;
+        }
+        checkmateAnimator.Play(checkmateStateName, 0, 0f);
+        float clipLength = 0.1f;
+        var controller = checkmateAnimator.runtimeAnimatorController;
+        var clip = controller.animationClips.FirstOrDefault(c => c.name == checkmateStateName);
+        if (clip != null) clipLength = clip.length;
+        yield return new WaitForSeconds(clipLength);
+        ProgressTracker.ResetBattleCount();
+    }
+    public void DeactivateOnBanner()
+    {
+        if (BlackPieces != null)
+            foreach (Transform t in BlackPieces.transform) t.gameObject.SetActive(false);
+
+        if (WhitePieces != null)
+            foreach (Transform t in WhitePieces.transform) t.gameObject.SetActive(false);
+
+        if (SetHidingSpotButton != null) SetHidingSpotButton.gameObject.SetActive(false);
+        if (OrderButton != null) OrderButton.gameObject.SetActive(false);
+        if (CancelButton != null) CancelButton.gameObject.SetActive(false);
+        if (CancelHidingButton != null) CancelHidingButton.gameObject.SetActive(false);
+        if (DefendButton != null) DefendButton.gameObject.SetActive(false);
+        if (AttackButton != null) AttackButton.gameObject.SetActive(false);
+        if (TrapOrderButton != null) TrapOrderButton.gameObject.SetActive(false);
+        if (TrapRootButton != null) TrapRootButton.gameObject.SetActive(false);
+        if (TrapKillButton != null) TrapKillButton.gameObject.SetActive(false);
+        if (TrapCancelButton != null) TrapCancelButton.gameObject.SetActive(false);
+        if (CageOrderButton != null) CageOrderButton.gameObject.SetActive(false);
+        if (ReleaseDoggosButton != null) ReleaseDoggosButton.gameObject.SetActive(false);
+        if (ReleaseCancelButton != null) ReleaseCancelButton.gameObject.SetActive(false);
+        if (VetOrderButton != null) VetOrderButton.gameObject.SetActive(false);
+        if (VetHealButton != null) VetHealButton.gameObject.SetActive(false);
+        if (VetCancelButton != null) VetCancelButton.gameObject.SetActive(false);
+        if (CommandPointsText != null) CommandPointsText.gameObject.SetActive(false);
+        if (TrapUsesText != null) TrapUsesText.gameObject.SetActive(false);
+        if (BushUsesText != null) BushUsesText.gameObject.SetActive(false);
+        if (AnimalsInCageText != null) AnimalsInCageText.gameObject.SetActive(false);
+        if (VetUsesText != null) VetUsesText.gameObject.SetActive(false);
     }
     public void GoToShop()
     {
-        IsInShopPhase = true; 
+        IsInShopPhase = true;
         Debug.Log("Going to shop phase...");
         ClearHidingBushesOnShop(true);
         ClearRootTraps(true);

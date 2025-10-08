@@ -3,6 +3,17 @@ using System.Collections.Generic;
 using UnityEngine;
 public static class ProgressTracker
 {
+    private const string UnlockedMaskKey = "UnlockedClassMask";
+    private const int DefaultUnlockedMask = (1 << 2); // only class index 2
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+    private static void EnsureUnlockDefaults()
+    {
+        if (!PlayerPrefs.HasKey(UnlockedMaskKey))
+        {
+            PlayerPrefs.SetInt(UnlockedMaskKey, DefaultUnlockedMask);
+            PlayerPrefs.Save();
+        }
+    }
     public static int BattleCount
     {
         get => PlayerPrefs.GetInt("BattleCount", 0);
@@ -22,12 +33,12 @@ public static class ProgressTracker
     public static int Coins = 0;
     
     // Persistent bitmask of unlocked start classes (bit i -> class i)
-     public static int UnlockedClassMask
+    public static int UnlockedClassMask
     {
-        // Default: only class index 2 is unlocked at first
-        get => PlayerPrefs.GetInt("UnlockedClassMask", 1 << 2);
-        set { PlayerPrefs.SetInt("UnlockedClassMask", value); PlayerPrefs.Save(); }
+        get => PlayerPrefs.GetInt(UnlockedMaskKey, DefaultUnlockedMask);
+        set { PlayerPrefs.SetInt(UnlockedMaskKey, value); PlayerPrefs.Save(); }
     }
+
 
     public static bool IsClassUnlocked(int index)
     {
@@ -46,7 +57,8 @@ public static class ProgressTracker
     // (optional helper if you ever need to wipe)
     public static void ResetUnlocksToDefault()
     {
-        UnlockedClassMask = (1 << 2);
+        UnlockedClassMask = DefaultUnlockedMask;
+        PlayerPrefs.Save();
     }
 }
 
