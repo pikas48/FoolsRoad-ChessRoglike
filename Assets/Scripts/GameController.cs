@@ -6,7 +6,6 @@ using UnityEngine.SceneManagement; // For scene loading/management
 using UnityEngine.UI; // For UI components
 using System.Text; // For StringBuilder and text operations
 using TMPro; // For TextMeshPro UI components
-
 using static UnityEngine.GraphicsBuffer; // Static import for GraphicsBuffer
 using UnityEngine.Purchasing; // For in-app purchases (if used)
 using System.Runtime.Serialization.Formatters;
@@ -3938,6 +3937,7 @@ public class GameController : MonoBehaviour
     // Called every frame
     void Update()
     {
+        if (GameMenuOverlay.InputLocked) return;
         lastMoveCapturedInspector = LastMoveCaptured; // Sync inspector field
         if (Input.GetMouseButtonDown(1))
         {

@@ -7521,6 +7521,54 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 542282353}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &544386378
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 544386380}
+  - component: {fileID: 544386379}
+  m_Layer: 0
+  m_Name: CursorOverlayGUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &544386379
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544386378}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4165a94d219f97046bd10e9def57307e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  source: {fileID: 144013453}
+  scale: 2
+  pivot01: {x: 0.33, y: 0.1}
+  onlyWhenMenuOpen: 1
+--- !u!4 &544386380
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544386378}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.236767, y: -1.7528356, z: 0.0264831}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_RootOrder: 9
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &546945204
 GameObject:
   m_ObjectHideFlags: 0
@@ -23778,9 +23826,9 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 25
+  m_SortingLayerID: 802959083
+  m_SortingLayer: 2
+  m_SortingOrder: 9999
   m_Sprite: {fileID: -528583786, guid: ba68496d710bbf24fb6930b416674bb0, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -26791,9 +26839,32 @@ MonoBehaviour:
     elementSize: {x: 333, y: 72}
     titlePos: {x: 12, y: 10}
     tutorialsPos: {x: 12, y: 40}
+    mainMenuPos: {x: 12, y: 150}
+    quitPos: {x: 12, y: 225}
     optionsPos: {x: 12, y: 74}
-    mainMenuPos: {x: 12, y: 100}
-    quitPos: {x: 12, y: 200}
+    optTitlePos: {x: 12, y: 10}
+    optFullscreenPos: {x: 90, y: 44}
+    optResTitlePos: {x: -55, y: 90}
+    optResListPos: {x: 12, y: 150}
+    optMasterPos: {x: 12, y: 180}
+    optMusicPos: {x: 12, y: 220}
+    optBackPos: {x: 12, y: 265}
+    optFullscreenLabelPos: {x: 31, y: 55}
+    optFullscreenTogglePos: {x: 255, y: 75}
+    optFullscreenToggleSize: {x: 56, y: 56}
+    optResLeftPos: {x: 60, y: 102}
+    optResRightPos: {x: 255, y: 102}
+    optResLabelPos: {x: 75, y: 120}
+    optResArrowSize: {x: 44, y: 74}
+    optResLabelWidth: 220
+    optMasterLabelPos: {x: -10, y: 180}
+    optMasterSliderPos: {x: 80, y: 180}
+    optMasterSliderSize: {x: 200, y: 18}
+    optMusicLabelPos: {x: -8, y: 230}
+    optMusicSliderPos: {x: 80, y: 230}
+    optMusicSliderSize: {x: 200, y: 18}
+  optionsSize: {x: 360, y: 360}
+  dropdownMaxHeight: 140
 --- !u!4 &1727533799
 Transform:
   m_ObjectHideFlags: 0

@@ -20,14 +20,11 @@ public class WhitePieceDraggable : MonoBehaviour
     void OnMouseDown()
     {
         if (!gc.IsInShopPhase) return;
-        // are we dragging a piece that was on the board?
         _dragStartedFromBoard = (transform.parent == gc.WhitePieces.transform);
         int cost = gc.GetPieceValue(gameObject);
         if (_dragStartedFromBoard)
         {
-            
             _previewRefund = GetSellRefund(cost);
-
             // show Spoils: X (+Y)
             gc.ShowCoinPreview(+_previewRefund);
         }
@@ -36,16 +33,14 @@ public class WhitePieceDraggable : MonoBehaviour
             // BUY preview
             if (ProgressTracker.Coins >= cost)
             {
-                // Example: 6(-2)
+                // 6(-2)
                 gc.ShowCoinPreview(-cost);
             }
             else
             {
-                // Optional: show red text if not enough coins
                 gc.ShowCoinPreview(-cost, insufficient:true);
             }
         }
-
         originalPos = transform.position;
         offset = originalPos - GetMouseWorldPos();
     }
@@ -57,16 +52,11 @@ public class WhitePieceDraggable : MonoBehaviour
     void OnMouseUp()
     {
         if (!gc.IsInShopPhase) return;
-
         gc.ClearCoinPreview();
-
         Vector2Int coord = ChessUtils.WorldToCoord(transform.position);
-
         bool overBoard = coord.x >= 0 && coord.x < 8 && coord.y >= 0 && coord.y < 2;
         bool fromShop = transform.parent != gc.WhitePieces.transform;
-
         int cost = gc.GetPieceValue(gameObject);
-        
         if (gameObject.name.Contains("King"))
         {
             if (/*coord != new Vector2Int(4, 0)*/
@@ -131,34 +121,6 @@ public class WhitePieceDraggable : MonoBehaviour
         Vector3 p = transform.position;
         return (p.x >= SELL_LEFT && p.x <= SELL_RIGHT &&
                 p.y <= SELL_TOP && p.y >= SELL_BOTTOM);
-                
-        /*if (gc == null || gc.shopAreaVisual == null) return false;
-
-        // 1) World objects: use a Collider2D on the shop area (recommended)
-        var col2D = gc.shopAreaVisual.GetComponentInChildren<Collider2D>();
-        if (col2D != null)
-        {
-            Vector3 world = GetMouseWorldPos(); // or use transform.position; mouse feels nicer
-            return col2D.OverlapPoint(world);
-        }
-
-        // 2) UI (Canvas): use RectTransform hit-test
-        var rect = gc.shopAreaVisual.GetComponentInChildren<RectTransform>();
-        if (rect != null)
-        {
-            var canvas = rect.GetComponentInParent<Canvas>();
-            Camera uiCam = null;
-            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
-                uiCam = canvas.worldCamera;
-            return RectTransformUtility.RectangleContainsScreenPoint(rect, Input.mousePosition, uiCam);
-        }
-
-        // Fallback: try sprite bounds
-        var sr = gc.shopAreaVisual.GetComponentInChildren<SpriteRenderer>();
-        if (sr != null)
-            return sr.bounds.Contains(GetMouseWorldPos());
-
-        return false;*/
     }
     Vector3 GetMouseWorldPos()
     {

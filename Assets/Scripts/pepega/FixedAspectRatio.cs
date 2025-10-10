@@ -8,19 +8,15 @@ public class FixedAspectRatio : MonoBehaviour
     {
         UpdateAspect();
     }
-
     void Update()
     {
         UpdateAspect();
     }
-
     void UpdateAspect()
     {
         float windowAspect = (float)Screen.width / (float)Screen.height;
         float scaleHeight = windowAspect / targetAspect;
-
         Camera cam = Camera.main;
-
         if (scaleHeight < 1.0f)
         {
             // Add letterbox (black bars top and bottom)

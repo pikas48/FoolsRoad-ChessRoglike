@@ -4,44 +4,37 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
 
-// Drop this on a GameObject in your test scene and wire the public fields in the inspector.
-// Gives a simple runtime “editor” so testers can spawn, move and delete pieces.
 public class RuntimePlacementTool : MonoBehaviour
 {
     public enum Side { White, Black }
 
     [Header("Scene Refs")] 
-    public GameController game;                     // Your existing GameController
-    public Transform board;                         // Optional; if null will use game.Board
-    public Transform whiteRoot;                     // Parent container for white pieces
-    public Transform blackRoot;                     // Parent container for black pieces
-    public Camera worldCamera;                      // If null, will use Camera.main
+    public GameController game;
+    public Transform board;
+    public Transform whiteRoot;
+    public Transform blackRoot;
+    public Camera worldCamera;
 
     [Header("UI Refs")] 
-    public RectTransform paletteContent;            // Panel/Content (RectTransform) for piece buttons (Scroll View Content or simple Panel)
-    public Button pieceButtonPrefab;                // Simple Button with a Text or TMP_Text child
-    public Toggle whiteTab;                         // Toggle to show White list
-    public Toggle blackTab;                         // Toggle to show Black list
-    public Toggle editModeToggle;                   // Turns placement mode on/off
-    public TMP_Text hintText;                       // (Optional) shows controls help
-
+    public RectTransform paletteContent;            
+    public Button pieceButtonPrefab;
+    public Toggle whiteTab;
+    public Toggle blackTab;
+    public Toggle editModeToggle;
+    public TMP_Text hintText;
     [Header("UI Options")]
-    public bool blockPlacementOverAllUI = false;    // If true, any UI under the cursor blocks placement; if false, only the palette/toggles block
-
+    public bool blockPlacementOverAllUI = false;
     [Header("Options")]  
-    public float ghostAlpha = 0.5f;                 // Transparency of the preview ghost
-    public KeyCode deleteKey = KeyCode.Delete;      // Delete key
-    public KeyCode cancelKey = KeyCode.Escape;      // Cancel current ghost
-    public bool allowMoveExisting = true;           // Click-drag existing pieces
-
-    // --- runtime state ---
+    public float ghostAlpha = 0.5f;
+    public KeyCode deleteKey = KeyCode.Delete;
+    public KeyCode cancelKey = KeyCode.Escape;
+    public bool allowMoveExisting = true;
+    [Header("State (read-only)")]
     public Side currentSide = Side.White;
-    public GameObject currentPrefab;               // the selected prefab from the palette
-    public GameObject ghost;                       // preview instance that follows the mouse
-    public GameObject pickedPiece;                 // when moving an existing piece
+    public GameObject currentPrefab; 
+    public GameObject ghost;
+    public GameObject pickedPiece;
     public Vector3 pickedOriginalPos;
-
-    // Cache: easy accessors
     public Camera Cam => worldCamera ? worldCamera : Camera.main;
     public Transform WhiteRoot => whiteRoot ? whiteRoot : (game ? game.WhitePieces.transform : null);
     public Transform BlackRoot => blackRoot ? blackRoot : (game ? game.BlackPieces.transform : null);
@@ -50,7 +43,6 @@ public class RuntimePlacementTool : MonoBehaviour
     {
         if (hintText)
             hintText.text = "Edit Mode: ON/OFF\nLeft Click: Place / pick up\nRight Click: Delete or cancel\nDel: Delete under cursor\nEsc: Cancel current piece";
-
         if (whiteTab)
             whiteTab.onValueChanged.AddListener(on => { if (on) { currentSide = Side.White; RebuildPalette(); } });
         if (blackTab)
@@ -61,13 +53,10 @@ public class RuntimePlacementTool : MonoBehaviour
     void OnEnable()
     {
         EnsureEventSystem();
-        // Default wiring fallbacks
         if (!worldCamera) worldCamera = Camera.main;
         if (!board && game) board = game.Board.transform;
         if (!whiteRoot && game) whiteRoot = game.WhitePieces.transform;
         if (!blackRoot && game) blackRoot = game.BlackPieces.transform;
-
-        // Default tabs
         if (whiteTab && blackTab)
         {
             if (!whiteTab.isOn && !blackTab.isOn) whiteTab.isOn = true;
@@ -83,7 +72,6 @@ public class RuntimePlacementTool : MonoBehaviour
     }
     void EnsureSingleKing(Transform sideRoot)
     {
-        // Remove any existing King of this side before placing the new one
         for (int i = sideRoot.childCount - 1; i >= 0; i--)
         {
             var t = sideRoot.GetChild(i);
@@ -94,7 +82,7 @@ public class RuntimePlacementTool : MonoBehaviour
     public void SetEditMode(bool on)
     {
         Debug.Log($"[RPT] Edit mode => {(on ? "ON" : "OFF")}");
-        if (game) game.IsInShopPhase = on; // your SelectPiece() already early-returns in this phase
+        if (game) game.IsInShopPhase = on;
         if (!on)
         {
             DestroyGhost();
@@ -108,18 +96,14 @@ public class RuntimePlacementTool : MonoBehaviour
             Debug.LogWarning("[RPT] Missing references. Palette not built.");
             return;
         }
-
-        // Clear old
         for (int i = paletteContent.childCount - 1; i >= 0; i--)
             Destroy(paletteContent.GetChild(i).gameObject);
-
         List<GameObject> list = currentSide == Side.White ? game.WhitePiecePrefabs : game.BlackPrefabs;
         if (list == null)
         {
             Debug.LogWarning("[RPT] Prefab list is null on GameController.");
             return;
         }
-
         var seen = new HashSet<string>();
         int count = 0;
         foreach (var pf in list)
@@ -129,14 +113,10 @@ public class RuntimePlacementTool : MonoBehaviour
             if (!seen.Add(nice)) continue; // skip duplicate-named entries
 
             var btn = Instantiate(pieceButtonPrefab, paletteContent);
-
-            // Label (supports either TextMeshPro or legacy Text)
             var tmp = btn.GetComponentInChildren<TMP_Text>();
             if (tmp) tmp.text = nice;
             var legacy = btn.GetComponentInChildren<Text>();
             if (legacy) legacy.text = nice;
-
-            // Optional: set the button image to the prefab sprite if available
             var img = btn.GetComponent<Image>();
             if (img)
             {
@@ -144,11 +124,10 @@ public class RuntimePlacementTool : MonoBehaviour
                 if (sr)
                 {
                     img.sprite = sr.sprite;
-                    img.color = sr.color;      // ← add this
-                    img.preserveAspect = true; // nice to have
+                    img.color = sr.color;
+                    img.preserveAspect = true;
                 }
             }
-
             var localPf = pf; // capture for lambda
             btn.onClick.AddListener(() => BeginGhost(localPf));
             count++;
@@ -161,16 +140,10 @@ public class RuntimePlacementTool : MonoBehaviour
         if (!Cam || !BoardRoot || !WhiteRoot || !BlackRoot) return;
         if (EventSystem.current && IsPointerBlocking())
         {
-            // don’t place while mouse over UI (palette/toggles), but still allow cancel/delete hotkeys
             HandleHotkeys();
             return;
         }
-        
-
-        // Delete hotkeys always available in edit mode
         HandleHotkeys();
-
-        // Moving existing piece
         if (allowMoveExisting && pickedPiece)
         {
             FollowMouseSnap(pickedPiece);
@@ -193,9 +166,6 @@ public class RuntimePlacementTool : MonoBehaviour
             }
             return;
         }
-
-        // Ghost follow + placement
-        // Ghost follow + placement
         if (ghost)
         {
             bool valid = FollowMouseGhost();
@@ -214,7 +184,6 @@ public class RuntimePlacementTool : MonoBehaviour
             }
             return;
         }
-
         // No ghost and not moving something: allow picking a piece to move
         if (allowMoveExisting && Input.GetMouseButtonDown(0))
         {
@@ -228,7 +197,6 @@ public class RuntimePlacementTool : MonoBehaviour
                 pickedPiece.transform.position = new Vector3(p.x, p.y, -0.2f);
             }
         }
-
         // Right-click delete under cursor when no ghost
         if (Input.GetMouseButtonDown(1))
         {
@@ -245,8 +213,6 @@ public class RuntimePlacementTool : MonoBehaviour
         Debug.Log($"[RPT] BeginGhost for {prefab.name}");
         currentPrefab = prefab;
         DestroyGhost();
-
-        // Create a lightweight preview using the prefab's primary SpriteRenderer
         var sr = prefab ? prefab.GetComponentInChildren<SpriteRenderer>() : null;
         if (sr)
         {
@@ -267,7 +233,6 @@ public class RuntimePlacementTool : MonoBehaviour
             var gsr = ghost.GetComponentInChildren<SpriteRenderer>();
             if (gsr) gsr.color = new Color(1f, 1f, 1f, ghostAlpha);
         }
-
         FollowMouseGhost();
     }
     public void DestroyGhost()
@@ -286,13 +251,12 @@ public class RuntimePlacementTool : MonoBehaviour
         }
         Vector3 target = GetSnappedWorldUnderMouse(-0.1f);
         ghost.transform.position = target;
-
         bool valid = IsValidPlacement(target);
         // tint red when invalid, white when valid
         var gsr = ghost.GetComponentInChildren<SpriteRenderer>();
         if (gsr)
         {
-            var baseCol = gsr.color;                 // already has your tint & alpha
+            var baseCol = gsr.color;
             baseCol.a = ghostAlpha;
             gsr.color = valid ? baseCol : new Color(1f, 0.4f, 0.4f, ghostAlpha);
         }
@@ -308,20 +272,14 @@ public class RuntimePlacementTool : MonoBehaviour
             Debug.Log("[RPT] Invalid placement (tile occupied or out of board).");
             return;
         }
-
-        // parent can be null → scene root
         Transform parent = currentSide == Side.White ? WhiteRoot : BlackRoot;
-
         try
         {
-            // Keep only one King for this side (before we place the new one)
             bool isKing =
                 CleanName(currentPrefab.name).IndexOf("King", System.StringComparison.OrdinalIgnoreCase) >= 0;
             if (isKing) EnsureSingleKing(parent);
-
             var placed = Instantiate(currentPrefab, parent);
             placed.transform.position = new Vector3(target.x, target.y, 0f);
-
             // Tag (safe even if tags aren't defined)
             try
             {
@@ -331,18 +289,7 @@ public class RuntimePlacementTool : MonoBehaviour
             {
                 Debug.LogWarning($"[RPT] Tag not defined in Project Settings → skipping tag set: {e.Message}");
             }
-
-            // Preserve prefab visuals (do NOT force white)
-            // var sr = placed.GetComponentInChildren<SpriteRenderer>();
-            // if (sr) sr.color = Color.white;
-
             Debug.Log($"[RPT] Placed {placed.name} at {target}.");
-
-            // Optional: keep placing same piece, or uncomment to one-shot:
-            // DestroyGhost();
-
-            // Tell GameController to recompute any UI/state that depends on kings.
-            // Uses SendMessage so it won't throw if the method doesn't exist.
             if (game) game.SendMessage("RefreshKingDrivenUI", SendMessageOptions.DontRequireReceiver);
         }
         catch (System.Exception ex)
@@ -350,7 +297,6 @@ public class RuntimePlacementTool : MonoBehaviour
             Debug.LogError($"[RPT] PlaceAtGhost exception: {ex}");
         }
     }
-
     public void HandleHotkeys()
     {
         if (Input.GetKeyDown(cancelKey)) DestroyGhost();
@@ -371,7 +317,6 @@ public class RuntimePlacementTool : MonoBehaviour
             DontDestroyOnLoad(go);
             Debug.Log("[RPT] Created EventSystem at runtime.");
         }
-
         // Make sure Canvas has a GraphicRaycaster
         var canvas = FindObjectOfType<Canvas>();
         if (canvas && !canvas.GetComponent<GraphicRaycaster>())
@@ -383,13 +328,11 @@ public class RuntimePlacementTool : MonoBehaviour
         {
             return EventSystem.current && EventSystem.current.IsPointerOverGameObject();
         }
-
         // Only block when over our palette/toggles
         if (!EventSystem.current) return false;
         var canvas = paletteContent ? paletteContent.GetComponentInParent<Canvas>() : null;
         var gr = canvas ? canvas.GetComponent<GraphicRaycaster>() : null;
         if (!gr) return false;
-
         var ped = new PointerEventData(EventSystem.current) { position = Input.mousePosition };
         var results = new List<RaycastResult>();
         gr.Raycast(ped, results);
@@ -410,8 +353,6 @@ public class RuntimePlacementTool : MonoBehaviour
         var mp = Input.mousePosition;
         mp.z = Mathf.Abs(Cam.transform.position.z - planeZ); // distance to board plane
         var w = Cam.ScreenToWorldPoint(mp);                  // project onto that plane
-
-        // snap using your ChessUtils
         Vector2Int coord = ChessUtils.WorldToCoord(new Vector3(w.x, w.y, planeZ));
         coord.x = Mathf.Clamp(coord.x, 0, 7);
         coord.y = Mathf.Clamp(coord.y, 0, 7);
@@ -434,7 +375,6 @@ public class RuntimePlacementTool : MonoBehaviour
     {
         if (!WhiteRoot || !BlackRoot) return null;
         Vector2Int targetCoord = ChessUtils.WorldToCoord(new Vector3(x, y, 0));
-
         foreach (Transform t in WhiteRoot)
         {
             if (!t.gameObject.activeSelf) continue;
@@ -456,10 +396,8 @@ public class RuntimePlacementTool : MonoBehaviour
     {
         var piece = GetPieceUnderMouse();
         if (!piece || (ghost && piece == ghost) || (pickedPiece && piece == pickedPiece)) return;
-
         bool wasKing = CleanName(piece.name).Contains("King");
         Destroy(piece);
-
         if (wasKing && game) game.RefreshKingDrivenUI();
     }
 }

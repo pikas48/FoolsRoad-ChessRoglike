@@ -6,35 +6,28 @@ public class UpgradeChoiceCard : MonoBehaviour
 {
     [SerializeField] private GameController gc;
     [SerializeField] private SimpleConfirmUI confirmUI;
-    [SerializeField] private UpgradeTooltipSimple tooltipUI; // optional override; falls back to gc.UpgradeTooltipUI
+    [SerializeField] private UpgradeTooltipSimple tooltipUI;
     private bool isDisabled = false;
     private Dictionary<Renderer, Color[]> _originalColors;
-    private GameObject targetPiece;   // board piece we�ll replace
+    private GameObject targetPiece;
     private UpgradeDefinition def;    // upgrade data
     private bool isFree;
     public bool HasValidTarget() => ResolveTargetPiece() != null;
-
-    // Call this right after you Instantiate the preview in the slot
     public void Setup(GameController gameController, GameObject pieceOnBoard, UpgradeDefinition definition, bool free)
     {
         gc = gameController;
         confirmUI = FindObjectOfType<SimpleConfirmUI>(true);
         tooltipUI = tooltipUI ? tooltipUI : gc?.UpgradeTooltipUI;
-
         targetPiece = pieceOnBoard;
         def = definition;
         isFree = free;
-
         EnsureClickableCollider();
     }
     void EnsureClickableCollider()
     {
-        // Make sure we have a trigger BoxCollider2D sized roughly to the sprite so clicks land here
         if (!TryGetComponent<Collider2D>(out var col) || !(col is BoxCollider2D))
             col = gameObject.AddComponent<BoxCollider2D>();
-
         col.isTrigger = true;
-
         var bc = col as BoxCollider2D;
         var sr = GetComponentInChildren<SpriteRenderer>();
         if (bc != null && sr != null)
@@ -55,7 +48,6 @@ public class UpgradeChoiceCard : MonoBehaviour
             Debug.Log("[UpgradeCard] Shop is busy, ignoring click.");
             return;
         }
-
         // Resolve (or re-resolve) the target at click time fixes forced-king cards after combat
         targetPiece = ResolveTargetPiece();
         if (targetPiece == null)
@@ -63,10 +55,8 @@ public class UpgradeChoiceCard : MonoBehaviour
             Debug.LogWarning("[UpgradeCard] Target piece missing and could not be resolved.");
             return;
         }
-
         gc.ShowUpgradeSelectionHighlight(targetPiece.transform);
         gc.ShowUpgradeSlotHighlight(transform);
-
         // Build tooltip content from your UpgradeTooltipEntry list
         var (title, body, icon) = BuildTooltip();
         (tooltipUI ?? gc.UpgradeTooltipUI)?.Show(title, body, icon);
@@ -75,7 +65,6 @@ public class UpgradeChoiceCard : MonoBehaviour
         string msg = cost == 0
             ? $"Upgrade for free?"
             : $"Train for the cost of {cost}$$?";
-            
         if (confirmUI != null)
         {
             confirmUI.Show(
@@ -99,7 +88,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[UpgradeCard] Confirm UI missing � applying immediately.");
+            Debug.LogWarning("[UpgradeCard] Confirm UI missing applying immediately.");
             gc.ClearUpgradeSelectionHighlight();
             gc.ClearUpgradeSlotHighlight();
             SafeApply(cost);
@@ -111,7 +100,6 @@ public class UpgradeChoiceCard : MonoBehaviour
         string key = string.IsNullOrEmpty(def.tooltipKey) ? CleanName(def.upgradedPrefab.name) : def.tooltipKey;
         var list = gc?.UpgradeTooltipList;
         var info = list != null ? list.FirstOrDefault(x => x.key == key) : null;
-
         string title = info != null ? info.title : CleanName(def.upgradedPrefab.name);
         string body = info != null ? info.body : "No details available.";
         Sprite icon = info != null ? info.icon : null;
@@ -125,7 +113,6 @@ public class UpgradeChoiceCard : MonoBehaviour
         bool isKingUpgrade =
             (def != null && !string.IsNullOrEmpty(def.baseName) && def.baseName.Contains("King")) ||
             (def != null && def.upgradedPrefab && def.upgradedPrefab.name.Contains("King"));
-
         if (isKingUpgrade && gc != null)
         {
             var kingT = gc.WhitePieces.transform
@@ -143,19 +130,16 @@ public class UpgradeChoiceCard : MonoBehaviour
             return;
         }
         targetPiece = ResolveTargetPiece();
-
         if (targetPiece == null)
         {
             Debug.LogWarning("[Upgrade] Target piece vanished; aborting.");
             return;
         }
-
         if (!isFree && ProgressTracker.Coins < cost)
         {
             Debug.Log("[Upgrade] Not enough coins.");
             return;
         }
-
         if (!isFree)
         {
             ProgressTracker.Coins -= cost;
@@ -168,33 +152,26 @@ public class UpgradeChoiceCard : MonoBehaviour
             gc?.UpdateCoinUI();
             Debug.Log($"[UpgradeReward] Gained {def.rewardCoins} coins from upgrade.");
         }
-
         // Replace at the same spot
         Vector3 pos = targetPiece.transform.position;
         float z = pos.z;
         string tag = targetPiece.tag;
-
-        // Make the target immediately invalid for other cards this frame
         if (targetPiece) targetPiece.SetActive(false);
         var doomed = targetPiece;
         targetPiece = null;
         if (doomed) Destroy(doomed);
-
         var prefab = def.upgradedPrefab;
         if (prefab == null)
         {
             Debug.LogError("[Upgrade] Upgraded prefab is null.");
             return;
         }
-
         var parent = gc ? gc.WhitePieces.transform : null;
         var newObj = Instantiate(prefab, new Vector3(pos.x, pos.y, z), Quaternion.identity, parent);
         newObj.name = prefab.name;  // keep clean prefab name for save/load
         newObj.tag = tag;          // keep "White"
-
         gc?.UpdateCommandPointsUI();
         gc?.UpdateBushUsesUI();
-
         Debug.Log($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
         try
         {
@@ -210,11 +187,9 @@ public class UpgradeChoiceCard : MonoBehaviour
         gc?.RefreshShopAreaAfterUpgrade();
         try
         {
-            // require: GameController.GenerateCurrentFEN() must be public
             if (gc != null && gc.StockfishAI != null)
             {
-                string fen = gc.GenerateCurrentFEN(); // make this method public in GameController
-                                                      // We don’t need move history here; engine gets exact position via FEN.
+                string fen = gc.GenerateCurrentFEN();
                 gc.StockfishAI.ApplyVariantForBoard(gc, fenToSync: fen, moveHistory: null);
                 Debug.Log("[Upgrade] Synced engine variant/position after upgrade.");
             }
@@ -232,19 +207,14 @@ public class UpgradeChoiceCard : MonoBehaviour
     {
         if (gc == null || def == null || string.IsNullOrEmpty(def.baseName))
             return false;
-
         string baseClean = CleanName(def.baseName);
-
         var candidates = gc.WhitePieces.transform
             .Cast<Transform>()
             .Select(t => t ? t.gameObject : null)
             .Where(go => go && go.activeSelf && CleanName(go.name) == baseClean)
             .ToList();
-
         if (candidates.Count == 0)
             return false;
-
-        // Pick any alive candidate. (We allow reuse when pool size is 1.)
         targetPiece = candidates[UnityEngine.Random.Range(0, candidates.Count)];
         return true;
     }

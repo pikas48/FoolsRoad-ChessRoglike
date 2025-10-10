@@ -8,7 +8,6 @@ public class PiecePosition
     public string name;
     public Vector3 position;
 }
-
 [Serializable]
 public class BoardLayout
 {

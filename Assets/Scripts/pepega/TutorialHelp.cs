@@ -18,34 +18,26 @@ public class TutorialHelp : MonoBehaviour
     public Anchor iconAnchor = Anchor.TopRight;
     public Vector2 iconOffset = new Vector2(-52, 16);
     public Rect iconRect = new Rect(16, 16, 36, 36); // used if Custom
-
     [Tooltip("How icon and label are laid out.")]
     public IconTextLayout iconLayout = IconTextLayout.IconLeftTextRight;
-
     [Tooltip("Sprite for the DevGUI-style dot (assign same as DevGUI).")]
     public Texture2D iconTexture;
     public Vector2 iconTexSize = new Vector2(18, 18);
     public Color iconTexTint = Color.white;
-
     [Tooltip("Label next to the icon; click anywhere on the block to toggle.")]
     public string iconLabel = "Help";
     public int iconLabelFontSize = 16;
     public Font iconLabelFont;
     public Color iconLabelColor = Color.white;
-
     [Tooltip("Pixels between icon and text.")]
     public float iconTextSpacing = 6f;
-
-    [Tooltip("Extra padding around the whole clickable block (L,R,T,B). Keep small for DevGUI look.")]
+    [Tooltip("Extra padding around the whole clickable block (L,R,T,B)")]
     public int iconPadLeft = 2, iconPadRight = 2, iconPadTop = 2, iconPadBottom = 2;
-
-    [Tooltip("Optional subtle bg behind the block (normally OFF for DevGUI look).")]
+    [Tooltip("Subtle bg behind the block.")]
     public bool drawIconBlockBg = false;
     public Texture2D iconBlockBg;
     public int iconBlockBgLeft = 8, iconBlockBgRight = 8, iconBlockBgTop = 8, iconBlockBgBottom = 8;
-
     public KeyCode toggleKey = KeyCode.F1;
-
     [Header("Window")]
     public bool showHelp = false;
     public PositionMode windowPositionMode = PositionMode.Anchored;
@@ -54,7 +46,6 @@ public class TutorialHelp : MonoBehaviour
     public Rect windowRect = new Rect(120, 80, 460, 360);
     public bool allowDrag = true;
     public bool clampWindowToScreen = true;
-
     [Header("Body Only")]
     [TextArea(4, 12)]
     public string helpText =
@@ -63,44 +54,34 @@ public class TutorialHelp : MonoBehaviour
 • Hover for stats and rarity color.
 • Use scroll wheel to change pages.
 • Press ESC to close the shop, F1 for help.";
-
     public bool bodyRichText = false;
     public int bodyFontSize = 14;
     public Font bodyFont;
     public Color bodyColor = new Color(0.92f, 0.92f, 0.92f, 1f);
-
     [Header("Body Positioning")]
     [Tooltip("Extra pixels from the window's top padding to where the body starts.")]
     public float bodyTopOffset = 0f;
-
     [Header("Look & Feel")]
     public bool tintUI = true;
     public Color uiTint = new Color(1f, 1f, 1f, 0.95f);
-
     [Header("Window Background (9-slice)")]
-    [Tooltip("Optional: set a custom background for the window. Leave null to use default skin.")]
+    [Tooltip("Set a custom background for the window. Leave null to use default skin.")]
     public Texture2D windowBackground;
     public int windowBgLeft = 16, windowBgRight = 16, windowBgTop = 16, windowBgBottom = 16;
-
     [Header("Window Padding (inside content)")]
     public int windowPadLeft = 10, windowPadRight = 10, windowPadTop = 10, windowPadBottom = 10;
-
     [Header("Close Button")]
     public bool showCloseButton = true;
     public Vector2 closeButtonSize = new Vector2(22, 22);
-
     // Internals
     private int _winId;
     private Vector2 _scroll;
     private bool _stylesReady;
-
     private GUIStyle _iconLabelStyle;
     private GUIStyle _bodyStyle;
     private GUIStyle _closeBtn;
     private GUIStyle _windowStyle;
     private GUIStyle _iconBlockBgStyle;
-
-    // Cached RectOffsets built at IMGUI time
     private RectOffset _windowBgBorder;
     private RectOffset _windowPadding;
     private RectOffset _iconBlockBgBorder;
@@ -118,7 +99,7 @@ public class TutorialHelp : MonoBehaviour
     }
     void OnValidate()
     {
-        _stylesReady = false; // styles rebuilt next OnGUI
+        _stylesReady = false;
     }
     void Update()
     {
@@ -141,7 +122,6 @@ public class TutorialHelp : MonoBehaviour
     void DrawIconBlock()
     {
         if (!showIcon) return;
-
         Rect startRect = iconPositionMode == PositionMode.Anchored
             ? GetAnchoredRect(iconAnchor, iconOffset, iconRect.size) : iconRect;
         Vector2 labelSize = string.IsNullOrEmpty(iconLabel)

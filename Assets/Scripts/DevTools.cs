@@ -14,20 +14,16 @@ public class DevTools : MonoBehaviour
     public OpeningSequenceController openingSequenceController;
     [Header("Dev Mode Settings")]
     public bool devMode = false;                    // Toggle in Inspector
-    public List<GameObject> devUIObjects = new();    // Assign your buttons/texts here
-
+    public List<GameObject> devUIObjects = new();    // Assign buttons/texts
     [Header("On-Screen Toggle")]
     public bool showDevCheckbox = true;          // show/hide the checkbox
     public Vector2 checkboxPos = new Vector2(10, 10);
     [Header("AI Toggle")]
-    public GameController gameController;          // <-- assign in Inspector
+    public GameController gameController;          // assign in Inspector
     public bool showAIToggle = true;
     public Vector2 aiTogglePos = new Vector2(10, 36); // just under the dev checkbox
     [Tooltip("Leave -1 to auto-detect from OpeningSequenceController (classLayouts/classButtons).")]
     public int classCountOverride = -1;
-
-    // These hold the current *editor* view of unlocks (what you toggle in Inspector).
-    // We draw them via a custom editor, but keep them serialized so you can see/edit them.
     [SerializeField] private List<bool> unlockToggles = new List<bool>();
     [SerializeField] private List<string> unlockNames = new List<string>();
     [Header("Class Unlocks (Runtime GUI)")]
@@ -41,10 +37,8 @@ public class DevTools : MonoBehaviour
     void OnGUI()
     {
         if (!showDevCheckbox) return;
-
         const float controlW = 140f, controlH = 24f;
         var rect = new Rect(checkboxPos.x, checkboxPos.y, controlW, controlH);
-
         bool newState = GUI.Toggle(rect, devMode, "sv_cheats 1");
         if (newState != devMode)
         {
@@ -52,14 +46,12 @@ public class DevTools : MonoBehaviour
             ApplyDevModeVisibility();
             if (devMode) RefreshUnlockView();
         }
-
         if (showAIToggle && devMode)
         {
             bool currentAI = gameController != null && gameController.BlackIsAI;
             var aiRect = new Rect(aiTogglePos.x, aiTogglePos.y, controlW, controlH);
             string label = "Black AI";
             bool newAI = GUI.Toggle(aiRect, currentAI, label);
-
             if (gameController != null && newAI != currentAI)
             {
                 gameController.BlackIsAI = newAI;
@@ -68,29 +60,24 @@ public class DevTools : MonoBehaviour
                     gameController.StartCoroutine("DoAIMove");
                 }
             }
-
             if (gameController == null)
             {
                 GUI.Label(new Rect(aiRect.x + controlW + 6, aiRect.y, 180f, controlH), "<- assign GameController");
             }
         }
-
         if (devMode && showUnlockGui)
         {
             int count = GetClassCount();
             float x = unlockGuiPos.x, y = unlockGuiPos.y, panelW = unlockGuiWidth;
             float line = 22f;
-
             // Background
             float boxH = 10 + 24 + count * line + 28; // header + toggles + buttons
             GUI.Box(new Rect(x - 6, y - 6, panelW + 12, boxH), "Dev • Class Unlocks");
-
             // Toggles
             for (int i = 0; i < count; i++)
             {
                 if (i >= unlockToggles.Count) unlockToggles.Add(false);
                 if (i >= unlockNames.Count)   unlockNames.Add($"Class {i}");
-
                 unlockToggles[i] = GUI.Toggle(
                     new Rect(x, y, panelW - 10, 20),
                     unlockToggles[i],
@@ -98,7 +85,6 @@ public class DevTools : MonoBehaviour
                 );
                 y += line;
             }
-
             // Buttons row
             float third = (panelW - 8) / 3f;
             if (GUI.Button(new Rect(x, y, third, 22), "Unlock All"))
@@ -124,7 +110,6 @@ public class DevTools : MonoBehaviour
     }
     void OnValidate()
     {
-        // This lets you see the effect instantly in the editor when toggling devMode
         ApplyDevModeVisibility();
         if (!Application.isPlaying)
         RefreshUnlockView();
@@ -133,8 +118,7 @@ public class DevTools : MonoBehaviour
     {
         foreach (var obj in devUIObjects)
         {
-            if (obj != null)
-                obj.SetActive(devMode);
+            if (obj != null) obj.SetActive(devMode);
         }
     }
     public void FirstSkipToBattle()
@@ -145,7 +129,6 @@ public class DevTools : MonoBehaviour
     {
         ProgressTracker.ResetBattleCount();
         openingSequenceController.UpdateBattleCountDisplay();
-
         openingSequenceController.OnStartClicked();
         yield return new WaitForSeconds(0.5f);
         openingSequenceController.OnClassSelected(0);
@@ -156,10 +139,8 @@ public class DevTools : MonoBehaviour
     {
         int count = GetClassCount();
         EnsureListSizes(count);
-
-        // Names: try to use OpeningSequenceController layouts/buttons, else fallback to generic labels
+        // use OpeningSequenceController layouts/buttons, else fallback to generic labels
         FillUnlockNames(count);
-
         // Values: live read from ProgressTracker
         for (int i = 0; i < count; i++)
             unlockToggles[i] = ProgressTracker.IsClassUnlocked(i);
@@ -170,7 +151,6 @@ public class DevTools : MonoBehaviour
         int mask = 0;
         for (int i = 0; i < count; i++)
             if (unlockToggles[i]) mask |= (1 << i);
-
         ProgressTracker.UnlockedClassMask = mask;
         Debug.Log($"[DevTools] Wrote UnlockedClassMask = {mask} (0x{mask:X})");
     }
@@ -191,14 +171,11 @@ public class DevTools : MonoBehaviour
         ProgressTracker.ResetUnlocksToDefault(); // default: only index 2
         RefreshUnlockView();
     }
-    // Utility so the editor can draw names + toggles
     public IReadOnlyList<bool>  GetUnlockToggles() => unlockToggles;
     public IReadOnlyList<string> GetUnlockNames() => unlockNames;
     int GetClassCount()
     {
         if (classCountOverride > 0) return classCountOverride;
-
-        // Try to auto-detect from OpeningSequenceController
         if (openingSequenceController != null)
         {
             // Reflection to read even if fields are private [SerializeField]
@@ -219,10 +196,8 @@ public class DevTools : MonoBehaviour
     {
         if (unlockToggles == null) unlockToggles = new List<bool>();
         if (unlockNames == null) unlockNames = new List<string>();
-
         while (unlockToggles.Count < count) unlockToggles.Add(false);
         while (unlockToggles.Count > count) unlockToggles.RemoveAt(unlockToggles.Count - 1);
-
         while (unlockNames.Count < count) unlockNames.Add("");
         while (unlockNames.Count > count) unlockNames.RemoveAt(unlockNames.Count - 1);
     }
@@ -263,13 +238,10 @@ public class DevTools : MonoBehaviour
                 }
             }
         }
-
         if (!filled)
         {
             for (int i = 0; i < count; i++)
                 unlockNames[i] = string.IsNullOrEmpty(unlockNames[i]) ? $"Class {i}" : unlockNames[i];
         }
     }
-
-
 }

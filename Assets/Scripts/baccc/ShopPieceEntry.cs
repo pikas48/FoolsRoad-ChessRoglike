@@ -15,7 +15,6 @@ public class ShopPieceEntry
         public RequiredKingType kingType;
         public int weight;
     }
-
     public List<KingWeightOverride> perKingWeights;
 
     public int GetWeightForKing(RequiredKingType king)
@@ -27,7 +26,6 @@ public class ShopPieceEntry
         }
         return defaultWeight;
     }
-
     public enum RequiredKingType
     {
         Any,

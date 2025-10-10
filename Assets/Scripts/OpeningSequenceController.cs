@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 using System;
 public class OpeningSequenceController : MonoBehaviour
 {
-    #region
+    #region Inspector Fields
     [Header("Initial Fade-In")]
     public Image fadeOverlay; // UI image for fade effect
     public float fadeInDuration = 3f; // Duration of fade-in
@@ -23,7 +23,6 @@ public class OpeningSequenceController : MonoBehaviour
     public float roadmapDisplayTime = 2.3f; // How long roadmap is shown
     public TextMeshProUGUI roadmapText; // Roadmap text UI
     public GameObject roadMapObject; // Roadmap UI object
-    // using TMPro;   // make sure this is present
 
     [Header("Roadmap - Acts")]
     [SerializeField] private GameObject act1Object;
@@ -75,9 +74,9 @@ public class OpeningSequenceController : MonoBehaviour
 
     [Header("Class Loadouts")]
     public GameObject[] classLayouts;             // Drag Class0Layout, Class1Layout, etc.
-    public GameObject whitePiecesRoot;            // Assign your real "White Pieces" object
+    public GameObject whitePiecesRoot;            // Assign "White Pieces" object
     private int selectedClassIndex = 0;           // Stores current class choice  
-    
+
     #endregion
 
     void Start()
@@ -106,8 +105,13 @@ public class OpeningSequenceController : MonoBehaviour
 
         ActivateCam(idleCam); // Set idle camera active
     }
+    void Update()
+    {
+        
+    }
     public void OnStartClicked()
     {
+        if (GameMenuOverlay.InputLocked) return;
         ProgressTracker.ResetBattleCount(); // Reset battle count
         UpdateBattleCountDisplay(); // Update UI
 
@@ -121,6 +125,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
+        if (GameMenuOverlay.InputLocked) return;
         if (!ProgressTracker.IsClassUnlocked(index))
         {
             Debug.Log("[Unlocks] Class is locked.");
@@ -171,6 +176,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnStartBattleClicked()
     {
+        if (GameMenuOverlay.InputLocked) return;
         GameController gc = FindObjectOfType<GameController>();
         if (gc != null) gc.SyncVariantAfterClassSelection();
 
@@ -190,6 +196,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
+        if (GameMenuOverlay.InputLocked) return;
         gameController.IsInShopPhase = true;
         gameController.ClearMoveHighlights();
 
@@ -211,6 +218,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnNextBattleClicked()
     {
+        if (GameMenuOverlay.InputLocked) return;
         SimpleConfirmUI.Hide();
         gameController.ClearUpgradeSelectionHighlight(); // Clear upgrade selection highlights
         gameController.ClearUpgradeSlotHighlight();
@@ -239,8 +247,6 @@ public class OpeningSequenceController : MonoBehaviour
     {
         // Wait for 0.5 seconds
         yield return new WaitForSeconds(0.5f);
-
-        // This line will now execute after the delay
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
     }
     IEnumerator DelayedHideUI(float delay)
@@ -250,14 +256,12 @@ public class OpeningSequenceController : MonoBehaviour
         nextBattleButton.interactable = false;
         nextBattleButton.gameObject.SetActive(false);
         startBattleButton.gameObject.SetActive(false);
-        //quitButton.gameObject.SetActive(false);
-        //backToMenuButton.gameObject.SetActive(false);
         boardObject.SetActive(false);
         gameController.ExitShop();
     }
     public void BackToMenu()
     {
-        ProgressTracker.ResetBattleCount(); // Optional: reset progress if needed
+        ProgressTracker.ResetBattleCount();
         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
     }
     [SerializeField] private Transform classSelectRoot;
@@ -299,9 +303,6 @@ public class OpeningSequenceController : MonoBehaviour
             // Toggle interactable
             btn.interactable = unlocked;
 
-            // (optional) quick log to confirm mapping
-            // Debug.Log($"[ClassSelect] idx {classIndex} -> {child.name}, unlocked={unlocked}");
-
             classIndex++;
         }
     }
@@ -316,7 +317,6 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator BackToFlip()
     {
-        
         yield return new WaitForSeconds(camBlendDuration); // Wait for camera blend
         roadMapObject.SetActive(false); // Hide roadmap
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
@@ -353,8 +353,6 @@ public class OpeningSequenceController : MonoBehaviour
 
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
-        //StartCoroutine(ShowAfterBlend(quitButton.gameObject));
-        //StartCoroutine(ShowAfterBlend(backToMenuButton.gameObject));
     }
     IEnumerator DisableFadeAfter()
     {
@@ -406,13 +404,13 @@ public class OpeningSequenceController : MonoBehaviour
         // Decide which act this battle belongs to
         int targetAct = GetActIndex(bc); // 0=Act I, 1=Act II, 2=Act III
 
-        // 1) Hard-disable EVERYTHING first (prevents a single-frame overlap)
+        // 1) Hard-disable EVERYTHING first
         SetActActive(act1Object, false);
         SetActActive(act2Object, false);
         SetActActive(act3Object, false);
         SetActActive(act4Object, false);
 
-        // Force UI to settle this frame (useful if these are under a Layout Group/Canvas)
+        // Force UI to settle this frame
         Canvas.ForceUpdateCanvases();
 
         // 2) Compute chapter line inside the chosen act
@@ -434,13 +432,13 @@ public class OpeningSequenceController : MonoBehaviour
         SetActActive(obj, true);
         HighlightActText(txt, lineIndex);
 
-        // Optional: flush again if your layout repositions when content changes
+        // flush again if your layout repositions when content changes
         Canvas.ForceUpdateCanvases();
     }
     int GetActIndex(int bc)
     {
         // Act I (0–4), Act II (5–9), Act III (10–14), Act IV (15+)
-        if (bc >= 15) return 3;   // NEW: Act IV for the rest of the game
+        if (bc >= 15) return 3;   // Act IV for the rest of the game
         if (bc >= 10) return 2;
         if (bc >= 5) return 1;
         return 0;                 // Only Act I shows at 0–4

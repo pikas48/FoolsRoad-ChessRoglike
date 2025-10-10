@@ -4,7 +4,7 @@ using UnityEngine;
 public static class ChessUtils
 {
     public const float MinCoord = -3.5f;  // LowestRankY / LowestFileX
-    // (x=-3.5,y=-3.5) → "a1"
+    // (x=-3.5,y=-3.5) "a1"
     
     public static string PosToUCI(Vector3 pos)
     {
@@ -37,5 +37,4 @@ public static class ChessUtils
         int rank = Mathf.RoundToInt(worldPos.y - MinCoord);
         return new Vector2Int(file, rank);
     }
-
 }

@@ -81,6 +81,7 @@ public class PieceController : MonoBehaviour
     }
     void Update()
     {
+        if (GameMenuOverlay.InputLocked) return;
         if (GameController.IsInShopPhase) return;
 
         var sr = GetComponent<SpriteRenderer>();

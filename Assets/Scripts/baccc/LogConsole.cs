@@ -12,12 +12,10 @@ public class LogConsole : MonoBehaviour
     {
         Application.logMessageReceived += HandleLog;
     }
-
     private void OnDisable()
     {
         Application.logMessageReceived -= HandleLog;
     }
-
     void HandleLog(string logString, string stackTrace, LogType type)
     {
         logBuilder.AppendLine(logString);

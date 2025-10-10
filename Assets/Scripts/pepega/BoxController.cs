@@ -8,21 +8,12 @@ public class BoxController : MonoBehaviour
     public float HighestRankY = 3.5f;
     public float LowestRankY = -3.5f;
 
-    // Use this for initialization
     void Start()
     {
         if (GameController == null) GameController = FindObjectOfType<GameController>();
-
         string algebraicName = "";
         algebraicName += (char)(this.transform.position.x - LowestRankY + 'A');
         algebraicName += this.transform.position.y - LowestRankY + 1;
-
         this.transform.parent.name = algebraicName;
     }
-    // Update is called once per frame
-    void Update()
-    {
-
-    }
-
 }
