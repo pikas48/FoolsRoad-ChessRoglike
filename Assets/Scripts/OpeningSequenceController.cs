@@ -61,7 +61,13 @@ public class OpeningSequenceController : MonoBehaviour
 
     [Header("Stamp Effect")]
     public Animator stampAnimator; // Animator for stamp effect
-    public GameObject stampSpriteObject; // Static stamp sprite    
+    public GameObject stampSpriteObject; // Static stamp sprite  
+
+    [Header("Rev Burn")]
+    public Animator revburnAnimator; // Animator for stamp effect
+    public GameObject revburnSpriteObject; // Static stamp sprite 
+    public Animator revburn2Animator; // Animator for stamp effect
+    public GameObject revburn2SpriteObject; // Static stamp sprite 
 
     [Header("GameController")]
     public GameController gameController; // Reference to GameController for loading scenes
@@ -191,7 +197,6 @@ public class OpeningSequenceController : MonoBehaviour
 
         fadeEffectAnimator.gameObject.SetActive(true); // Show fade effect
         fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
-
         StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
     }
     public void OnGoToShopClicked()//GO TO SHOP = WIN
@@ -219,16 +224,14 @@ public class OpeningSequenceController : MonoBehaviour
     public void OnNextBattleClicked()
     {
         if (GameMenuOverlay.InputLocked) return;
+        
         SimpleConfirmUI.Hide();
         gameController.ClearUpgradeSelectionHighlight(); // Clear upgrade selection highlights
         gameController.ClearUpgradeSlotHighlight();
         gameController.IsInShopPhase = false;
         gameController.HideUpgradeTooltip(); // Hide upgrade tooltip
-
         gameController.ResetCommandPointsToBase();
-
         gameController.UpdateCoinUI();
-
         ProgressTracker.IncrementBattle();
         UpdateBattleCountDisplay();
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);   // Save new layout        
@@ -252,11 +255,14 @@ public class OpeningSequenceController : MonoBehaviour
     IEnumerator DelayedHideUI(float delay)
     {
         yield return new WaitForSeconds(delay);
-
         nextBattleButton.interactable = false;
         nextBattleButton.gameObject.SetActive(false);
         startBattleButton.gameObject.SetActive(false);
+        revburnAnimator.gameObject.SetActive(true);
+        revburnAnimator.SetTrigger("reverseBurn");
+        yield return new WaitForSeconds(0.5f);
         boardObject.SetActive(false);
+        revburnAnimator.gameObject.SetActive(false);
         gameController.ExitShop();
     }
     public void BackToMenu()
@@ -307,17 +313,19 @@ public class OpeningSequenceController : MonoBehaviour
         }
     }
     IEnumerator AfterSecondFlip()
-    {
-        
+    { 
         yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
         ActivateCam(battleCam); // Switch to battle camera
-
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend        
     }
     IEnumerator BackToFlip()
     {
         yield return new WaitForSeconds(camBlendDuration); // Wait for camera blend
+        revburn2Animator.gameObject.SetActive(true);
+        revburn2Animator.SetTrigger("reverseBurn2");
+        yield return new WaitForSeconds(0.5f);
+        revburn2Animator.gameObject.SetActive(false);
         roadMapObject.SetActive(false); // Hide roadmap
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
         StartCoroutine(AfterSecondFlip()); // Continue after flip

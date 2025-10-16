@@ -3655,11 +3655,12 @@ public class GameController : MonoBehaviour
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
 
-        // remove e8 so only the King can go there
-        Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
+        // pick a random king square on rank 8, reserve it for the king
+        Vector3 kingHome = rank8[Random.Range(0, rank8.Count)];
         rank8.RemoveAll(p =>
             Mathf.Approximately(p.x, kingHome.x) &&
             Mathf.Approximately(p.y, kingHome.y));
+
         // —— WHITE ——  
         if (RandomizeWhitePieces)
         {
@@ -3800,10 +3801,11 @@ public class GameController : MonoBehaviour
             whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0), whiteKing.position.z);
         }
         var blackKing = BlackPieces.transform.Find("Black King");
-        if (blackKing != null)
+        // Only place the black king if NOT run the value-based setup
+        if (!UseBattleValueBlack && blackKing != null)
         {
             blackKing.gameObject.SetActive(true);
-            blackKing.position = kingHome;
+            blackKing.position = kingHome; // the one chosen at the top of InitializeRandomSetup()
         }
         // —— LOG MATERIAL VALUES ——  
         int whiteMaterial = WhitePieces.transform
@@ -3825,6 +3827,7 @@ public class GameController : MonoBehaviour
     }
     void SetupBlackByBattleValue()
     {
+        // wipe non-king black pieces
         foreach (Transform child in BlackPieces.transform)
         {
             if (!child.name.Contains("King"))
@@ -3833,70 +3836,126 @@ public class GameController : MonoBehaviour
                 Destroy(child.gameObject);
             }
         }
-        // 1. Set value based on battle count
+
         int battleCount = ProgressTracker.BattleCount;
-        Dictionary<int, int> valueTable = new Dictionary<int, int>()
-        {
-        { 0, 3 },
-        { 1, 6 },
-        { 2, 9 },
-        { 3, 12 },
-        { 4, 15 },
-        { 5, 19 },
-        { 6, 23 },
-        { 7, 27 },
-        { 8, 31 },
-        { 9, 35 },
-        { 10, 40 },
-        { 11, 45 },
-        { 12, 50 },
-        { 13, 55 },
-        { 14, 60 },
-        { 15, 66 },
-        };
-        int targetValue = valueTable.ContainsKey(battleCount) ? valueTable[battleCount] : 10;
-        // 2. Get black squares (except e8)
+        int targetValue = GetTargetValue(battleCount); // <- new helper
+
+        // ---- Build rows by tier ----
+        // 0–14 -> 2 rows (ranks 7,8)
+        // 15–24 -> 3 rows (ranks 6,7,8)
+        // 25–34 -> 4 rows (ranks 5,6,7,8)
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
-        var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
+
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
-        Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
+        var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
+        var rank6 = allSquares.Where(p => Mathf.Approximately(p.y, min + 5)).ToList();
+        var rank5 = allSquares.Where(p => Mathf.Approximately(p.y, min + 4)).ToList();
+
+        // always randomize king on rank 8 and reserve that square
+        Vector3 kingHome = rank8[Random.Range(0, rank8.Count)];
         rank8.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
-        var blackSquares = new List<Vector3>(rank7);
-        blackSquares.AddRange(rank8);
-        // 3. Filter prefabs (exclude king)
-        var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
-        const int MAX_ATTEMPTS = 200;
-        List<GameObject> chosenCombo = null;
-        System.Random rnd = new System.Random();
-        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
+
+        // place/activate the king at the randomized home
+        var blackKing = BlackPieces.transform.Find("Black King");
+        if (blackKing != null)
         {
-            var shuffled = nonKingPrefabs.OrderBy(_ => rnd.Next()).ToList();
-            List<GameObject> pool = new List<GameObject>();
-            for (int i = 0; i < 6; i++) pool.AddRange(shuffled);
-            var temp = new List<GameObject>();
-            int sum = 0;
-            foreach (var prefab in pool)
-            {
-                int v = GetPieceValue(prefab);
-                if (sum + v > targetValue) continue;
-                temp.Add(prefab);
-                sum += v;
-                if (sum == targetValue)
-                {
-                    chosenCombo = new List<GameObject>(temp);
-                    break;
-                }
-            }
-            if (chosenCombo != null)
-                break;
+            blackKing.gameObject.SetActive(true);
+            blackKing.position = kingHome;
         }
-        if (chosenCombo == null)
+
+        // pool for other black pieces according to tier
+        var blackSquares = new List<Vector3>();
+        if (battleCount <= 14)
         {
-            Debug.LogWarning($"[SetupBlackByBattleValue] No piece combo found for value {targetValue}");
+            // first 2 rows
+            blackSquares.AddRange(rank7);
+            blackSquares.AddRange(rank8);
+        }
+        if (battleCount <= 22 && battleCount >= 15)
+        {
+            // first 3 rows
+            blackSquares.AddRange(rank6);
+            blackSquares.AddRange(rank7);
+            blackSquares.AddRange(rank8);
+        }
+        if (battleCount >= 23)
+        {
+            // first 4 rows
+            blackSquares.AddRange(rank5);
+            blackSquares.AddRange(rank6);
+            blackSquares.AddRange(rank7);
+            blackSquares.AddRange(rank8);
+        }
+
+        // exclude the king prefab from random pool (keep this!)
+        var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
+
+        // ---- improved greedy: scale pool by need, accept best ≤ target ----
+        if (nonKingPrefabs.Count == 0)
+        {
+            Debug.LogWarning("[SetupBlackByBattleValue] No non-king prefabs available.");
             return;
         }
-        foreach (var prefab in chosenCombo.OrderBy(_ => Random.value))
+
+        int maxPieces = Mathf.Min(blackSquares.Count, 64); // don't place more pieces than open squares
+        int minVal = nonKingPrefabs
+            .Select(p => Mathf.Max(1, GetPieceValue(p))) // guard against 0/negative
+            .Min();
+
+        const int MAX_ATTEMPTS = 200;
+        System.Random rnd = new System.Random();
+
+        List<GameObject> bestCombo = null;
+        int bestSumSoFar = 0;
+
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
+        {
+            // randomize base order each attempt
+            var shuffled = nonKingPrefabs.OrderBy(_ => rnd.Next()).ToList();
+
+            // build a big enough pool (remove the hard 6x cap)
+            List<GameObject> pool = new List<GameObject>();
+            int theoreticalMinNeeded = Mathf.CeilToInt(targetValue / (float)minVal);
+            // repeats big enough to potentially hit target (with a small headroom),
+            // but not exploding beyond the # of squares we can fill
+            int repeats = Mathf.Clamp(theoreticalMinNeeded, 8, maxPieces + 8);
+            for (int i = 0; i < repeats; i++) pool.AddRange(shuffled);
+
+            // reshuffle the expanded pool for variety
+            var poolShuffled = pool.OrderBy(_ => rnd.Next()).ToList();
+
+            // greedy pick up to maxPieces, staying ≤ targetValue
+            var temp = new List<GameObject>();
+            int sum = 0;
+
+            foreach (var prefab in poolShuffled)
+            {
+                int v = GetPieceValue(prefab);
+                if (v <= 0) continue;                  // skip non-positive values, just in case
+                if (sum + v > targetValue) continue;   // don't exceed target
+                temp.Add(prefab);
+                sum += v;
+
+                if (sum == targetValue) break;         // perfect hit, done
+                if (temp.Count >= maxPieces) break;    // can't place more than open squares
+            }
+
+            // keep the best ≤ target
+            if (sum > bestSumSoFar && sum <= targetValue)
+            {
+                bestSumSoFar = sum;
+                bestCombo = new List<GameObject>(temp);
+                if (bestSumSoFar == targetValue) break; // early exit on perfect hit
+            }
+        }
+        if (bestCombo == null || bestSumSoFar <= 0)
+        {
+            Debug.LogWarning($"[SetupBlackByBattleValue] No piece combo found for value {targetValue} (best ≤ target was {bestSumSoFar}).");
+            return;
+        }
+        // place chosen pieces (shuffle for randomness)
+        foreach (var prefab in bestCombo.OrderBy(_ => Random.value))
         {
             if (blackSquares.Count == 0) break;
             int idx = Random.Range(0, blackSquares.Count);
@@ -3905,6 +3964,33 @@ public class GameController : MonoBehaviour
             var inst = Instantiate(prefab, pos, Quaternion.identity, BlackPieces.transform);
             inst.SetActive(true);
         }
+    }
+    int GetTargetValue(int battleCount)
+    {
+        var table = new Dictionary<int, int>
+        {
+        { 0, 3 },
+         { 1, 6 },
+          { 2, 9 },
+           { 3, 12 },
+            { 4, 15 },
+        { 5, 19 },
+         { 6, 23 },
+          { 7, 27 },
+           { 8, 31 },
+            { 9, 35 },
+        {10, 40 },
+         {11, 45 },
+          {12, 50 },
+           {13, 55 },
+            {14, 60 },
+        {15, 66 },
+        };
+        if (battleCount <= 15) return table[battleCount];
+        if (battleCount <= 22 && battleCount >=16) return 66 + (battleCount - 15) * 6;
+        if (battleCount <= 34 && battleCount >=23) return 90 + (battleCount - 23) * 7;
+        // Beyond 34, keep scaling (optional)
+        return 120 + (battleCount - 34) * 8;
     }
     void Update()
     {

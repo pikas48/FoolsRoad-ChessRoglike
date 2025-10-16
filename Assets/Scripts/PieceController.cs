@@ -499,13 +499,15 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("King") && (!this.name.Contains("CommandKing") || !this.name.Contains("UPCommandKing")))
+        if (this.name.Contains("King") && !this.name.Contains("CommandKing"))
         {
             if (Mathf.Abs(oldPosition.x - newPosition.x) <= 1 && Mathf.Abs(oldPosition.y - newPosition.y) <= 1)
             {
                 var occupant = GetPieceOnPosition(newPosition.x, newPosition.y);
                 if (occupant != null && occupant.tag == this.tag) return false;
+
                 if (excludeCheck) return true;
+                
                 var ignore = (occupant != null && occupant.tag != this.tag)
                     ? new GameObject[] { this.gameObject, occupant }
                     : new GameObject[] { this.gameObject };
@@ -728,17 +730,15 @@ public class PieceController : MonoBehaviour
             // Normal king movement, no capture allowed
             if (Mathf.Abs(oldPosition.x - newPosition.x) <= 1 && Mathf.Abs(oldPosition.y - newPosition.y) <= 1)
             {
-                if (encounteredEnemy == null)  // cannot capture!
-                {
-                    if (excludeCheck || !IsInCheck(newPosition))
-                    {
-                        isValid = true;
-                    }
-                }
-                else
-                {
-                    isValid = false;  // can't capture at all
-                }
+                var occupant = GetPieceOnPosition(newPosition.x, newPosition.y);
+                if (occupant != null) return false;
+
+                // Same as base: optionally skip check validation
+                if (excludeCheck) return true;
+
+                // Check safety with the king considered moved to newPosition
+                var ignore = new GameObject[] { this.gameObject };
+                return !IsInCheck(newPosition, ignore);
             }
         }
         //custom knights
