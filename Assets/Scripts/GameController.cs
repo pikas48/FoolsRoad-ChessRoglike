@@ -3413,7 +3413,7 @@ public class GameController : MonoBehaviour
     void Checkmate()
     {
         Debug.Log("Checkmate!");
-        int MateReward = 6;
+        int MateReward = 3;
         ProgressTracker.Coins += MateReward;
         if (!WhiteTurn)
         {
@@ -3588,7 +3588,6 @@ public class GameController : MonoBehaviour
     {
         return RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue || UseBattleValueBlack;
     }
-    // Called on game start
     void Start()
     {
         ProgressTracker.Coins = 0; // Reset coins   
@@ -3644,17 +3643,14 @@ public class GameController : MonoBehaviour
         }
         HideShopTabs();
     }
-    // Randomly initialize board setup
     public void InitializeRandomSetup()
     {
         SyncEngineNow();
-        #region
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
-        // White rows (unchanged) …
+        // White rows
         var whiteSquares = allSquares
-        .Where(p => Mathf.Approximately(p.y, min) || Mathf.Approximately(p.y, min + 1))
-            .ToList();
+        .Where(p => Mathf.Approximately(p.y, min) || Mathf.Approximately(p.y, min + 1)).ToList();
         // Black rows: rank 7 + 8
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
@@ -3663,8 +3659,7 @@ public class GameController : MonoBehaviour
         Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
         rank8.RemoveAll(p =>
             Mathf.Approximately(p.x, kingHome.x) &&
-            Mathf.Approximately(p.y, kingHome.y)
-        );
+            Mathf.Approximately(p.y, kingHome.y));
         // —— WHITE ——  
         if (RandomizeWhitePieces)
         {
@@ -3694,7 +3689,6 @@ public class GameController : MonoBehaviour
                 );
             }
         }
-        #endregion
         // Build the pool of squares
         var blackSquares = new List<Vector3>(rank7);
         blackSquares.AddRange(rank8);
@@ -3831,8 +3825,6 @@ public class GameController : MonoBehaviour
     }
     void SetupBlackByBattleValue()
     {
-    #region 
-        // Clean up existing black non-king pieces
         foreach (Transform child in BlackPieces.transform)
         {
             if (!child.name.Contains("King"))
@@ -3843,10 +3835,8 @@ public class GameController : MonoBehaviour
         }
         // 1. Set value based on battle count
         int battleCount = ProgressTracker.BattleCount;
-    #endregion
-        // Manually define your value targets per battle
         Dictionary<int, int> valueTable = new Dictionary<int, int>()
-    {
+        {
         { 0, 3 },
         { 1, 6 },
         { 2, 9 },
@@ -3863,11 +3853,8 @@ public class GameController : MonoBehaviour
         { 13, 55 },
         { 14, 60 },
         { 15, 66 },
-        // Add more as needed
         };
-        #region
         int targetValue = valueTable.ContainsKey(battleCount) ? valueTable[battleCount] : 10;
-
         // 2. Get black squares (except e8)
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
@@ -3875,38 +3862,26 @@ public class GameController : MonoBehaviour
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
         Vector3 kingHome = ChessUtils.CoordToWorld(new Vector2Int(4, 7), 0);
         rank8.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
-
         var blackSquares = new List<Vector3>(rank7);
         blackSquares.AddRange(rank8);
-
         // 3. Filter prefabs (exclude king)
         var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
-
         const int MAX_ATTEMPTS = 200;
         List<GameObject> chosenCombo = null;
         System.Random rnd = new System.Random();
-
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
         {
             var shuffled = nonKingPrefabs.OrderBy(_ => rnd.Next()).ToList();
-
-            // Build a list with potential duplicates (simulate real game: multiple pawns, etc.)
             List<GameObject> pool = new List<GameObject>();
-            for (int i = 0; i < 6; i++) // try up to 6 duplicates
-                pool.AddRange(shuffled);
-
-            // Try all combinations by adding one at a time
+            for (int i = 0; i < 6; i++) pool.AddRange(shuffled);
             var temp = new List<GameObject>();
             int sum = 0;
-
             foreach (var prefab in pool)
             {
                 int v = GetPieceValue(prefab);
                 if (sum + v > targetValue) continue;
-
                 temp.Add(prefab);
                 sum += v;
-
                 if (sum == targetValue)
                 {
                     chosenCombo = new List<GameObject>(temp);
@@ -3924,17 +3899,13 @@ public class GameController : MonoBehaviour
         foreach (var prefab in chosenCombo.OrderBy(_ => Random.value))
         {
             if (blackSquares.Count == 0) break;
-
             int idx = Random.Range(0, blackSquares.Count);
             var pos = blackSquares[idx];
             blackSquares.RemoveAt(idx);
-
             var inst = Instantiate(prefab, pos, Quaternion.identity, BlackPieces.transform);
             inst.SetActive(true);
         }
-        #endregion
     }
-    // Called every frame
     void Update()
     {
         if (GameMenuOverlay.InputLocked) return;
@@ -4328,8 +4299,8 @@ public class GameController : MonoBehaviour
     {
         _shopBusy = true;
         if (rerollButton) rerollButton.interactable = false;
-        float burnDuration = 0.8f; // match your anim
-        float initialDelay = 1f;
+        float burnDuration = 0.4f; // match your anim
+        float initialDelay = 0.4f;
         yield return new WaitForSeconds(initialDelay);
 
         foreach (GameObject slot in shopSlots)
