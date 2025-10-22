@@ -3654,13 +3654,11 @@ public class GameController : MonoBehaviour
         // Black rows: rank 7 + 8
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
-
         // pick a random king square on rank 8, reserve it for the king
         Vector3 kingHome = rank8[Random.Range(0, rank8.Count)];
         rank8.RemoveAll(p =>
             Mathf.Approximately(p.x, kingHome.x) &&
             Mathf.Approximately(p.y, kingHome.y));
-
         // —— WHITE ——  
         if (RandomizeWhitePieces)
         {
@@ -3793,7 +3791,6 @@ public class GameController : MonoBehaviour
             }
         }
         // —— KINGS ——
-        #region
         var whiteKing = WhitePieces.transform.Find("White King");
         if (whiteKing != null)
         {
@@ -3817,7 +3814,6 @@ public class GameController : MonoBehaviour
             .Where(t => !t.name.Contains("King") && t.gameObject.activeSelf)
             .Sum(t => GetPieceValue(t.gameObject));
         Debug.Log($"[RandomSetup] White total = {whiteMaterial}, Black total = {blackMaterial}");
-        #endregion
         // —— CLEANUP ——  
         DeselectPiece();
         SelectedPiece = null;
