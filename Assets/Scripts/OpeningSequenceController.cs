@@ -33,6 +33,10 @@ public class OpeningSequenceController : MonoBehaviour
     [SerializeField] private TMP_Text act3Text;
     [SerializeField] private GameObject act4Object;
     [SerializeField] private TMP_Text act4Text;
+    [SerializeField] private GameObject act5Object;
+    [SerializeField] private TMP_Text act5Text;
+    [SerializeField] private GameObject act6Object;
+    [SerializeField] private TMP_Text act6Text;
 
 
     [Header("Cameras")]
@@ -417,6 +421,8 @@ public class OpeningSequenceController : MonoBehaviour
         SetActActive(act2Object, false);
         SetActActive(act3Object, false);
         SetActActive(act4Object, false);
+        SetActActive(act5Object, false);
+        SetActActive(act6Object, false);
 
         // Force UI to settle this frame
         Canvas.ForceUpdateCanvases();
@@ -424,7 +430,7 @@ public class OpeningSequenceController : MonoBehaviour
         // 2) Compute chapter line inside the chosen act
         // lines[0] is the "Act X," header; chapters start at index 1
         int lineIndex = (bc % 5) + 1;
-        if (targetAct == 3 && bc >= 20) lineIndex = 5; // clamp if beyond designed range
+        if (targetAct == 6 && bc >= 25) lineIndex = 5; // clamp if beyond designed range
 
         // 3) Enable only the target act and highlight
         GameObject obj;
@@ -434,7 +440,9 @@ public class OpeningSequenceController : MonoBehaviour
             case 0: obj = act1Object; txt = act1Text; break;
             case 1: obj = act2Object; txt = act2Text; break;
             case 2: obj = act3Object; txt = act3Text; break;
-            default: obj = act4Object; txt = act4Text; break;
+            case 3: obj = act4Object; txt = act4Text; break;
+            case 4: obj = act5Object; txt = act5Text; break;
+            default: obj = act6Object; txt = act6Text; break;
         }
 
         SetActActive(obj, true);
@@ -446,6 +454,8 @@ public class OpeningSequenceController : MonoBehaviour
     int GetActIndex(int bc)
     {
         // Act I (0–4), Act II (5–9), Act III (10–14), Act IV (15+)
+        if (bc >= 25) return 5;
+        if (bc >= 20) return 4;
         if (bc >= 15) return 3;   // Act IV for the rest of the game
         if (bc >= 10) return 2;
         if (bc >= 5) return 1;
