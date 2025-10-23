@@ -1461,7 +1461,7 @@ public class GameController : MonoBehaviour
             UpdateBushUsesUI();
         }
     }
-    #endregion
+   #endregion
     ///////////////
     #region //BMKING//
     private Coroutine _releaseCR;
@@ -3189,57 +3189,36 @@ public class GameController : MonoBehaviour
     }
     private bool CanResolveCheckWithDefend()
     {
-        // --- Find White king (whatever its variant is called) ---
         var whiteKing = WhitePieces.GetComponentsInChildren<PieceController>()
             .FirstOrDefault(p => p != null && p.tag == "White" && p.name.Contains("King"));
         if (whiteKing == null) return false;
-
-        if (!whiteKing.IsInCheck(whiteKing.transform.position))
-            return false; // only matters when actually in check
-
-        // Do we have a CommandKing (to allow orders)? (No point/cooldown checks here—pure possibility check.)
+        if (!whiteKing.IsInCheck(whiteKing.transform.position)) return false;
         bool hasCommandKing = WhitePieces.GetComponentsInChildren<PieceController>()
             .Any(p => p != null && p.tag == "White" &&
                 (p.name.Contains("CommandKing") || p.name.Contains("UPCommandKing")));
         bool isUPCmd = WhitePieces.GetComponentsInChildren<PieceController>()
             .Any(p => p != null && p.tag == "White" && p.name.Contains("UPCommandKing"));
-
         var enemyKing = BlackPieces.GetComponentsInChildren<PieceController>()
             .FirstOrDefault(p => p != null && p.name.Contains("King"));
-
-        // --- small local helpers ---
         bool InBounds(Vector2Int c) => c.x >= 0 && c.x <= 7 && c.y >= 0 && c.y <= 7;
         Vector2Int KC() => ChessUtils.WorldToCoord(whiteKing.transform.position);
         bool Adj(Vector2Int a, Vector2Int b) =>
             Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1 && (a != b);
-
-        // Simulate placing a unit on coord c (optionally capturing victim). True if it resolves check.
         bool SimPlacement(PieceController unit, Vector2Int c, GameObject victim = null, bool allowCheckingBlack = false)
         {
             Vector3 oldPos = unit.transform.position;
             var target = ChessUtils.CoordToWorld(c, oldPos.z);
-
-            if (victim == null && GetPieceOnPosition(target.x, target.y) != null)
-                return false; // non-capture needs empty
-
+            if (victim == null && GetPieceOnPosition(target.x, target.y) != null) return false; 
             bool victimWasActive = false;
             if (victim != null) { victimWasActive = victim.activeSelf; victim.SetActive(false); }
-
             unit.transform.position = target;
-            
             var ignore = (victim != null) ? new[] { victim } : System.Array.Empty<GameObject>();
-
             bool ourKingInCheck   = whiteKing.IsInCheck(whiteKing.transform.position, ignore);
             bool theirKingInCheck = (enemyKing != null) && enemyKing.IsInCheck(enemyKing.transform.position, ignore);
-
-            // restore
             unit.transform.position = oldPos;
             if (victim != null) victim.SetActive(victimWasActive);
-
             return !ourKingInCheck && (allowCheckingBlack || !theirKingInCheck);
         }
-
-        // ---------- Squares between checking slider and king (for GuardP & Defend) ----------
         var betweenSquares = new List<Vector2Int>();
         {
             PieceController checkingSlider = null;
@@ -3249,8 +3228,6 @@ public class GameController : MonoBehaviour
                 if (epc == null) continue;
                 bool slider = enemy.name.Contains("Queen") || enemy.name.Contains("Rook") || enemy.name.Contains("Bishop");
                 if (!slider) continue;
-
-                // pseudo-legal: does it attack our king now?
                 if (epc.ValidateMovement(epc.transform.position, whiteKing.transform.position, out _, true) &&
                     !Adj(ChessUtils.WorldToCoord(whiteKing.transform.position), ChessUtils.WorldToCoord(enemy.transform.position)))
                 {
@@ -3258,7 +3235,6 @@ public class GameController : MonoBehaviour
                     break;
                 }
             }
-
             if (checkingSlider != null)
             {
                 Vector2Int kC = KC();
@@ -3266,7 +3242,6 @@ public class GameController : MonoBehaviour
                 int dx = aC.x - kC.x, dy = aC.y - kC.y;
                 int sx = dx == 0 ? 0 : (dx > 0 ? 1 : -1);
                 int sy = dy == 0 ? 0 : (dy > 0 ? 1 : -1);
-
                 var c = new Vector2Int(kC.x + sx, kC.y + sy);
                 while (c != aC)
                 {
@@ -3277,8 +3252,6 @@ public class GameController : MonoBehaviour
                 }
             }
         }
-
-        // ---------- Adjacent enemies (for Attack order & KEmmisKUP capture) ----------
         var adjacentEnemies = new List<(Vector2Int c, GameObject victim)>();
         {
             var kC = KC();
@@ -3294,16 +3267,12 @@ public class GameController : MonoBehaviour
                         adjacentEnemies.Add((c, victim));
                 }
         }
-
-        // ---------- KEmmisK (piece-based): can move to (x±1, y−1) relative to the KING (block only) ----------
         var kemmisKTargets = new List<Vector2Int>();
         {
             var kC = KC();
             foreach (var c in new[] { new Vector2Int(kC.x + 1, kC.y - 1), new Vector2Int(kC.x - 1, kC.y - 1) })
                 if (InBounds(c)) kemmisKTargets.Add(c);
         }
-
-        // ---------- KEmmisKUP (piece-based): any adjacent tile (block OR capture) ----------
         var kemmisKUPEmpty = new List<Vector2Int>();
         var kemmisKUPCapt  = new List<(Vector2Int c, GameObject victim)>();
         {
@@ -3314,75 +3283,50 @@ public class GameController : MonoBehaviour
                     if (dx == 0 && dy == 0) continue;
                     var c = new Vector2Int(kC.x + dx, kC.y + dy);
                     if (!InBounds(c)) continue;
-
                     var world = ChessUtils.CoordToWorld(c, whiteKing.transform.position.z);
                     var piece = GetPieceOnPosition(world.x, world.y);
                     if (piece == null) kemmisKUPEmpty.Add(c);
                     else if (piece.tag == "Black") kemmisKUPCapt.Add((c, piece));
                 }
         }
-
-        // ---------- Try all white pieces ----------
         foreach (Transform t in WhitePieces.transform)
         {
             var pc = t.GetComponent<PieceController>();
             if (pc == null) continue;
             string n = pc.name;
-
-            // (A) PIECE-BASED specials (no CommandKing required)
-
-            // GuardP: can block on ANY between-square (empty)
             if (n.Contains("GuardP"))
             {
                 foreach (var c in betweenSquares)
-                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
-                        return true;
+                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false)) return true;
             }
-
-            // KEmmisK (not UP): only the two (x±1,y−1) tiles, block only (must be empty)
             if (n.Contains("KEmmisK") && !n.Contains("UP"))
             {
                 foreach (var c in kemmisKTargets)
                 {
                     var w = ChessUtils.CoordToWorld(c, pc.transform.position.z);
                     if (GetPieceOnPosition(w.x, w.y) != null) continue;
-                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
-                        return true;
+                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false)) return true;
                 }
             }
-
-            // KEmmisKUP: any adjacent tile; can block or capture
             if (n.Contains("KEmmisKUP"))
             {
                 foreach (var c in kemmisKUPEmpty)
-                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
-                        return true;
+                    if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false)) return true;
                 foreach (var (c, victim) in kemmisKUPCapt)
-                    if (SimPlacement(pc, c, victim, allowCheckingBlack: false))
-                        return true;
+                    if (SimPlacement(pc, c, victim, allowCheckingBlack: false)) return true;
             }
-
-            // (B) COMMAND ORDERS (optional): only if a CommandKing exists in the army
-
             if (hasCommandKing && CommandPoints > 0)
             {
-                // DEFEND order: any pawn to any between-square (empty)
                 if (IsPawn(pc))
                 {
                     foreach (var c in betweenSquares)
-                        if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
-                            return true;
+                        if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false)) return true;
                 }
-
-                // ATTACK order: any pawn to capture an adjacent enemy to the king
                 if (IsPawn(pc))
                 {
                     foreach (var (c, victim) in adjacentEnemies)
-                        if (SimPlacement(pc, c, victim, allowCheckingBlack: false))
-                            return true;
+                        if (SimPlacement(pc, c, victim, allowCheckingBlack: false)) return true;
                 }
-
-                // If the king is a UP CommandKing, allow DEFEND on any empty adjacent tile too
                 if (IsPawn(pc) && isUPCmd)
                 {
                     var kC = KC();
@@ -3394,19 +3338,16 @@ public class GameController : MonoBehaviour
                             if (!InBounds(c)) continue;
                             var w = ChessUtils.CoordToWorld(c, pc.transform.position.z);
                             if (GetPieceOnPosition(w.x, w.y) != null) continue;
-                            if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false))
-                                return true;
+                            if (SimPlacement(pc, c, victim: null, allowCheckingBlack: false)) return true;
                         }
                 }
             }
         }
-
-        // No piece/order can resolve it
         return false;
     }
     [Header("Animation")]
-    public Animator checkmateAnimator;              // Assign in Inspector
-    public string checkmateStateName = "CheckmateAnim"; // Must match your clip/state name
+    public Animator checkmateAnimator;              
+    public string checkmateStateName = "CheckmateAnim";
     bool isHandlingCheckmate = false;
     public GameObject Banner;
     public GameObject StaleMate;
@@ -3646,6 +3587,7 @@ public class GameController : MonoBehaviour
     public void InitializeRandomSetup()
     {
         SyncEngineNow();
+        EnsurePieceControllerRefsAssigned();
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
         // White rows
@@ -3654,11 +3596,6 @@ public class GameController : MonoBehaviour
         // Black rows: rank 7 + 8
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
-        // pick a random king square on rank 8, reserve it for the king
-        Vector3 kingHome = rank8[Random.Range(0, rank8.Count)];
-        rank8.RemoveAll(p =>
-            Mathf.Approximately(p.x, kingHome.x) &&
-            Mathf.Approximately(p.y, kingHome.y));
         // —— WHITE ——  
         if (RandomizeWhitePieces)
         {
@@ -3688,14 +3625,22 @@ public class GameController : MonoBehaviour
                 );
             }
         }
-        // Build the pool of squares
+        
+        // === PICK SAFE BLACK KING HOME (after white is placed) ===
+        Vector3 kingHome = ChooseSafeBlackKingHome(rank8, rank7, WhitePieces.transform);
+        // Reserve that square so other black pieces won't use it later
+        rank8.RemoveAll(p =>
+            Mathf.Approximately(p.x, kingHome.x) &&
+            Mathf.Approximately(p.y, kingHome.y));
+        // Build the pool of squares for non-king blacks
         var blackSquares = new List<Vector3>(rank7);
         blackSquares.AddRange(rank8);
-        // -- Battle Value based Black setup --   
+        // ── Battle Value based Black setup ──
         if (UseBattleValueBlack)
         {
-            SetupBlackByBattleValue();
+            SetupBlackByBattleValue(); // NOTE: consider applying the same safe-king logic inside this method too.
         }
+
         // —— VALUE BASED BLACK SETUP ——
         else if (RandomizeBlackByValue)
         {
@@ -3848,10 +3793,8 @@ public class GameController : MonoBehaviour
         var rank6 = allSquares.Where(p => Mathf.Approximately(p.y, min + 5)).ToList();
         var rank5 = allSquares.Where(p => Mathf.Approximately(p.y, min + 4)).ToList();
 
-        // always randomize king on rank 8 and reserve that square
-        Vector3 kingHome = rank8[Random.Range(0, rank8.Count)];
+       Vector3 kingHome = ChooseSafeBlackKingHome(rank8, rank7, WhitePieces.transform);
         rank8.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
-
         // place/activate the king at the randomized home
         var blackKing = BlackPieces.transform.Find("Black King");
         if (blackKing != null)
@@ -3960,6 +3903,29 @@ public class GameController : MonoBehaviour
             var inst = Instantiate(prefab, pos, Quaternion.identity, BlackPieces.transform);
             inst.SetActive(true);
         }
+    }
+    Vector3 ChooseSafeBlackKingHome(List<Vector3> rank8, List<Vector3> rank7, Transform whiteRoot)
+    {
+        // 8th rank first
+        var safe8 = rank8.Where(pos => !IsSquareAttackedByEnemy(pos, whiteRoot)).ToList();
+        if (safe8.Count > 0) return safe8[Random.Range(0, safe8.Count)];
+
+        // then 7th rank
+        var safe7 = rank7.Where(pos => !IsSquareAttackedByEnemy(pos, whiteRoot)).ToList();
+        if (safe7.Count > 0) return safe7[Random.Range(0, safe7.Count)];
+
+        // fallback: any safe square on ranks 5–8
+        float min = ChessUtils.MinCoord;
+        var blackHalf = Board.transform.Cast<Transform>()
+                            .Select(t => t.position)
+                            .Where(p => Mathf.RoundToInt(p.y - min) >= 4) // ranks 5..8
+                            .Where(p => !IsSquareAttackedByEnemy(p, whiteRoot))
+                            .ToList();
+
+        if (blackHalf.Count > 0) return blackHalf[Random.Range(0, blackHalf.Count)];
+
+        // absolute last resort: if nothing is safe, just pick a random rank8 (should be extremely rare)
+        return rank8[Random.Range(0, rank8.Count)];
     }
     int GetTargetValue(int battleCount)
     {
@@ -4124,7 +4090,30 @@ public class GameController : MonoBehaviour
 
         Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
     }
-
+    // Ensure every PieceController under White/Black has valid refs
+    void EnsurePieceControllerRefsAssigned()
+    {
+        if (WhitePieces != null)
+        {
+            foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>(true))
+            {
+                if (pc == null) continue;
+                if (pc.GameController == null) pc.GameController = this;
+                if (pc.WhitePieces == null) pc.WhitePieces = WhitePieces;
+                if (pc.BlackPieces == null) pc.BlackPieces = BlackPieces;
+            }
+        }
+        if (BlackPieces != null)
+        {
+            foreach (var pc in BlackPieces.GetComponentsInChildren<PieceController>(true))
+            {
+                if (pc == null) continue;
+                if (pc.GameController == null) pc.GameController = this;
+                if (pc.WhitePieces == null) pc.WhitePieces = WhitePieces;
+                if (pc.BlackPieces == null) pc.BlackPieces = BlackPieces;
+            }
+        }
+    }
     #endregion
     ///////////////
     #region //SHOP//
@@ -4338,41 +4327,30 @@ public class GameController : MonoBehaviour
         {
             Destroy(child.gameObject); // clear old pieces
         }
-
         float spacing = 2.3f; // adjust for your piece size
         int pieceCount = 3;
         Vector3 center = shopAreaVisual.transform.position;
         float startX = center.x - ((pieceCount - 1) * spacing / 2f);
-
         shopSlots.Clear();
-
         for (int i = 0; i < 3; i++)
         {
             ShopPieceEntry entry = GetRandomShopPiece();
             GameObject prefab = entry.prefab;
-
-            // Instantiate slot background
             GameObject slot = Instantiate(shopSlotPrefab, shopPieceHolder);
             slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z);
-
-            shopSlots.Add(slot); // store for coroutine
-
-            // Find "PieceHolder" child inside the slot to place the piece
+            shopSlots.Add(slot);
             Transform holder = slot.transform.Find("PieceHolder");
             if (holder == null)
             {
                 Debug.LogWarning("PieceHolder child not found in shopSlotPrefab!");
                 continue;
             }
-
             GameObject newPiece = Instantiate(prefab, holder);
             newPiece.name = prefab.name;
             newPiece.SetActive(true);
             newPiece.transform.localPosition = Vector3.zero;
             newPiece.transform.localScale = prefab.transform.localScale;
-
             newPiece.SetActive(false);
-
             Debug.Log("Shop piece: " + newPiece.name);
         }
         StartCoroutine(PlayBurnRevealSequence());
@@ -4427,6 +4405,8 @@ public class GameController : MonoBehaviour
 
         foreach (var entry in shopPiecePool)
         {
+            if (ProgressTracker.BattleCount < entry.minBattleToAppear)
+                continue;
             if (entry.requiredKing != ShopPieceEntry.RequiredKingType.Any &&
                 entry.requiredKing != currentKing)
                 continue;
@@ -5001,15 +4981,3 @@ public class GameController : MonoBehaviour
 
     #endregion
 }
-
-/*
- * for the respawner on demonpieces
- * pseudocode inside your respawner
-foreach(var dead in toBeRespawned)
-{
-    var pc = dead.GetComponent<PieceController>();
-    if (pc != null && !pc.CanRespawn)
-        continue;   // skip DevotP-slain DemonBlack
-    // ... otherwise put it back on the board ...
-}
-*/

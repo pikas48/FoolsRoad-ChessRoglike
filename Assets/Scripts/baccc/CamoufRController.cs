@@ -9,6 +9,16 @@ public class CamoufRController : MonoBehaviour
     private GameObject attachedBushLeft;
     private PieceController pc;
 
+    void OnEnable()
+    {
+        if (attachedBush != null) attachedBush.SetActive(true);
+        if (attachedBushLeft != null) attachedBushLeft.SetActive(true);
+    }
+    void OnDisable()
+    {
+        if (attachedBush != null) attachedBush.SetActive(false);
+        if (attachedBushLeft != null) attachedBushLeft.SetActive(false);
+    }
     void Start()
     {
         pc = GetComponent<PieceController>();

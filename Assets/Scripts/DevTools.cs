@@ -34,6 +34,15 @@ public class DevTools : MonoBehaviour
     {
         if (devMode) RefreshUnlockView();
     }
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.F2))
+        {
+            devMode = !devMode;
+            ApplyDevModeVisibility();
+            if (devMode) RefreshUnlockView();
+        }
+    }
     void OnGUI()
     {
         if (!showDevCheckbox) return;

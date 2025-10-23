@@ -223,7 +223,7 @@ public class StockfishClient : MonoBehaviour
         if (Has("UPWarKing") || Has("UPWarK")) return "upwarking";   // k = K+C
         if (Has("WarKing") || Has("WarK")) return "warking";      // k = K+N
         if (Has("CommandKing") || Has("UPCommandKing")) return "commandking"; // k = K, j = C
-        if (Has("BMKing") || Has("BMKingUP")) return "bmking";   // e:RN
+        if (Has("BmKing") || Has("BmKingUP")) return "bmking";   // e:RN
         return "chess";
     }
     private void SetVariantAndReset(string variantName)
