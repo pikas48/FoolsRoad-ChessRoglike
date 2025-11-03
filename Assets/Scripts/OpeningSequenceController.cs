@@ -237,6 +237,7 @@ public class OpeningSequenceController : MonoBehaviour
         gameController.ResetCommandPointsToBase();
         gameController.UpdateCoinUI();
         ProgressTracker.IncrementBattle();
+        if (ProgressTracker.BattleCount >= 20) ProgressTracker.UnlockClass(5);
         UpdateBattleCountDisplay();
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);   // Save new layout        
 

@@ -5,6 +5,13 @@ public static class ProgressTracker
 {
     private const string UnlockedMaskKey = "UnlockedClassMask";
     private const int DefaultUnlockedMask = (1 << 2); // only class index 2
+    public const int JesterIndex = 5;
+    public const int JesterUnlockBattle = 20;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void ApplyUnlocksFromProgressOnBoot()
+    {
+        CheckAndApplyProgressUnlocks();
+    }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
     private static void EnsureUnlockDefaults()
     {
@@ -22,6 +29,9 @@ public static class ProgressTracker
     public static void IncrementBattle()
     {
         BattleCount++;
+        
+        CheckAndApplyProgressUnlocks();
+        PlayerPrefs.Save();
     }
     public static void ResetBattleCount()
     {
@@ -49,6 +59,11 @@ public static class ProgressTracker
     {
         UnlockedClassMask = DefaultUnlockedMask;
         PlayerPrefs.Save();
+    }
+     public static void CheckAndApplyProgressUnlocks()
+    {
+        if (BattleCount >= JesterUnlockBattle && !IsClassUnlocked(JesterIndex))
+            UnlockClass(JesterIndex);
     }
 }
 

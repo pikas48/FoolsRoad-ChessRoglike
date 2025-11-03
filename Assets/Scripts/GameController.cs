@@ -1410,7 +1410,6 @@ public class GameController : MonoBehaviour
 
                     isHidingSpotMode = false;
                     SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
-                    EndTurn();
                     CancelHidingButton.gameObject.SetActive(false);
                     remainingBushUses--;
                     UpdateBushUsesUI();
@@ -2227,7 +2226,6 @@ public class GameController : MonoBehaviour
                 DestroyTrapGhost();
                 SetTrapButtonsForPlacement(false); // restore buttons
                 ShowFirstOrderHub();                  // go back to the main "Set Traps" button
-                EndTurn();
                 yield break;
             }
             // Right-click (or Escape) to cancel quickly (optional but handy)
@@ -2654,6 +2652,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
         //kings
+        if (go.name == "JesterKing") return 7;
         if (go.name == "CommandKing") return 7;
         if (go.name.Contains("UPCommandKing")) return 12;
         if (go.name.Contains("SorcKing")) return 7;
@@ -2669,19 +2668,19 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("BmKingUP")) return 15;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
-        if (go.name.Contains("SpearP")) return 3;
+        if (go.name.Contains("SpearP")) return 2;
         if (go.name.Contains("GuardP")) return 2;
-        if (go.name.Contains("ShieldWP")) return 3;
-        if (go.name.Contains("RoyalP")) return 3;
-        if (go.name.Contains("ScavP")) return 3;
+        if (go.name.Contains("ShieldWP")) return 2;
+        if (go.name.Contains("RoyalP")) return 2;
+        if (go.name.Contains("ScavP")) return 2;
         if (go.name.Contains("TestSubjP")) return 1;
-        if (go.name.Contains("SlaveP")) return 1;
+        if (go.name.Contains("SlaveP")) return 2;
         if (go.name.Contains("DevotP")) return 1;
         if (go.name.Contains("AmbushP")) return 2;
         if (go.name.Contains("WolfP")) return 2;
-        if (go.name.Contains("HdogP")) return 1;
+        if (go.name.Contains("HdogP")) return 2;
         //knights
-        if (go.name == "CavalryK") return 4;
+        if (go.name == "CavalryK") return 5;
         if (go.name.Contains("CavalryKUP")) return 6;
         if (go.name.Contains("CptK")) return 4;
         if (go.name == "WardKnight") return 5;
@@ -2706,8 +2705,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("ThundMB")) return 5;
         if (go.name.Contains("NecroB")) return 5;
         if (go.name.Contains("ArcbB")) return 5;
-        if (go.name == "HunterB") return 5;
-        if (go.name.Contains("HunterBUP")) return 8;
+        if (go.name == "HunterB") return 4;
+        if (go.name.Contains("HunterBUP")) return 7;
         //rooks
         if (go.name.Contains("WallR")) return 6;
         if (go.name.Contains("WTowR")) return 6;
@@ -3483,13 +3482,16 @@ public class GameController : MonoBehaviour
         }
         ClearShopSlotsUI();
         bool isRegularKing = GetCurrentKingName() == "RegularKing";
+        bool isJester = GetCurrentKingName() == "JesterKing";
         // Forced upgrade round: Battle 4 shows only forced entries (100%)
-        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4)
+        bool isForcedUpgradeRound = !isJester
+                                    && (ProgressTracker.BattleCount == 4)
                                     && forcedBattle4Pool != null
                                     && forcedBattle4Pool.Count > 0;
-        bool isForcedSubclassRound = (ProgressTracker.BattleCount == 9)
-                             && forcedBattle9Pool != null
-                             && forcedBattle9Pool.Count > 0;
+        bool isForcedSubclassRound = !isJester
+                                    && (ProgressTracker.BattleCount == 9)
+                                    && forcedBattle9Pool != null
+                                    && forcedBattle9Pool.Count > 0;
 
         if (isRegularKing && !isForcedUpgradeRound && !isForcedSubclassRound)
         {
@@ -4400,18 +4402,28 @@ public class GameController : MonoBehaviour
         else if (kingName == "GodKing") currentKing = ShopPieceEntry.RequiredKingType.GodKing;
         else if (kingName == "DuduKing") currentKing = ShopPieceEntry.RequiredKingType.DuduKing;
         else if (kingName == "BmKing") currentKing = ShopPieceEntry.RequiredKingType.BmKing;
+        else if (kingName == "JesterKing") currentKing = ShopPieceEntry.RequiredKingType.JesterKing; // <-- NEW
+
+        bool jesterMode = (currentKing == ShopPieceEntry.RequiredKingType.JesterKing);
 
         List<(ShopPieceEntry entry, int weight)> validEntries = new();
 
         foreach (var entry in shopPiecePool)
         {
-            if (ProgressTracker.BattleCount < entry.minBattleToAppear)
-                continue;
-            if (entry.requiredKing != ShopPieceEntry.RequiredKingType.Any &&
-                entry.requiredKing != currentKing)
-                continue;
+            // Jester ignores BOTH battle locks and king restrictions
+            if (!jesterMode)
+            {
+                if (ProgressTracker.BattleCount < entry.minBattleToAppear)
+                    continue;
+                if (!entry.MatchesKing(currentKing))
+                    continue;
+            }
 
-            int weight = entry.GetWeightForKing(currentKing);
+            // Weight: for Jester use a safe fallback to default
+            int weight = jesterMode
+                ? entry.GetWeightForKing(ShopPieceEntry.RequiredKingType.Any)  // or entry.defaultWeight if you have it
+                : entry.GetWeightForKing(currentKing);
+
             if (weight > 0)
                 validEntries.Add((entry, weight));
         }
@@ -4440,6 +4452,7 @@ public class GameController : MonoBehaviour
 
         // Map by substring in name
         string n = k.name;
+        if (n.Contains("JesterKing")) return ShopPieceEntry.RequiredKingType.JesterKing;
         if (n.Contains("SurvKing")) return ShopPieceEntry.RequiredKingType.SurvKing;
         if (n.Contains("CommandKing")) return ShopPieceEntry.RequiredKingType.CommandKing;
         if (n.Contains("WarKing")) return ShopPieceEntry.RequiredKingType.WarKing;
