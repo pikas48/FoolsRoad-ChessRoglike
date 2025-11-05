@@ -680,10 +680,83 @@ public class GameController : MonoBehaviour
     }
     const float BoardMin = -3.5f;
     const float BoardMax = 3.5f;
+    bool IsWhiteJesterKing()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+
+            string n = CleanName(piece.name);
+            if (n == "JesterKing" || n == "UPJesterKing") // adapt names if needed
+                return true;
+        }
+        return false;
+    }
     bool IsWithinBoardBounds(Vector3 worldPos)
     {
         return worldPos.x >= BoardMin && worldPos.x <= BoardMax
             && worldPos.y >= BoardMin && worldPos.y <= BoardMax;
+    }
+    public bool UsedAnyCommandAction { get; private set; } = false;
+    public int BlackMovesMade { get; private set; } = 0;
+    private int initialWhiteAlive = -1;
+    private int whiteQueenPromotions = 0;
+    private int whiteBushesPlaced = 0;
+    private void ResetMoveCounters() //CALLED ON EXIT SHOP METHOD IN SHOP REGION
+    {
+        BlackMovesMade = 0;
+        initialWhiteAlive = CountActivePieces(WhitePieces.transform);
+        UsedAnyCommandAction = false;
+        whiteQueenPromotions = 0;
+        whiteBushesPlaced = 0;
+    }
+    private int CountActivePieces(Transform root)
+    {
+        int c = 0;
+        foreach (Transform t in root)
+            if (t.gameObject.activeSelf) c++;
+        return c;
+    }
+    private int CountActiveTypePieces(Transform root, string typeName)
+    {
+        int c = 0;
+        foreach (Transform t in root)
+        {
+            if (!t.gameObject.activeSelf) continue;
+
+            // Prefer the PieceType component if present
+            var pt = t.GetComponent<PieceType>();
+            if (pt != null)
+            {
+                if (string.Equals(pt.TypeName, typeName, System.StringComparison.OrdinalIgnoreCase))
+                    c++;
+                continue;
+            }
+
+            // Fallback to name check
+            string n = CleanName(t.name);
+            if (n.IndexOf(typeName, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                c++;
+        }
+        return c;
+    }
+    public void RegisterPromotion(string newTypeName, bool isWhite)
+    {
+        if (!isWhite) return;
+
+        // Be tolerant about casing/source (PieceType.TypeName or cleaned name)
+        if (!string.IsNullOrEmpty(newTypeName) &&
+            newTypeName.Trim().Equals("Queen", System.StringComparison.OrdinalIgnoreCase))
+        {
+            whiteQueenPromotions++;
+            // Debug.Log($"[Promo] White promoted to Queen. Count={whiteQueenPromotions}");
+        }
+    }
+    public void RegisterBushPlacement(bool isWhite)
+    {
+        if (!isWhite) return;
+        whiteBushesPlaced++;
+        // Debug.Log($"Bush placed! Total: {whiteBushesPlaced}");
     }
     #endregion
     ///////////////
@@ -852,6 +925,7 @@ public class GameController : MonoBehaviour
     // Coroutine for handling attack command
     IEnumerator HandleCommandKingAttack()
     {
+        FindObjectOfType<GameController>().UsedAnyCommandAction = true;
         isCancellingCommandMode = false;
         isAttackSelectingPawn = true;
 
@@ -1061,6 +1135,7 @@ public class GameController : MonoBehaviour
     // Coroutine for handling defend command
     IEnumerator HandleCommandKingDefend()
     {
+        FindObjectOfType<GameController>().UsedAnyCommandAction = true;
         isCancellingCommandMode = false;
         isDefendSelectingPawn = true;
 
@@ -1407,7 +1482,7 @@ public class GameController : MonoBehaviour
                 {
                     var bush = Instantiate(HidingBushPrefab, snappedPos, Quaternion.identity);
                     activeBushes.Add(bush);
-
+                    FindObjectOfType<GameController>()?.RegisterBushPlacement(isWhite: true);
                     isHidingSpotMode = false;
                     SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
                     CancelHidingButton.gameObject.SetActive(false);
@@ -2873,7 +2948,7 @@ public class GameController : MonoBehaviour
             // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
             while (pc != null && pc.IsMoving())
                 yield return null;
-
+            BlackMovesMade++;
             // 8) End turn (unless a special capture already flipped it)
             if (!skipNextAICallToEndTurn) EndTurn();
             yield break;
@@ -3357,6 +3432,7 @@ public class GameController : MonoBehaviour
         ProgressTracker.Coins += MateReward;
         if (!WhiteTurn)
         {
+            TryUnlockWinAchievements();
             openingSequenceController.OnGoToShopClicked();
         }
         else
@@ -3375,6 +3451,7 @@ public class GameController : MonoBehaviour
 
         if (whiteWins)
         {
+            TryUnlockWinAchievements();
             openingSequenceController.OnGoToShopClicked();
         }
         else
@@ -3391,6 +3468,7 @@ public class GameController : MonoBehaviour
     {
         if (WhiteTurn)
         {
+            TryUnlockWinAchievements();
             openingSequenceController.OnGoToShopClicked();
         }
         else
@@ -3466,6 +3544,10 @@ public class GameController : MonoBehaviour
         UpdateReleaseUI();
         if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
         int reward = GetBattleReward(ProgressTracker.BattleCount);
+        if (IsWhiteJesterKing()) // <-- helper function (see below)
+        {
+            reward *= 2; // Double coins for Jester King
+        }
         ProgressTracker.Coins += reward;
         UpdateCoinUI();
         foreach (Transform black in BlackPieces.transform)
@@ -3522,6 +3604,80 @@ public class GameController : MonoBehaviour
                 if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
                 // (optional) upgradeTabButton.interactable = true; // it will be anyway
             }
+        }
+    }
+    // GameController.cs
+    private void TryUnlockWinAchievements()
+    {
+        string king = GetCurrentKingName();
+        // --- Start With Basics ---
+        if (king == "RegularKing" && ProgressTracker.BattleCount == 9)
+        {
+            AchievementManager.Unlock(AchievementIds.START_WITH_BASICS);
+        }
+        // --- Commander Moment ---
+        if (IsWhiteCommandKing())
+        {
+            AchievementManager.Unlock(AchievementIds.COMMANDER_MOMENT);
+        }
+        // --- Pick Up The Blade ---
+        if (king == "WarKing" || king == "UPWarKing")
+            AchievementManager.Unlock(AchievementIds.PICK_UP_THE_BLADE);
+        // --- Stealth Option Best Option ---
+        if (king == "SurvKing" || king == "UPSurvKing")
+            AchievementManager.Unlock(AchievementIds.STEALTH_OPTION_BEST_OPTION);
+        // --- Dog Person ---
+        if (king == "BmKing" || king == "UPBmKing")
+            AchievementManager.Unlock(AchievementIds.DOG_PERSON);
+        // --- is this a bug? ---
+        if (BlackMovesMade == 0)
+            AchievementManager.Unlock(AchievementIds.IS_THIS_A_BUG);
+        // --- No Man Left Behind ---
+        if (initialWhiteAlive >= 0 &&
+            CountActivePieces(WhitePieces.transform) == initialWhiteAlive)
+        {
+            AchievementManager.Unlock(AchievementIds.NO_MAN_LEFT_BEHIND);
+        }
+        // --- Knight Army ---
+        if ((king == "WarKing" || king == "UPWarKing") &&
+            CountActiveTypePieces(WhitePieces.transform, "Knight") >= 6)
+        {
+            AchievementManager.Unlock(AchievementIds.KNIGHT_ARMY);
+        }
+        // --- They Know What To Do ---
+        if (IsWhiteCommandKing() && !UsedAnyCommandAction)
+            AchievementManager.Unlock(AchievementIds.THEY_KNOW_WHAT_TO_DO);
+        // --- Took the Blade ---
+        if ((king == "WarKing" || king == "UPWarKing") &&
+            CountActiveTypePieces(WhitePieces.transform, "Knight") == 0)
+        {
+            AchievementManager.Unlock(AchievementIds.TOOK_THE_BLADE);
+        }
+        // --- Power of Many ---
+        if (IsWhiteCommandKing() &&
+            CountActiveTypePieces(WhitePieces.transform, "Pawn") >= 8)
+        {
+            AchievementManager.Unlock(AchievementIds.POWER_OF_MANY);
+        }
+        // --- Stealth your way to victory ---
+        if ((king == "SurvKing" || king == "UPSurvKing") && whiteQueenPromotions >= 3)
+        {
+            AchievementManager.Unlock(AchievementIds.STEALTH_YOUR_WAY_TO_VICTORY);
+        }
+        // --- Clowning Time ---
+        if (ProgressTracker.BattleCount == 19)
+        {
+            AchievementManager.Unlock(AchievementIds.CLOWNING_TIME);
+        }
+        // --- The End ---
+        if (ProgressTracker.BattleCount == 33)
+        {
+            AchievementManager.Unlock(AchievementIds.THE_END);
+        }
+        // --- Bushmaster ---
+        if ((king == "SurvKing" || king == "UPSurvKing") && whiteBushesPlaced >= 5)
+        {
+            AchievementManager.Unlock(AchievementIds.BUSHMASTER);
         }
     }
     #endregion
@@ -4322,6 +4478,7 @@ public class GameController : MonoBehaviour
         RecomputeBushUses(refill: true);
         UpdateBushUsesUI();
         UpdateCommandPointsUI();
+        ResetMoveCounters();
     }
     public void GenerateShopPieces()
     {
