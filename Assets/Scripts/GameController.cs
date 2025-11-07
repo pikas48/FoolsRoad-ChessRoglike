@@ -702,6 +702,7 @@ public class GameController : MonoBehaviour
     private int initialWhiteAlive = -1;
     private int whiteQueenPromotions = 0;
     private int whiteBushesPlaced = 0;
+    private int whiteDogsReleased = 0;
     private void ResetMoveCounters() //CALLED ON EXIT SHOP METHOD IN SHOP REGION
     {
         BlackMovesMade = 0;
@@ -709,6 +710,7 @@ public class GameController : MonoBehaviour
         UsedAnyCommandAction = false;
         whiteQueenPromotions = 0;
         whiteBushesPlaced = 0;
+        whiteDogsReleased = 0;
     }
     private int CountActivePieces(Transform root)
     {
@@ -740,6 +742,31 @@ public class GameController : MonoBehaviour
         }
         return c;
     }
+    private bool HasActiveWhitePieceByKeywords(params string[] keywords)
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+
+            string n = CleanName(t.name);
+            if (string.IsNullOrEmpty(n)) continue;
+
+            string lower = n.ToLowerInvariant();
+            if (lower.EndsWith("up")) lower = lower.Substring(2); // treat "UPX" same as "X"
+
+            bool allMatch = true;
+            for (int i = 0; i < keywords.Length; i++)
+            {
+                if (!lower.Contains(keywords[i].ToLowerInvariant()))
+                {
+                    allMatch = false;
+                    break;
+                }
+            }
+            if (allMatch) return true;
+        }
+        return false;
+    }
     public void RegisterPromotion(string newTypeName, bool isWhite)
     {
         if (!isWhite) return;
@@ -751,6 +778,12 @@ public class GameController : MonoBehaviour
             whiteQueenPromotions++;
             // Debug.Log($"[Promo] White promoted to Queen. Count={whiteQueenPromotions}");
         }
+    }
+    public void RegisterDogRelease(bool isWhite)
+    {
+        if (!isWhite) return;
+        whiteDogsReleased++;
+        // Debug.Log($"[Dogs] Released = {whiteDogsReleased}");
     }
     public void RegisterBushPlacement(bool isWhite)
     {
@@ -2060,6 +2093,7 @@ public class GameController : MonoBehaviour
                 GameObject dog = Instantiate(HdogPawnPrefab, snap, Quaternion.identity, WhitePieces.transform);
                 dog.name = "HdogPawn";
                 dog.tag = "White";
+                FindObjectOfType<GameController>()?.RegisterDogRelease(isWhite: true);
 
                 remainingReleaseUses--;
                 placementsLeftThisActivation--;
@@ -3678,6 +3712,19 @@ public class GameController : MonoBehaviour
         if ((king == "SurvKing" || king == "UPSurvKing") && whiteBushesPlaced >= 5)
         {
             AchievementManager.Unlock(AchievementIds.BUSHMASTER);
+        }
+        // --- Release the Hounds ---
+        if ((king == "BmKing" || king == "UPBmKing") && whiteDogsReleased >= 4)
+        {
+            AchievementManager.Unlock(AchievementIds.RELEASE_THE_HOUNDS);
+        }
+        // --- Vet Clinic ---
+        if ((king == "BmKing" || king == "UPBmKing") &&
+            HasActiveWhitePieceByKeywords("VetQ") &&
+            HasActiveWhitePieceByKeywords("WHorsenK") &&
+            HasActiveWhitePieceByKeywords("HdogPawn"))
+        {
+            AchievementManager.Unlock(AchievementIds.VET_CLINIC);
         }
     }
     #endregion

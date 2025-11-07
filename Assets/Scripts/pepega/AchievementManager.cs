@@ -32,5 +32,7 @@ public static class AchievementIds
     public const string CLOWNING_TIME = "CLOWNING_TIME";
     public const string THE_END = "THE_END";
     public const string BUSHMASTER = "BUSHMASTER";
+    public const string RELEASE_THE_HOUNDS = "RELEASE_THE_HOUNDS";
+    public const string VET_CLINIC = "VET_CLINIC";
 }
 

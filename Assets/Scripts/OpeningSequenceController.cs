@@ -54,6 +54,7 @@ public class OpeningSequenceController : MonoBehaviour
     public Button gotoshopButton; // Shop button
     public Button nextBattleButton; // Next Battle button
     public TooltipUI tooltipUI; // Assign this in the Inspector
+    public Button optionsButton;
 
     [Header("Battle Start")]
     public Button startBattleButton; // Start battle button
@@ -126,6 +127,7 @@ public class OpeningSequenceController : MonoBehaviour
         UpdateBattleCountDisplay(); // Update UI
 
         startButton.gameObject.SetActive(false); // Hide start button
+        optionsButton.gameObject.SetActive(false); // Hide options button
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
 
         title.SetActive(false); // Hide title

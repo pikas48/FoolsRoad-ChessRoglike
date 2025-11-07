@@ -4,6 +4,17 @@ using UnityEngine.SceneManagement;
 public class GameMenuOverlay : MonoBehaviour
 {
     #region -- Configurable in Inspector --
+    [Header("Helper Text")]
+    public string helperText = "Press ESC to toggle";
+    [Tooltip("Position offset for helper text (pixels from panel origin).")]
+    public Vector2 helperTextOffset = new Vector2(115, -345);
+    [Tooltip("Font used for the helper text. Leave empty to use default GUI font.")]
+    public Font helperTextFont;
+    [Tooltip("Color of the helper text.")]
+    public Color helperTextColor = Color.white;
+    [Range(8, 36)]
+    [Tooltip("Font size of the helper text.")]
+    public int helperTextFontSize = 14;
     [Header("Toggle & Behavior")]
     public bool showMenu = true;                 // start visible
     public KeyCode toggleKey = KeyCode.Escape;   // toggle at runtime
@@ -37,6 +48,10 @@ public class GameMenuOverlay : MonoBehaviour
     public TextAnchor toggleTextAlignment = TextAnchor.MiddleLeft;
     public TextAnchor labelTextAlignment = TextAnchor.UpperCenter;
     bool _inited;
+    [Header("Close Button")]
+    public bool showCloseButton = true;
+    public Vector2 closeButtonSize = new Vector2(22, 22);
+    public Vector2 closeButtonOffset = new Vector2(0, 0); // offset from panel's top-right corner
     #endregion
     // -------- Layout Controls ----------
     public enum LayoutMode { AutoVertical, Absolute }
@@ -84,10 +99,10 @@ public class GameMenuOverlay : MonoBehaviour
         // Options page positions
         public Vector2 optTitlePos = new Vector2(12, 10);
         public Vector2 optFullscreenPos = new Vector2(12, 44);
-        public Vector2 optResTitlePos   = new Vector2(12, 78);
-        public Vector2 optResListPos    = new Vector2(12, 102);
-        public Vector2 optMasterPos     = new Vector2(12, 250);
-        public Vector2 optMusicPos      = new Vector2(12, 284);
+        public Vector2 optResTitlePos = new Vector2(12, 78);
+        public Vector2 optResListPos = new Vector2(12, 102);
+        public Vector2 optMasterPos = new Vector2(12, 250);
+        public Vector2 optMusicPos = new Vector2(12, 284);
         public Vector2 optBackPos = new Vector2(12, 320);
         [Tooltip("Label position for 'Fullscreen'.")]
         public Vector2 optFullscreenLabelPos = new Vector2(44, 44);
@@ -130,14 +145,14 @@ public class GameMenuOverlay : MonoBehaviour
     [Tooltip("Panel size when Options page is open (tweak if items clip).")]
     public Vector2 optionsSize = new Vector2(360, 360);
     const string FullscreenKey = "opt_fullscreen";
-    const string ResIndexKey   = "opt_res_index";
-    const string MasterVolKey  = "opt_master_vol";
+    const string ResIndexKey = "opt_res_index";
+    const string MasterVolKey = "opt_master_vol";
     const string MusicVolKey = "opt_music_vol";
     enum Page { Main, Options }
     Page _page = Page.Main;
     // Options runtime state
     bool _fullscreen;
-    int  _resIndex;
+    int _resIndex;
     float _master = 1f;
     float _music = 1f;
     // 16:9 presets from 2K -> 240p
@@ -172,9 +187,9 @@ public class GameMenuOverlay : MonoBehaviour
         tutorialsEnabled = PlayerPrefs.GetInt(TutorialsKey, 1) == 1;
         ///////
         _fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) == 1;
-        _resIndex  = Mathf.Clamp(PlayerPrefs.GetInt(ResIndexKey, GuessCurrentResIndex()), 0, _res.Length - 1);
-        _master    = PlayerPrefs.GetFloat(MasterVolKey, 1f);
-        _music     = PlayerPrefs.GetFloat(MusicVolKey, 1f);
+        _resIndex = Mathf.Clamp(PlayerPrefs.GetInt(ResIndexKey, GuessCurrentResIndex()), 0, _res.Length - 1);
+        _master = PlayerPrefs.GetFloat(MasterVolKey, 1f);
+        _music = PlayerPrefs.GetFloat(MusicVolKey, 1f);
         // Apply what we have at start (master affects everything)
         AudioListener.volume = Mathf.Clamp01(_master);
         ApplyResolution(_resIndex, _fullscreen);
@@ -258,12 +273,56 @@ public class GameMenuOverlay : MonoBehaviour
         var r = GetAnchoredRect(currentSize, anchor, offset);
         DrawOutsideClickBlockers(r);
 
+        if (showCloseButton)
+        {
+            Rect closeRect = new Rect(
+                r.x + r.width - closeButtonSize.x + closeButtonOffset.x,
+                r.y + closeButtonOffset.y,
+                closeButtonSize.x,
+                closeButtonSize.y
+            );
+
+            if (GUI.Button(closeRect, "×", _button))
+            {
+                showMenu = false;
+                _page = Page.Main; // optional: reset to main menu
+            }
+        }
         //////
         // Panel area (for background & clipping)
         GUILayout.BeginArea(r, GUIContent.none, _panel);
         if (layout == LayoutMode.AutoVertical) DrawAutoLayout(r);
         else DrawAbsoluteLayout(r);
         GUILayout.EndArea();
+        // Draw helper text (simple, static color, adjustable size)
+        if (!string.IsNullOrEmpty(helperText))
+        {
+            GUIStyle helperStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = helperTextFontSize,
+                alignment = TextAnchor.UpperCenter // you can change to Left/Right if you prefer
+            };
+
+            // Apply custom font and color (static, no hover tint)
+            if (helperTextFont != null)
+                helperStyle.font = helperTextFont;
+
+            helperStyle.normal.textColor =
+            helperStyle.hover.textColor =
+            helperStyle.active.textColor =
+            helperStyle.focused.textColor = helperTextColor;
+
+            GUI.Label(
+                new Rect(
+                    r.x + helperTextOffset.x,
+                    r.yMax + helperTextOffset.y,
+                    r.width,
+                    helperTextFontSize + 6
+                ),
+                helperText,
+                helperStyle
+            );
+        }
     }
     void OnDisable()
     {
@@ -274,11 +333,11 @@ public class GameMenuOverlay : MonoBehaviour
     {
         // manual layout inside the area so we can align items horizontally
         float x0 = auto.padding;
-        float y  = auto.padding;
+        float y = auto.padding;
         float width = panelRect.width - auto.padding * 2f;
         var itemW = width - auto.contentIndent;
         float ix = AlignX(x0 + auto.contentIndent, itemW, itemW, auto.itemAlignment);
-    ////////
+        ////////
         if (_page == Page.Main)
         {
             // Options
@@ -351,7 +410,7 @@ public class GameMenuOverlay : MonoBehaviour
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Back", _button))
                 _page = Page.Main;
         }
-    ///////
+        ///////
     }
     void DrawAbsoluteLayout(Rect panelRect)
     {
@@ -387,7 +446,7 @@ public class GameMenuOverlay : MonoBehaviour
                 "Fullscreen",
                 _label
             );
-            
+
             // Resolution title
             GUI.Label(
                 new Rect(absolute.optResTitlePos.x, absolute.optResTitlePos.y,
@@ -468,11 +527,11 @@ public class GameMenuOverlay : MonoBehaviour
         float x = 0, y = 0;
         switch (anc)
         {
-            case Anchor.TopLeft:     x = off.x; y = off.y; break;
-            case Anchor.TopRight:    x = Screen.width - sz.x - off.x; y = off.y; break;
-            case Anchor.BottomLeft:  x = off.x; y = Screen.height - sz.y - off.y; break;
+            case Anchor.TopLeft: x = off.x; y = off.y; break;
+            case Anchor.TopRight: x = Screen.width - sz.x - off.x; y = off.y; break;
+            case Anchor.BottomLeft: x = off.x; y = Screen.height - sz.y - off.y; break;
             case Anchor.BottomRight: x = Screen.width - sz.x - off.x; y = Screen.height - sz.y - off.y; break;
-            case Anchor.Center:      x = (Screen.width - sz.x) * 0.5f; y = (Screen.height - sz.y) * 0.5f; break;
+            case Anchor.Center: x = (Screen.width - sz.x) * 0.5f; y = (Screen.height - sz.y) * 0.5f; break;
         }
         return new Rect(x, y, sz.x, sz.y);
     }
@@ -552,7 +611,7 @@ public class GameMenuOverlay : MonoBehaviour
         }
     }
     // PlayerPrefs helpers
-    void SaveOpt(string key, int value)    { PlayerPrefs.SetInt(key, value); PlayerPrefs.Save(); }
+    void SaveOpt(string key, int value) { PlayerPrefs.SetInt(key, value); PlayerPrefs.Save(); }
     void SaveOpt(string key, float value) { PlayerPrefs.SetFloat(key, value); PlayerPrefs.Save(); }
     void DrawOutsideClickBlockers(Rect panelRect)
     {
@@ -568,6 +627,10 @@ public class GameMenuOverlay : MonoBehaviour
         GUI.Button(left, GUIContent.none, none);
         GUI.Button(right, GUIContent.none, none);
         GUI.Button(bottom, GUIContent.none, none);
+    }
+    public void OpenMenuFromMain()
+    {
+        showMenu = true;
     }
 }
 
