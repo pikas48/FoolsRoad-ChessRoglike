@@ -3466,7 +3466,6 @@ public class GameController : MonoBehaviour
         ProgressTracker.Coins += MateReward;
         if (!WhiteTurn)
         {
-            TryUnlockWinAchievements();
             openingSequenceController.OnGoToShopClicked();
         }
         else
@@ -3485,7 +3484,6 @@ public class GameController : MonoBehaviour
 
         if (whiteWins)
         {
-            TryUnlockWinAchievements();
             openingSequenceController.OnGoToShopClicked();
         }
         else
@@ -3502,7 +3500,6 @@ public class GameController : MonoBehaviour
     {
         if (WhiteTurn)
         {
-            TryUnlockWinAchievements();
             openingSequenceController.OnGoToShopClicked();
         }
         else
@@ -3565,6 +3562,7 @@ public class GameController : MonoBehaviour
     }
     public void GoToShop()
     {
+        TryUnlockWinAchievements();
         IsInShopPhase = true;
         Debug.Log("Going to shop phase...");
         ClearHidingBushesOnShop(true);
@@ -3640,7 +3638,6 @@ public class GameController : MonoBehaviour
             }
         }
     }
-    // GameController.cs
     private void TryUnlockWinAchievements()
     {
         string king = GetCurrentKingName();

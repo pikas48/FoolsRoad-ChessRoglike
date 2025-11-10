@@ -2,7 +2,19 @@ using UnityEngine;
 
 public static class AchievementManager
 {
-
+    public static void ResetAll()
+    {
+        // Iterate all achievement IDs and delete their saved keys
+        var fields = typeof(AchievementIds).GetFields();
+        foreach (var f in fields)
+        {
+            string id = (string)f.GetValue(null);
+            string key = "achv_" + id;
+            PlayerPrefs.DeleteKey(key);
+        }
+        PlayerPrefs.Save();
+        Debug.Log("[ACHV] All achievements reset");
+    }
     private static string Key(string id) => "achv_" + id;
 
     public static bool IsUnlocked(string id) => PlayerPrefs.GetInt(Key(id), 0) == 1;
@@ -15,6 +27,7 @@ public static class AchievementManager
         Debug.Log($"[ACHV] Unlocked: {id}");
     }
 }
+
 public static class AchievementIds
 {
     public const string START_WITH_BASICS = "START_WITH_BASICS";

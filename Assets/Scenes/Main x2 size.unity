@@ -360,7 +360,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 000001000000
   unlockNames:
   - CommandKing
   - SurvKing
@@ -2612,16 +2612,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   show: 0
   toggleKey: 284
-  size: {x: 420, y: 360}
-  offset: {x: 16, y: 16}
+  backgroundSprite: {fileID: 21300000, guid: 710c82b3737e5064cb56f26deccc7cf4, type: 3}
+  backgroundColor: {r: 1, g: 1, b: 1, a: 1}
+  size: {x: 600, y: 400}
+  offset: {x: 0, y: 0}
   guiDepth: 0
   columns: 3
   rows: 2
-  cellSize: {x: 96, y: 80}
-  cellSpacing: {x: 12, y: 12}
+  cellSize: {x: 100, y: 100}
+  cellSpacing: {x: 16, y: 24}
   gridPadding: {x: 24, y: 24}
   lockedTint: {r: 1, g: 1, b: 1, a: 0.35}
-  pagingYFromBottom: 36
+  pagingYFromBottom: 74
+  pagingXFromLeft: 24
   arrowSize: {x: 28, y: 24}
   numberSize: {x: 28, y: 24}
   numberFontSize: 16
@@ -2629,9 +2632,91 @@ MonoBehaviour:
   tooltipOffset: {x: 12, y: 12}
   tooltipBg: {r: 0, g: 0, b: 0, a: 0.75}
   tooltipText: {r: 1, g: 1, b: 1, a: 1}
-  tooltipTitleSize: 16
-  tooltipBodySize: 14
-  items: []
+  gridTitleFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
+  gridTitleSize: 14
+  gridTitleColor: {r: 1, g: 1, b: 1, a: 1}
+  pageNumberFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
+  pageNumberSize: 16
+  pageNumberColor: {r: 1, g: 1, b: 1, a: 1}
+  pageNumberActiveColor: {r: 0, g: 0, b: 0, a: 1}
+  tooltipTitleFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
+  tooltipTitleSize: 20
+  tooltipTitleColor: {r: 1, g: 1, b: 1, a: 1}
+  tooltipBodyFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
+  tooltipBodySize: 16
+  tooltipBodyColor: {r: 1, g: 1, b: 1, a: 1}
+  centerPagingHorizontally: 1
+  items:
+  - id: START_WITH_BASICS
+    title: Start with basics..
+    description: Clear Ch2 with a regular king
+    icon: {fileID: 0}
+  - id: COMMANDER_MOMENT
+    title: Commander Moment
+    description: Win a Game with Commander
+    icon: {fileID: 0}
+  - id: PICK_UP_THE_BLADE
+    title: Pick up the Blade
+    description: Win a Game with Warrior
+    icon: {fileID: 0}
+  - id: STEALTH_OPTION_BEST_OPTION
+    title: Stealth Option Best Option
+    description: Win a Game with Survival
+    icon: {fileID: 0}
+  - id: DOG_PERSON
+    title: Dog Person
+    description: Win a Game with BeastMaster
+    icon: {fileID: 0}
+  - id: IS_THIS_A_BUG
+    title: is this a bug??
+    description: Win a Game with 1 single move (trust me its not a bug)
+    icon: {fileID: 0}
+  - id: NO_MAN_LEFT_BEHIND
+    title: No Man Left Behind
+    description: Win a game without loosing a Piece
+    icon: {fileID: 0}
+  - id: KNIGHT_ARMY
+    title: Knight Army
+    description: Win a game with Commander while having 6 or more knights
+    icon: {fileID: 0}
+  - id: THEY_KNOW_WHAT_TO_DO
+    title: They Know What to Do
+    description: Win a game with Commander without using any command
+    icon: {fileID: 0}
+  - id: TOOK_THE_BLADE
+    title: Took the Blade
+    description: Win a game with Warrior without having any knighs
+    icon: {fileID: 0}
+  - id: POWER_OF_MANY
+    title: Power of Many
+    description: Win a game with Commander while having 8 pawns or more
+    icon: {fileID: 0}
+  - id: STEALTH_YOUR_WAY_TO_VICTORY
+    title: Stealth Your Way to Victory
+    description: Win a Game with Survival after promoting 3 pawns into queen
+    icon: {fileID: 0}
+  - id: CLOWNING_TIME
+    title: Clownin Time
+    description: Clear Ch4
+    icon: {fileID: 0}
+  - id: THE_END
+    title: The End
+    description: Clear Ch7 (if you can lul)
+    icon: {fileID: 0}
+  - id: BUSHMASTER
+    title: Bushmaster
+    description: Win a Game with Survival after placing 5 bushes
+    icon: {fileID: 0}
+  - id: RELEASE_THE_HOUNDS
+    title: Release the Hounds
+    description: Win a Game with BeastMaster after releasinng 5 dogs from cages
+    icon: {fileID: 0}
+  - id: VET_CLINIC
+    title: Vet Clinic
+    description: Win a Game with BeastMaster while having a Vet, horse and a dog
+    icon: {fileID: 0}
+  activeLift: 6
+  activeExtraHeight: 4
 --- !u!4 &183490084
 Transform:
   m_ObjectHideFlags: 0
@@ -8049,6 +8134,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   source: {fileID: 144013453}
   scale: 2
+  onlyWhenAnyMenuOpen: 1
   pivot01: {x: 0.33, y: 0.1}
   onlyWhenMenuOpen: 1
 --- !u!4 &544386380
@@ -28395,7 +28481,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 000001000000
   unlockNames:
   - CommandKing
   - SurvKing

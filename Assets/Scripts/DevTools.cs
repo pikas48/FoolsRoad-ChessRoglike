@@ -111,6 +111,10 @@ public class DevTools : MonoBehaviour
                 ApplyUnlockViewToSave();
                 RefreshUnlockView();
             }
+            if (GUI.Button(new Rect(x, y + 30, panelW, 22), "Reset Achievements"))
+            {
+                AchievementManager.ResetAll();
+            }
         }
     }
     void Awake()
