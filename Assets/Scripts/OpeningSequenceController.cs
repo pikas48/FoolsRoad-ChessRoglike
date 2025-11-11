@@ -55,6 +55,8 @@ public class OpeningSequenceController : MonoBehaviour
     public Button nextBattleButton; // Next Battle button
     public TooltipUI tooltipUI; // Assign this in the Inspector
     public Button optionsButton;
+    public Button achievementsButton;
+    public Button quitButton;
 
     [Header("Battle Start")]
     public Button startBattleButton; // Start battle button
@@ -122,12 +124,14 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnStartClicked()
     {
-        if (GameMenuOverlay.InputLocked) return;
+        if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         ProgressTracker.ResetBattleCount(); // Reset battle count
         UpdateBattleCountDisplay(); // Update UI
 
         startButton.gameObject.SetActive(false); // Hide start button
         optionsButton.gameObject.SetActive(false); // Hide options button
+        achievementsButton.gameObject.SetActive(false); // Hide achievements button
+        quitButton.gameObject.SetActive(false); // Hide quit button
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
 
         title.SetActive(false); // Hide title
@@ -137,7 +141,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
-        if (GameMenuOverlay.InputLocked) return;
+        if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         if (!ProgressTracker.IsClassUnlocked(index))
         {
             Debug.Log("[Unlocks] Class is locked.");
@@ -188,7 +192,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnStartBattleClicked()
     {
-        if (GameMenuOverlay.InputLocked) return;
+        if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         GameController gc = FindObjectOfType<GameController>();
         if (gc != null) gc.SyncVariantAfterClassSelection();
 
@@ -207,7 +211,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
-        if (GameMenuOverlay.InputLocked) return;
+        if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         gameController.IsInShopPhase = true;
         gameController.ClearMoveHighlights();
 
@@ -229,7 +233,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnNextBattleClicked()
     {
-        if (GameMenuOverlay.InputLocked) return;
+        if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         
         SimpleConfirmUI.Hide();
         gameController.ClearUpgradeSelectionHighlight(); // Clear upgrade selection highlights
