@@ -496,7 +496,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 000001000000
   unlockNames:
   - CommandKing
   - SurvKing
@@ -1456,6 +1456,50 @@ Transform:
   - {fileID: 1493890789}
   m_Father: {fileID: 1648684081}
   m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &92084219
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 92084221}
+  - component: {fileID: 92084220}
+  m_Layer: 0
+  m_Name: FirstRunInitializer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &92084220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 92084219}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bcd7d84c33c7c564e91da178197374f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &92084221
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 92084219}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 21.297348, y: -3.8842325, z: -0.11999299}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_RootOrder: 12
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &93380159
 PrefabInstance:
@@ -2795,7 +2839,7 @@ MonoBehaviour:
     foregroundIcon: {fileID: 0}
     contentPadding: {x: 8, y: 8, z: 8, w: 8}
   - id: COMMANDER_MOMENT
-    title: Commander Moment
+    title: Command Moment
     description: Win a Game with Commander
     icon: {fileID: 0}
     background: {fileID: 21300000, guid: e4593991cbfac3842972ee69f9f50022, type: 3}
@@ -2886,7 +2930,7 @@ MonoBehaviour:
     foregroundIcon: {fileID: 0}
     contentPadding: {x: 8, y: 8, z: 8, w: 8}
   - id: BUSHMASTER
-    title: Bushmaster
+    title: Bush master
     description: Win a Game with Survival after placing 5 bushes
     icon: {fileID: 0}
     background: {fileID: 21300000, guid: e4593991cbfac3842972ee69f9f50022, type: 3}
@@ -29256,7 +29300,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 000001000000
   unlockNames:
   - CommandKing
   - SurvKing
@@ -29707,7 +29751,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6add6e670025ea4e8e61d206de50a3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  helperText: Press ESC to toggle
+  helperText: 
   helperTextOffset: {x: 0, y: -305}
   helperTextFont: {fileID: 12800000, guid: f571774063f23a8438658944c89a2143, type: 3}
   helperTextColor: {r: 0, g: 0, b: 0, a: 1}
