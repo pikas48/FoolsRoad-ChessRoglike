@@ -4205,17 +4205,6 @@ public class GameController : MonoBehaviour
             StartCoroutine(PlayLandFXNearArrival(mover, target));
         }
     }
-    [System.Serializable]
-    public class PiecePosition
-    {
-        public string prefabName;
-        public Vector3 position;
-    }
-    [System.Serializable]
-    public class BoardLayout
-    {
-        public List<PiecePosition> whitePieces = new();
-    }
     public void SaveCurrentWhiteLayout(int battleNumber)
     {
         var layout = new BoardLayout();
@@ -4236,30 +4225,59 @@ public class GameController : MonoBehaviour
             });
         }
 
-        string json = JsonUtility.ToJson(layout);
-        PlayerPrefs.SetString($"Layout_{battleNumber}", json);
-        PlayerPrefs.Save();
+        WhiteLayoutStorage.SaveLayout(battleNumber, layout);
 
         Debug.Log($"[SAVE] Layout_{battleNumber} saved with {layout.whitePieces.Count} pieces.");
     }
     private Coroutine instantiateWhiteCo;
-    public void LoadWhiteLayout(int battleNumber)
+    public void LoadWhiteLayout(BoardLayout layout, int battleNumber)
     {
-        string json = PlayerPrefs.GetString($"Layout_{battleNumber}", "");
-        if (string.IsNullOrEmpty(json))
+        if (layout == null)
         {
-            Debug.LogWarning($"[LOAD] Layout_{battleNumber} is empty or missing.");
+            Debug.LogWarning("[LOAD] Provided BoardLayout is null.");
             return;
         }
-
-        var layout = JsonUtility.FromJson<BoardLayout>(json);
 
         // Destroy all existing white pieces
         foreach (Transform child in WhitePieces.transform)
             Destroy(child.gameObject);
 
-        if (instantiateWhiteCo != null) StopCoroutine(instantiateWhiteCo);
+        if (instantiateWhiteCo != null)
+            StopCoroutine(instantiateWhiteCo);
+
         instantiateWhiteCo = StartCoroutine(InstantiateWhitePieces_Co(layout, battleNumber));
+    }
+    public void LoadWhiteLayout(int battleNumber)
+    {
+        if (!WhiteLayoutStorage.TryLoadLayout(battleNumber, out var layout) || layout == null)
+        {
+            Debug.LogWarning($"[LOAD] Layout_{battleNumber} is empty or missing.");
+            return;
+        }
+
+        LoadWhiteLayout(layout, battleNumber);
+    }
+    public BoardLayout CaptureCurrentWhiteLayout()
+    {
+        var layout = new BoardLayout();
+
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+
+            string rawName = piece.name.Replace("(Clone)", "").Trim();
+            int parenIndex = rawName.IndexOf(" (");
+            if (parenIndex != -1)
+                rawName = rawName.Substring(0, parenIndex).Trim();
+
+            layout.whitePieces.Add(new PiecePosition
+            {
+                prefabName = rawName,
+                position = piece.position
+            });
+        }
+
+        return layout;
     }
     private IEnumerator InstantiateWhitePieces_Co(BoardLayout layout, int battleNumber)
     {
@@ -4315,6 +4333,14 @@ public class GameController : MonoBehaviour
                 if (pc.BlackPieces == null) pc.BlackPieces = BlackPieces;
             }
         }
+    }
+    public void OnSaveRunButton()
+    {
+        SaveSystem.SaveGame(this);
+    }
+    public void OnLoadRunButton()
+    {
+        SaveSystem.LoadGame(this);
     }
     #endregion
     ///////////////

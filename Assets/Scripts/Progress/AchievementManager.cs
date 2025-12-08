@@ -2,28 +2,64 @@ using UnityEngine;
 
 public static class AchievementManager
 {
+    private static AchievementSaveData _data;
+
+    private static AchievementSaveData Data
+    {
+        get
+        {
+            if (_data == null)
+                Load();
+            return _data;
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+    private static void Init()
+    {
+        Load();
+    }
+
+    private static void Load()
+    {
+        if (AchievementStorage.SaveExists())
+        {
+            _data = AchievementStorage.Load();
+        }
+        else
+        {
+            _data = new AchievementSaveData();
+            AchievementStorage.Save(_data);
+        }
+    }
+
+    private static void Save()
+    {
+        if (_data == null)
+            _data = new AchievementSaveData();
+
+        AchievementStorage.Save(_data);
+    }
+
+    // Reset all achievements (lock everything)
     public static void ResetAll()
     {
-        // Iterate all achievement IDs and delete their saved keys
-        var fields = typeof(AchievementIds).GetFields();
-        foreach (var f in fields)
-        {
-            string id = (string)f.GetValue(null);
-            string key = "achv_" + id;
-            PlayerPrefs.DeleteKey(key);
-        }
-        PlayerPrefs.Save();
+        Data.Reset();
+        Save();
         Debug.Log("[ACHV] All achievements reset");
     }
-    private static string Key(string id) => "achv_" + id;
 
-    public static bool IsUnlocked(string id) => PlayerPrefs.GetInt(Key(id), 0) == 1;
+    public static bool IsUnlocked(string id)
+    {
+        return Data.IsUnlocked(id);
+    }
 
     public static void Unlock(string id)
     {
         if (IsUnlocked(id)) return;
-        PlayerPrefs.SetInt(Key(id), 1);
-        PlayerPrefs.Save();
+
+        Data.Unlock(id);
+        Save();
         Debug.Log($"[ACHV] Unlocked: {id}");
     }
 }

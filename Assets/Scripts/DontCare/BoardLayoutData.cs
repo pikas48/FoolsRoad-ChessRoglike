@@ -5,9 +5,11 @@ using UnityEngine;
 [Serializable]
 public class PiecePosition
 {
-    public string name;
+    // use prefabName, because that's what GameController expects
+    public string prefabName;
     public Vector3 position;
 }
+
 [Serializable]
 public class BoardLayout
 {
