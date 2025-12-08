@@ -1,119 +1,114 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using UnityEngine;
 
 public static class SaveSystem
 {
-    private const string FileName = "savegame.json";
+    private const string SaveFileName = "savegame.json";
 
     private static string GetSavePath()
     {
-        return Path.Combine(Application.persistentDataPath, FileName);
+        return Path.Combine(Application.persistentDataPath, SaveFileName);
     }
-
-    // ---------- PUBLIC API ----------
 
     public static void SaveGame(GameController gameController)
     {
         if (gameController == null)
         {
-            Debug.LogError("[SAVE] GameController is null.");
+            Debug.LogWarning("[Save] No GameController passed to SaveGame.");
             return;
         }
 
-        // Only allow saving in shop phase
-        if (!gameController.IsInShopPhase)
-        {
-            Debug.LogWarning("[SAVE] Ignored: not in shop phase.");
-            return;
-        }
+        var data = new SaveGameData();
 
-        // Optional: also refresh the per-battle layout file
-        gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);
-
-        SaveGameData data = new SaveGameData();
-
-        // ---- Progress (from ProgressTracker) ----
+        // --- Progress ---
         data.battleCount = ProgressTracker.BattleCount;
         data.coins = ProgressTracker.Coins;
         data.unlockedClassMask = ProgressTracker.UnlockedClassMask;
 
-        // ---- Achievements (from AchievementManager) ----
-        data.unlockedAchievementIds = GetUnlockedAchievementIds();
+        // --- Achievements ---
+        data.unlockedAchievementIds.Clear();
+        var fields = typeof(AchievementIds).GetFields();
+        foreach (var f in fields)
+        {
+            string id = (string)f.GetValue(null);
+            if (AchievementManager.IsUnlocked(id))
+                data.unlockedAchievementIds.Add(id);
+        }
 
-        // ---- Board layout (ask GameController) ----
+        // --- Board layout ---
         data.whiteBoardLayout = gameController.CaptureCurrentWhiteLayout();
 
-        // ---- Write to file ----
+        // --- Shop state (for no-free-reroll) ---
+        data.shopState = gameController.CaptureShopStateForSave();
+
+        // --- Write file ---
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetSavePath(), json);
 
-#if UNITY_EDITOR
-        Debug.Log("[SAVE] Game saved to: " + GetSavePath());
-#endif
+        Debug.Log($"[SAVE] Game saved to {GetSavePath()}");
     }
 
     public static void LoadGame(GameController gameController)
     {
         if (gameController == null)
         {
-            Debug.LogError("[LOAD] GameController is null.");
-            return;
-        }
-
-        // Only allow loading in shop phase
-        if (!gameController.IsInShopPhase)
-        {
-            Debug.LogWarning("[LOAD] Ignored: not in shop phase.");
+            Debug.LogWarning("[Load] No GameController passed to LoadGame.");
             return;
         }
 
         string path = GetSavePath();
         if (!File.Exists(path))
         {
-            Debug.LogWarning("[LOAD] No save file found at: " + path);
+            Debug.LogWarning("[LOAD] No save file found at " + path);
             return;
         }
 
         string json = File.ReadAllText(path);
-        SaveGameData data = JsonUtility.FromJson<SaveGameData>(json);
-
+        var data = JsonUtility.FromJson<SaveGameData>(json);
         if (data == null)
         {
-            Debug.LogError("[LOAD] Failed to deserialize save file.");
+            Debug.LogWarning("[LOAD] Failed to parse save file.");
             return;
         }
 
-        // ---- Restore Progress ----
+        // --- Progress ---
         ProgressTracker.BattleCount = data.battleCount;
         ProgressTracker.Coins = data.coins;
         ProgressTracker.UnlockedClassMask = data.unlockedClassMask;
 
-        // ---- Restore Achievements ----
-        AchievementManager.ResetAll();
-        if (data.unlockedAchievementIds != null)
-        {
-            foreach (string id in data.unlockedAchievementIds)
-            {
-                AchievementManager.Unlock(id);
-            }
-        }
+        // --- Achievements: reset then re-apply ---
+        var fields = typeof(AchievementIds).GetFields();
+        HashSet<string> keep = new HashSet<string>(data.unlockedAchievementIds);
 
-        // ---- Restore Board ----
+        foreach (var f in fields)
+        {
+            string id = (string)f.GetValue(null);
+            string key = "achv_" + id;
+            if (!keep.Contains(id))
+                PlayerPrefs.DeleteKey(key);
+        }
+        PlayerPrefs.Save();
+
+        foreach (string id in data.unlockedAchievementIds)
+            AchievementManager.Unlock(id);
+
+        // --- Board layout ---
         if (data.whiteBoardLayout != null)
         {
             gameController.LoadWhiteLayout(data.whiteBoardLayout, data.battleCount);
         }
 
-        // Refresh coin UI so the player sees the restored amount
+        // --- Coins UI / battle count UI ---
         gameController.UpdateCoinUI();
+        if (gameController.openingSequenceController != null)
+            gameController.openingSequenceController.UpdateBattleCountDisplay();
 
-#if UNITY_EDITOR
-        Debug.Log("[LOAD] Game loaded from: " + path);
-#endif
+        // --- Shop state (this is what prevents free rerolls) ---
+        gameController.RestoreShopStateFromSave(data.shopState);
+
+        Debug.Log($"[LOAD] Game loaded from {path}");
     }
-
     // ---------- Helpers ----------
 
     // We don't have direct access to AchievementManager's internal list,

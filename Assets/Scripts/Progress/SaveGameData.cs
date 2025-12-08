@@ -15,4 +15,17 @@ public class SaveGameData
 
     // Board
     public BoardLayout whiteBoardLayout;
+
+    // --- SHOP STATE (for “no free rerolls”) ---
+    public ShopStateData shopState;
+}
+
+[Serializable]
+public class ShopStateData
+{
+    // Were we in shop phase when we saved?
+    public bool isInShopPhase;
+
+    // Names of prefabs currently in the Store slots (3 slots)
+    public List<string> storeSlotPrefabNames = new List<string>();
 }

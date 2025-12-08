@@ -791,6 +791,117 @@ public class GameController : MonoBehaviour
         whiteBushesPlaced++;
         // Debug.Log($"Bush placed! Total: {whiteBushesPlaced}");
     }
+    // Look up a shop prefab by its name in shopPiecePool
+    GameObject FindShopPrefabByName(string prefabName)
+    {
+        if (string.IsNullOrEmpty(prefabName)) return null;
+        foreach (var entry in shopPiecePool)
+        {
+            if (entry == null || entry.prefab == null) continue;
+            if (entry.prefab.name == prefabName)
+                return entry.prefab;
+        }
+        return null;
+    }
+    public ShopStateData CaptureShopStateForSave()
+    {
+        var state = new ShopStateData();
+        state.isInShopPhase = IsInShopPhase;
+
+        // If we are not in shop, nothing more to do
+        if (!IsInShopPhase || shopSlots == null || shopSlots.Count == 0)
+            return state;
+
+        // We only serialize the STORE offers here (the pieces in the 3 slots)
+        foreach (var slot in shopSlots)
+        {
+            if (!slot) continue;
+
+            Transform holder = slot.transform.Find("PieceHolder");
+            if (!holder || holder.childCount == 0) continue;
+
+            // Take the first child as the piece
+            var piece = holder.GetChild(0);
+            if (!piece) continue;
+
+            string name = piece.name;
+            name = name.Replace("(Clone)", "").Trim();
+
+            state.storeSlotPrefabNames.Add(name);
+        }
+
+        return state;
+    }
+    public void RestoreShopStateFromSave(ShopStateData state)
+    {
+        if (state == null) return;
+
+        // If save says we were not in shop, don’t force shop open
+        IsInShopPhase = state.isInShopPhase;
+
+        if (!IsInShopPhase)
+        {
+            // Make sure shop visuals are off
+            if (shopAreaVisual) shopAreaVisual.SetActive(false);
+            return;
+        }
+
+        // We ARE in shop according to the save → show shop area
+        if (shopAreaVisual) shopAreaVisual.SetActive(true);
+
+        // Clear existing slots/UI
+        ClearShopSlotsUI();
+
+        if (state.storeSlotPrefabNames == null || state.storeSlotPrefabNames.Count == 0)
+            return;
+
+        // Rebuild slots with exact same prefabs as when we saved
+        float spacing = 2.3f; // same spacing you use in GenerateShopPieces
+        Vector3 center = shopAreaVisual.transform.position;
+        int pieceCount = state.storeSlotPrefabNames.Count;
+        float startX = center.x - ((pieceCount - 1) * spacing / 2f);
+
+        shopSlots.Clear();
+
+        for (int i = 0; i < state.storeSlotPrefabNames.Count; i++)
+        {
+            string prefabName = state.storeSlotPrefabNames[i];
+            GameObject prefab = FindShopPrefabByName(prefabName);
+
+            if (!prefab)
+            {
+                Debug.LogWarning($"[SaveLoad] Shop prefab '{prefabName}' not found in pool – skipping this slot.");
+                continue;
+            }
+
+            GameObject slot = Instantiate(shopSlotPrefab, shopPieceHolder);
+            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z);
+            shopSlots.Add(slot);
+
+            Transform holder = slot.transform.Find("PieceHolder");
+            if (!holder)
+            {
+                Debug.LogWarning("[SaveLoad] PieceHolder child missing on shop slot.");
+                continue;
+            }
+
+            GameObject newPiece = Instantiate(prefab, holder);
+            newPiece.name = prefab.name;
+            newPiece.SetActive(true);
+            newPiece.transform.localPosition = Vector3.zero;
+            newPiece.transform.localScale = prefab.transform.localScale;
+        }
+
+        // Make sure reroll button is visible & correct
+        if (rerollButton)
+        {
+            rerollButton.gameObject.SetActive(true);
+            UpdateRerollButtonLabel();
+        }
+
+        // Ensure coin UI uses the shop-style label
+        UpdateCoinUI();
+    }
     #endregion
     ///////////////
     #region //COMMAND KING//
@@ -4334,12 +4445,24 @@ public class GameController : MonoBehaviour
             }
         }
     }
-    public void OnSaveRunButton()
+    public void OnSaveButtonClicked()
     {
+        if (!IsInShopPhase)
+        {
+            Debug.Log("[Save] You can only save during the shop phase.");
+            return;
+        }
+
         SaveSystem.SaveGame(this);
     }
-    public void OnLoadRunButton()
+    public void OnLoadButtonClicked()
     {
+        if (!IsInShopPhase)
+        {
+            Debug.Log("[Load] You can only load during the shop phase.");
+            return;
+        }
+
         SaveSystem.LoadGame(this);
     }
     #endregion
