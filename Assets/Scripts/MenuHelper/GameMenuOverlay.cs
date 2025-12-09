@@ -4,6 +4,8 @@ using UnityEngine.SceneManagement;
 public class GameMenuOverlay : MonoBehaviour
 {
     #region -- Configurable in Inspector --
+    [Header("Save / Load")]
+    public GameController gameController;   // assign in Inspector
     [Header("Helper Text")]
     public string helperText = "Press ESC to toggle";
     [Tooltip("Position offset for helper text (pixels from panel origin).")]
@@ -47,6 +49,9 @@ public class GameMenuOverlay : MonoBehaviour
     public TextAnchor buttonTextAlignment = TextAnchor.MiddleCenter;
     public TextAnchor toggleTextAlignment = TextAnchor.MiddleLeft;
     public TextAnchor labelTextAlignment = TextAnchor.UpperCenter;
+    [Header("Button Text Offset")]
+    [Tooltip("Pixel offset applied to all button labels (X/Y). Use negative Y to move text up.")]
+    public Vector2 buttonTextOffset = Vector2.zero;
     bool _inited;
     [Header("Close Button")]
     public bool showCloseButton = true;
@@ -80,6 +85,9 @@ public class GameMenuOverlay : MonoBehaviour
     [System.Serializable]
     public class AbsoluteLayout
     {
+        [Tooltip("Save Game button position.")]
+        public Vector2 savePos = new Vector2(12, 74);
+
         [Tooltip("Size used for all buttons/toggles (pixels).")]
         public Vector2 elementSize = new Vector2(196, 28);
 
@@ -259,6 +267,8 @@ public class GameMenuOverlay : MonoBehaviour
         _button.alignment = buttonTextAlignment;
         _toggle.alignment = toggleTextAlignment;
         _label.alignment = labelTextAlignment;
+        // Text offset inside button (moves label without changing button rect)
+        _button.contentOffset = buttonTextOffset;
     }
     void OnGUI()
     {
@@ -345,6 +355,17 @@ public class GameMenuOverlay : MonoBehaviour
                 _page = Page.Options;
             y += auto.itemHeight + auto.spacing;
 
+            bool inShop = gameController != null && gameController.IsInShopPhase;
+
+            // Save Game (enabled only in shop)
+            GUI.enabled = inShop;
+            if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Save Game", _button))
+                TrySaveGame();
+            y += auto.itemHeight + auto.spacing;
+
+            // Restore enabled state for the rest of the buttons
+            GUI.enabled = true;
+
             // Back to Main Menu
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Back to Main Menu", _button))
                 LoadMainMenu();
@@ -419,6 +440,16 @@ public class GameMenuOverlay : MonoBehaviour
         {
             var rOpt = new Rect(absolute.optionsPos.x, absolute.optionsPos.y, s.x, s.y);
             if (GUI.Button(rOpt, "Options", _button)) _page = Page.Options;
+
+            bool inShop = gameController != null && gameController.IsInShopPhase;
+
+            // Save Game
+            var rSave = new Rect(absolute.savePos.x, absolute.savePos.y, s.x, s.y);
+            GUI.enabled = inShop;
+            if (GUI.Button(rSave, "Save Game", _button)) TrySaveGame();
+
+            // Restore default enabled
+            GUI.enabled = true;
 
             var rMain = new Rect(absolute.mainMenuPos.x, absolute.mainMenuPos.y, s.x, s.y);
             if (GUI.Button(rMain, "Back to Main Menu", _button)) LoadMainMenu();
@@ -631,6 +662,16 @@ public class GameMenuOverlay : MonoBehaviour
     public void OpenMenuFromMain()
     {
         showMenu = true;
+    }
+    void TrySaveGame()
+    {
+        if (gameController == null)
+        {
+            Debug.LogWarning("[Menu] Cannot save: GameController reference not set on GameMenuOverlay.");
+            return;
+        }
+
+        gameController.OnSaveButtonClicked();
     }
 }
 

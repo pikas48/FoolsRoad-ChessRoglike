@@ -29751,11 +29751,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6add6e670025ea4e8e61d206de50a3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  helperText: 
+  gameController: {fileID: 1380550323}
+  helperText: You can only Save during shop phase.
   helperTextOffset: {x: 0, y: -305}
   helperTextFont: {fileID: 12800000, guid: f571774063f23a8438658944c89a2143, type: 3}
   helperTextColor: {r: 0, g: 0, b: 0, a: 1}
-  helperTextFontSize: 24
+  helperTextFontSize: 18
   showMenu: 0
   toggleKey: 27
   mainMenuScene: Main x2 size
@@ -29776,6 +29777,7 @@ MonoBehaviour:
   buttonTextAlignment: 1
   toggleTextAlignment: 3
   labelTextAlignment: 1
+  buttonTextOffset: {x: 0, y: -5}
   showCloseButton: 1
   closeButtonSize: {x: 44, y: 64}
   closeButtonOffset: {x: 0, y: 0}
@@ -29788,12 +29790,13 @@ MonoBehaviour:
     titleAlignment: 4
     itemAlignment: 1
   absolute:
-    elementSize: {x: 333, y: 72}
+    savePos: {x: 12, y: 65}
+    elementSize: {x: 333, y: 60}
     titlePos: {x: 12, y: 10}
     tutorialsPos: {x: 12, y: 40}
-    mainMenuPos: {x: 12, y: 150}
-    quitPos: {x: 12, y: 225}
-    optionsPos: {x: 12, y: 74}
+    mainMenuPos: {x: 12, y: 185}
+    quitPos: {x: 12, y: 245}
+    optionsPos: {x: 12, y: 125}
     optTitlePos: {x: 12, y: 10}
     optFullscreenPos: {x: 90, y: 44}
     optResTitlePos: {x: -55, y: 90}

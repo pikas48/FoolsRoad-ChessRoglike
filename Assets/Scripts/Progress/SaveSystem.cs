@@ -18,7 +18,11 @@ public static class SaveSystem
             Debug.LogWarning("[Save] No GameController passed to SaveGame.");
             return;
         }
-
+        if (!gameController.IsInShopPhase)
+        {
+            Debug.Log("[Save] Ignored: can only save in shop after a battle.");
+            return;
+        }
         var data = new SaveGameData();
 
         // --- Progress ---
@@ -56,7 +60,11 @@ public static class SaveSystem
             Debug.LogWarning("[Load] No GameController passed to LoadGame.");
             return;
         }
-
+        if (!gameController.IsInShopPhase)
+        {
+            Debug.Log("[Save] Ignored: can only save in shop after a battle.");
+            return;
+        }
         string path = GetSavePath();
         if (!File.Exists(path))
         {
@@ -110,9 +118,14 @@ public static class SaveSystem
         Debug.Log($"[LOAD] Game loaded from {path}");
     }
     // ---------- Helpers ----------
+    public static bool HasSave()
+    {
+        string path = GetSavePath();
+        return File.Exists(path);
+    }
 
-    // We don't have direct access to AchievementManager's internal list,
-    // so we build it by checking all IDs we know.
+    // don't have direct access to AchievementManager's internal list,
+    // build it by checking all IDs
     private static List<string> GetUnlockedAchievementIds()
     {
         var result = new List<string>();
