@@ -57,6 +57,7 @@ public class OpeningSequenceController : MonoBehaviour
     public Button optionsButton;
     public Button achievementsButton;
     public Button quitButton;
+    public Button continueButton;
 
     [Header("Battle Start")]
     public Button startBattleButton; // Start battle button
@@ -104,6 +105,11 @@ public class OpeningSequenceController : MonoBehaviour
         startButton.onClick.AddListener(OnStartClicked);
         gotoshopButton.onClick.AddListener(OnGoToShopClicked);
         nextBattleButton.onClick.AddListener(OnNextBattleClicked);
+        if (continueButton != null)
+        {
+            continueButton.onClick.AddListener(OnContinueClicked);
+            continueButton.gameObject.SetActive(SaveSystem.HasSave());
+        }
 
         // Hide shop and next battle buttons initially
         gotoshopButton.gameObject.SetActive(false);
@@ -126,12 +132,14 @@ public class OpeningSequenceController : MonoBehaviour
     {
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         ProgressTracker.ResetBattleCount(); // Reset battle count
-        UpdateBattleCountDisplay(); // Update UI
+        ProgressTracker.Coins = 0;
+        gameController.UpdateCoinUI();
 
         startButton.gameObject.SetActive(false); // Hide start button
         optionsButton.gameObject.SetActive(false); // Hide options button
         achievementsButton.gameObject.SetActive(false); // Hide achievements button
         quitButton.gameObject.SetActive(false); // Hide quit button
+        continueButton.gameObject.SetActive(false); // Hide continue button
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
 
         title.SetActive(false); // Hide title
@@ -257,6 +265,57 @@ public class OpeningSequenceController : MonoBehaviour
 
         StartCoroutine(DelayedLoadLayout());
     }
+    public void OnContinueClicked()
+    {
+        if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
+
+        if (!SaveSystem.HasSave())
+        {
+            Debug.Log("[Continue] No save file found.");
+            return;
+        }
+
+        // Hide main menu buttons (similar to OnStartClicked, but we
+        // DO NOT reset battle count here!)
+        startButton.gameObject.SetActive(false);
+        if (continueButton != null) continueButton.gameObject.SetActive(false);
+        optionsButton.gameObject.SetActive(false);
+        achievementsButton.gameObject.SetActive(false);
+        quitButton.gameObject.SetActive(false);
+
+        if (title != null)
+        {
+            title.SetActive(false);
+            Destroy(title, 0.2f);
+        }
+        boardObject.SetActive(true); 
+        // We are going straight into the SHOP PHASE
+        gameController.IsInShopPhase = true;
+
+        // Show shop UI like when we press "Go To Shop" after a battle
+        // (this sets up bottom camera, shop panels, etc.)
+        gameController.GoToShop();
+
+        // Make sure bottom camera is active
+        ActivateCam(bottomCam);
+
+        // Load saved progress, layout and shop state
+        SaveSystem.LoadGame(gameController);
+
+        // Update UI labels (battle count & coins) with loaded values
+        UpdateBattleCountDisplay();
+        gameController.UpdateCoinUI();
+
+        // In shop, Next Battle button should be visible & interactable
+        nextBattleButton.gameObject.SetActive(true);
+        nextBattleButton.interactable = true;
+
+        // Buttons specific to battle are hidden in shop
+        gotoshopButton.gameObject.SetActive(false);
+        startBattleButton.gameObject.SetActive(false);
+
+        Debug.Log("[Continue] Loaded game and moved to shop.");
+    }
     private IEnumerator DelayedLoadLayout()
     {
         // Wait for 0.5 seconds
@@ -279,6 +338,7 @@ public class OpeningSequenceController : MonoBehaviour
     public void BackToMenu()
     {
         ProgressTracker.ResetBattleCount();
+        ProgressTracker.Coins = 0;
         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
     }
     [SerializeField] private Transform classSelectRoot;

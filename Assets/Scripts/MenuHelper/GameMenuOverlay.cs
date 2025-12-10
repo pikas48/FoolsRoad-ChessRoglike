@@ -641,7 +641,6 @@ public class GameMenuOverlay : MonoBehaviour
             SaveOpt(ResIndexKey, _resIndex);
         }
     }
-    // PlayerPrefs helpers
     void SaveOpt(string key, int value) { PlayerPrefs.SetInt(key, value); PlayerPrefs.Save(); }
     void SaveOpt(string key, float value) { PlayerPrefs.SetFloat(key, value); PlayerPrefs.Save(); }
     void DrawOutsideClickBlockers(Rect panelRect)

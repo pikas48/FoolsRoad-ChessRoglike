@@ -3844,9 +3844,9 @@ public class GameController : MonoBehaviour
     }
     void Start()
     {
-        ProgressTracker.Coins = 0; // Reset coins   
+        //ProgressTracker.Coins = 0; // Reset coins   
         UpdateCoinUI();
-        ProgressTracker.ResetBattleCount();
+        //ProgressTracker.ResetBattleCount();
         WhiteTurn = true; // Set white's turn
         SelectedPiece = null; // No piece selected
         StockfishAI = FindObjectOfType<StockfishClient>(); // Find Stockfish AI in scene
