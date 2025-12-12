@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 public class ClassButtonTooltip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
-    [Range(0,9)]
+    [Range(0,10)]
     public int index;
 
     public void OnPointerEnter(PointerEventData eventData)

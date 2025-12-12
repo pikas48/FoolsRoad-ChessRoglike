@@ -21,9 +21,12 @@ public class ShopPieceEntry
         ArtiKing,
         GodKing,
         DuduKing,
-        BmKing
+        BmKing,
+        JesterKing
     }
     public RequiredKingType requiredKing = RequiredKingType.Any;
+    [Tooltip("If set (non-empty), this overrides 'requiredKing' and allows multiple kings.")]
+    public List<RequiredKingType> allowedKings = new List<RequiredKingType>();
     [System.Serializable]
     public class KingWeightOverride
     {
@@ -39,5 +42,20 @@ public class ShopPieceEntry
                 return overrideEntry.weight;
         }
         return defaultWeight;
+    }
+     public bool MatchesKing(RequiredKingType king)
+    {
+        if (king == RequiredKingType.JesterKing)
+        return true;
+        // If user filled the multi-select list, use that
+        if (allowedKings != null && allowedKings.Count > 0)
+        {
+            // Treat Any as universal pass if someone adds it
+            if (allowedKings.Contains(RequiredKingType.Any)) return true;
+            return allowedKings.Contains(king);
+        }
+
+        // Otherwise fall back to legacy single field
+        return requiredKing == RequiredKingType.Any || requiredKing == king;
     }
 }

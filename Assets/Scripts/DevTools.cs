@@ -11,6 +11,8 @@ using System;
 
 public class DevTools : MonoBehaviour
 {
+    #if UNITY_EDITOR || DEVELOPMENT_BUILD
+
     public OpeningSequenceController openingSequenceController;
     [Header("Dev Mode Settings")]
     public bool devMode = false;                    // Toggle in Inspector
@@ -110,6 +112,10 @@ public class DevTools : MonoBehaviour
             {
                 ApplyUnlockViewToSave();
                 RefreshUnlockView();
+            }
+            if (GUI.Button(new Rect(x, y + 30, panelW, 22), "Reset Achievements"))
+            {
+                AchievementManager.ResetAll();
             }
         }
     }
@@ -253,4 +259,5 @@ public class DevTools : MonoBehaviour
                 unlockNames[i] = string.IsNullOrEmpty(unlockNames[i]) ? $"Class {i}" : unlockNames[i];
         }
     }
+    #endif // UNITY_EDITOR || DEVELOPMENT_BUILD
 }

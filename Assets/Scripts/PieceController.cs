@@ -1785,6 +1785,7 @@ public class PieceController : MonoBehaviour
 
         transform.position = new Vector3(x, y, transform.position.z);
     }
+    private bool _promotionLogged = false;
     public void Promote(Vector3 atPosition)
     {
         // only pawns promote
@@ -1807,6 +1808,12 @@ public class PieceController : MonoBehaviour
             if (pt != null) pt.TypeName = "Queen";
 
             Debug.Log("Promoted to Queen at " + atPosition);
+            if (isWhite && !_promotionLogged)
+            {
+                _promotionLogged = true; // prevent double-counting in any edge cases
+                var gc = FindObjectOfType<GameController>();
+                if (gc != null) gc.RegisterPromotion("Queen", isWhite: true);
+            }
         }    
     }
     public void Promote() => Promote(transform.position);

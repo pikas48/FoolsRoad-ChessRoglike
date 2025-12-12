@@ -10,7 +10,8 @@ public class CursorOverlayGUI : MonoBehaviour
     [Header("Visual")]
     [Tooltip("Extra scale for the overlay copy (1 = same pixel size as sprite source).")]
     public float scale = 1f;
-
+    [Header("Visibility Gates")]
+    public bool onlyWhenAnyMenuOpen = true; // (set true in Inspector)
     [Tooltip("Pivot within the overlay sprite (0..1). 0.5,0.5 is center.")]
     public Vector2 pivot01 = new Vector2(0.5f, 0.5f);
 
@@ -20,7 +21,8 @@ public class CursorOverlayGUI : MonoBehaviour
     void OnGUI()
     {
         if (!source || !source.cursorRenderer || !source.cursorRenderer.sprite) return;
-        if (onlyWhenMenuOpen && !GameMenuOverlay.InputLocked) return;
+        if (onlyWhenAnyMenuOpen && !(GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked))
+        return;
 
         // Draw on top of other IMGUI
         GUI.depth = -10000;

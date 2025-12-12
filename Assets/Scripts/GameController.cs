@@ -680,10 +680,227 @@ public class GameController : MonoBehaviour
     }
     const float BoardMin = -3.5f;
     const float BoardMax = 3.5f;
+    bool IsWhiteJesterKing()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+
+            string n = CleanName(piece.name);
+            if (n == "JesterKing" || n == "UPJesterKing") // adapt names if needed
+                return true;
+        }
+        return false;
+    }
     bool IsWithinBoardBounds(Vector3 worldPos)
     {
         return worldPos.x >= BoardMin && worldPos.x <= BoardMax
             && worldPos.y >= BoardMin && worldPos.y <= BoardMax;
+    }
+    public bool UsedAnyCommandAction { get; private set; } = false;
+    public int BlackMovesMade { get; private set; } = 0;
+    private int initialWhiteAlive = -1;
+    private int whiteQueenPromotions = 0;
+    private int whiteBushesPlaced = 0;
+    private int whiteDogsReleased = 0;
+    private void ResetMoveCounters() //CALLED ON EXIT SHOP METHOD IN SHOP REGION
+    {
+        BlackMovesMade = 0;
+        initialWhiteAlive = CountActivePieces(WhitePieces.transform);
+        UsedAnyCommandAction = false;
+        whiteQueenPromotions = 0;
+        whiteBushesPlaced = 0;
+        whiteDogsReleased = 0;
+    }
+    private int CountActivePieces(Transform root)
+    {
+        int c = 0;
+        foreach (Transform t in root)
+            if (t.gameObject.activeSelf) c++;
+        return c;
+    }
+    private int CountActiveTypePieces(Transform root, string typeName)
+    {
+        int c = 0;
+        foreach (Transform t in root)
+        {
+            if (!t.gameObject.activeSelf) continue;
+
+            // Prefer the PieceType component if present
+            var pt = t.GetComponent<PieceType>();
+            if (pt != null)
+            {
+                if (string.Equals(pt.TypeName, typeName, System.StringComparison.OrdinalIgnoreCase))
+                    c++;
+                continue;
+            }
+
+            // Fallback to name check
+            string n = CleanName(t.name);
+            if (n.IndexOf(typeName, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                c++;
+        }
+        return c;
+    }
+    private bool HasActiveWhitePieceByKeywords(params string[] keywords)
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+
+            string n = CleanName(t.name);
+            if (string.IsNullOrEmpty(n)) continue;
+
+            string lower = n.ToLowerInvariant();
+            if (lower.EndsWith("up")) lower = lower.Substring(2); // treat "UPX" same as "X"
+
+            bool allMatch = true;
+            for (int i = 0; i < keywords.Length; i++)
+            {
+                if (!lower.Contains(keywords[i].ToLowerInvariant()))
+                {
+                    allMatch = false;
+                    break;
+                }
+            }
+            if (allMatch) return true;
+        }
+        return false;
+    }
+    public void RegisterPromotion(string newTypeName, bool isWhite)
+    {
+        if (!isWhite) return;
+
+        // Be tolerant about casing/source (PieceType.TypeName or cleaned name)
+        if (!string.IsNullOrEmpty(newTypeName) &&
+            newTypeName.Trim().Equals("Queen", System.StringComparison.OrdinalIgnoreCase))
+        {
+            whiteQueenPromotions++;
+            // Debug.Log($"[Promo] White promoted to Queen. Count={whiteQueenPromotions}");
+        }
+    }
+    public void RegisterDogRelease(bool isWhite)
+    {
+        if (!isWhite) return;
+        whiteDogsReleased++;
+        // Debug.Log($"[Dogs] Released = {whiteDogsReleased}");
+    }
+    public void RegisterBushPlacement(bool isWhite)
+    {
+        if (!isWhite) return;
+        whiteBushesPlaced++;
+        // Debug.Log($"Bush placed! Total: {whiteBushesPlaced}");
+    }
+    // Look up a shop prefab by its name in shopPiecePool
+    GameObject FindShopPrefabByName(string prefabName)
+    {
+        if (string.IsNullOrEmpty(prefabName)) return null;
+        foreach (var entry in shopPiecePool)
+        {
+            if (entry == null || entry.prefab == null) continue;
+            if (entry.prefab.name == prefabName)
+                return entry.prefab;
+        }
+        return null;
+    }
+    public ShopStateData CaptureShopStateForSave()
+    {
+        var state = new ShopStateData();
+        state.isInShopPhase = IsInShopPhase;
+
+        // If we are not in shop, nothing more to do
+        if (!IsInShopPhase || shopSlots == null || shopSlots.Count == 0)
+            return state;
+
+        // We only serialize the STORE offers here (the pieces in the 3 slots)
+        foreach (var slot in shopSlots)
+        {
+            if (!slot) continue;
+
+            Transform holder = slot.transform.Find("PieceHolder");
+            if (!holder || holder.childCount == 0) continue;
+
+            // Take the first child as the piece
+            var piece = holder.GetChild(0);
+            if (!piece) continue;
+
+            string name = piece.name;
+            name = name.Replace("(Clone)", "").Trim();
+
+            state.storeSlotPrefabNames.Add(name);
+        }
+
+        return state;
+    }
+    public void RestoreShopStateFromSave(ShopStateData state)
+    {
+        if (state == null) return;
+
+        // If save says we were not in shop, don’t force shop open
+        IsInShopPhase = state.isInShopPhase;
+
+        if (!IsInShopPhase)
+        {
+            // Make sure shop visuals are off
+            if (shopAreaVisual) shopAreaVisual.SetActive(false);
+            return;
+        }
+
+        // We ARE in shop according to the save → show shop area
+        if (shopAreaVisual) shopAreaVisual.SetActive(true);
+
+        // Clear existing slots/UI
+        ClearShopSlotsUI();
+
+        if (state.storeSlotPrefabNames == null || state.storeSlotPrefabNames.Count == 0)
+            return;
+
+        // Rebuild slots with exact same prefabs as when we saved
+        float spacing = 2.3f; // same spacing you use in GenerateShopPieces
+        Vector3 center = shopAreaVisual.transform.position;
+        int pieceCount = state.storeSlotPrefabNames.Count;
+        float startX = center.x - ((pieceCount - 1) * spacing / 2f);
+
+        shopSlots.Clear();
+
+        for (int i = 0; i < state.storeSlotPrefabNames.Count; i++)
+        {
+            string prefabName = state.storeSlotPrefabNames[i];
+            GameObject prefab = FindShopPrefabByName(prefabName);
+
+            if (!prefab)
+            {
+                Debug.LogWarning($"[SaveLoad] Shop prefab '{prefabName}' not found in pool – skipping this slot.");
+                continue;
+            }
+
+            GameObject slot = Instantiate(shopSlotPrefab, shopPieceHolder);
+            slot.transform.localPosition = new Vector3(startX + i * spacing, center.y, center.z);
+            shopSlots.Add(slot);
+
+            Transform holder = slot.transform.Find("PieceHolder");
+            if (!holder)
+            {
+                Debug.LogWarning("[SaveLoad] PieceHolder child missing on shop slot.");
+                continue;
+            }
+
+            GameObject newPiece = Instantiate(prefab, holder);
+            newPiece.name = prefab.name;
+            newPiece.SetActive(true);
+            newPiece.transform.localPosition = Vector3.zero;
+            newPiece.transform.localScale = prefab.transform.localScale;
+        }
+
+        // Make sure reroll button is visible & correct
+        if (rerollButton)
+        {
+            rerollButton.gameObject.SetActive(true);
+            UpdateRerollButtonLabel();
+        }
+
+        // Ensure coin UI uses the shop-style label
+        UpdateCoinUI();
     }
     #endregion
     ///////////////
@@ -852,6 +1069,7 @@ public class GameController : MonoBehaviour
     // Coroutine for handling attack command
     IEnumerator HandleCommandKingAttack()
     {
+        FindObjectOfType<GameController>().UsedAnyCommandAction = true;
         isCancellingCommandMode = false;
         isAttackSelectingPawn = true;
 
@@ -1061,6 +1279,7 @@ public class GameController : MonoBehaviour
     // Coroutine for handling defend command
     IEnumerator HandleCommandKingDefend()
     {
+        FindObjectOfType<GameController>().UsedAnyCommandAction = true;
         isCancellingCommandMode = false;
         isDefendSelectingPawn = true;
 
@@ -1407,10 +1626,9 @@ public class GameController : MonoBehaviour
                 {
                     var bush = Instantiate(HidingBushPrefab, snappedPos, Quaternion.identity);
                     activeBushes.Add(bush);
-
+                    FindObjectOfType<GameController>()?.RegisterBushPlacement(isWhite: true);
                     isHidingSpotMode = false;
                     SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
-                    EndTurn();
                     CancelHidingButton.gameObject.SetActive(false);
                     remainingBushUses--;
                     UpdateBushUsesUI();
@@ -1986,6 +2204,7 @@ public class GameController : MonoBehaviour
                 GameObject dog = Instantiate(HdogPawnPrefab, snap, Quaternion.identity, WhitePieces.transform);
                 dog.name = "HdogPawn";
                 dog.tag = "White";
+                FindObjectOfType<GameController>()?.RegisterDogRelease(isWhite: true);
 
                 remainingReleaseUses--;
                 placementsLeftThisActivation--;
@@ -2227,7 +2446,6 @@ public class GameController : MonoBehaviour
                 DestroyTrapGhost();
                 SetTrapButtonsForPlacement(false); // restore buttons
                 ShowFirstOrderHub();                  // go back to the main "Set Traps" button
-                EndTurn();
                 yield break;
             }
             // Right-click (or Escape) to cancel quickly (optional but handy)
@@ -2654,6 +2872,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("Rook")) return 5;
         if (go.name.Contains("Queen")) return 9;
         //kings
+        if (go.name == "JesterKing") return 7;
         if (go.name == "CommandKing") return 7;
         if (go.name.Contains("UPCommandKing")) return 12;
         if (go.name.Contains("SorcKing")) return 7;
@@ -2669,19 +2888,19 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("BmKingUP")) return 15;
         //pawns
         if (go.name.Contains("ArcherP")) return 2;
-        if (go.name.Contains("SpearP")) return 3;
+        if (go.name.Contains("SpearP")) return 2;
         if (go.name.Contains("GuardP")) return 2;
-        if (go.name.Contains("ShieldWP")) return 3;
-        if (go.name.Contains("RoyalP")) return 3;
-        if (go.name.Contains("ScavP")) return 3;
+        if (go.name.Contains("ShieldWP")) return 2;
+        if (go.name.Contains("RoyalP")) return 2;
+        if (go.name.Contains("ScavP")) return 2;
         if (go.name.Contains("TestSubjP")) return 1;
-        if (go.name.Contains("SlaveP")) return 1;
+        if (go.name.Contains("SlaveP")) return 2;
         if (go.name.Contains("DevotP")) return 1;
         if (go.name.Contains("AmbushP")) return 2;
         if (go.name.Contains("WolfP")) return 2;
-        if (go.name.Contains("HdogP")) return 1;
+        if (go.name.Contains("HdogP")) return 2;
         //knights
-        if (go.name == "CavalryK") return 4;
+        if (go.name == "CavalryK") return 5;
         if (go.name.Contains("CavalryKUP")) return 6;
         if (go.name.Contains("CptK")) return 4;
         if (go.name == "WardKnight") return 5;
@@ -2706,8 +2925,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("ThundMB")) return 5;
         if (go.name.Contains("NecroB")) return 5;
         if (go.name.Contains("ArcbB")) return 5;
-        if (go.name == "HunterB") return 5;
-        if (go.name.Contains("HunterBUP")) return 8;
+        if (go.name == "HunterB") return 4;
+        if (go.name.Contains("HunterBUP")) return 7;
         //rooks
         if (go.name.Contains("WallR")) return 6;
         if (go.name.Contains("WTowR")) return 6;
@@ -2874,7 +3093,7 @@ public class GameController : MonoBehaviour
             // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
             while (pc != null && pc.IsMoving())
                 yield return null;
-
+            BlackMovesMade++;
             // 8) End turn (unless a special capture already flipped it)
             if (!skipNextAICallToEndTurn) EndTurn();
             yield break;
@@ -3454,6 +3673,7 @@ public class GameController : MonoBehaviour
     }
     public void GoToShop()
     {
+        TryUnlockWinAchievements();
         IsInShopPhase = true;
         Debug.Log("Going to shop phase...");
         ClearHidingBushesOnShop(true);
@@ -3467,6 +3687,10 @@ public class GameController : MonoBehaviour
         UpdateReleaseUI();
         if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
         int reward = GetBattleReward(ProgressTracker.BattleCount);
+        if (IsWhiteJesterKing()) // <-- helper function (see below)
+        {
+            reward *= 2; // Double coins for Jester King
+        }
         ProgressTracker.Coins += reward;
         UpdateCoinUI();
         foreach (Transform black in BlackPieces.transform)
@@ -3483,13 +3707,16 @@ public class GameController : MonoBehaviour
         }
         ClearShopSlotsUI();
         bool isRegularKing = GetCurrentKingName() == "RegularKing";
+        bool isJester = GetCurrentKingName() == "JesterKing";
         // Forced upgrade round: Battle 4 shows only forced entries (100%)
-        bool isForcedUpgradeRound = (ProgressTracker.BattleCount == 4)
+        bool isForcedUpgradeRound = !isJester
+                                    && (ProgressTracker.BattleCount == 4)
                                     && forcedBattle4Pool != null
                                     && forcedBattle4Pool.Count > 0;
-        bool isForcedSubclassRound = (ProgressTracker.BattleCount == 9)
-                             && forcedBattle9Pool != null
-                             && forcedBattle9Pool.Count > 0;
+        bool isForcedSubclassRound = !isJester
+                                    && (ProgressTracker.BattleCount == 9)
+                                    && forcedBattle9Pool != null
+                                    && forcedBattle9Pool.Count > 0;
 
         if (isRegularKing && !isForcedUpgradeRound && !isForcedSubclassRound)
         {
@@ -3522,6 +3749,92 @@ public class GameController : MonoBehaviour
             }
         }
     }
+    private void TryUnlockWinAchievements()
+    {
+        string king = GetCurrentKingName();
+        // --- Start With Basics ---
+        if (king == "RegularKing" && ProgressTracker.BattleCount == 9)
+        {
+            AchievementManager.Unlock(AchievementIds.START_WITH_BASICS);
+        }
+        // --- Commander Moment ---
+        if (IsWhiteCommandKing())
+        {
+            AchievementManager.Unlock(AchievementIds.COMMANDER_MOMENT);
+        }
+        // --- Pick Up The Blade ---
+        if (king == "WarKing" || king == "UPWarKing")
+            AchievementManager.Unlock(AchievementIds.PICK_UP_THE_BLADE);
+        // --- Stealth Option Best Option ---
+        if (king == "SurvKing" || king == "UPSurvKing")
+            AchievementManager.Unlock(AchievementIds.STEALTH_OPTION_BEST_OPTION);
+        // --- Dog Person ---
+        if (king == "BmKing" || king == "UPBmKing")
+            AchievementManager.Unlock(AchievementIds.DOG_PERSON);
+        // --- is this a bug? ---
+        if (BlackMovesMade == 0)
+            AchievementManager.Unlock(AchievementIds.IS_THIS_A_BUG);
+        // --- No Man Left Behind ---
+        if (initialWhiteAlive >= 0 &&
+            CountActivePieces(WhitePieces.transform) == initialWhiteAlive)
+        {
+            AchievementManager.Unlock(AchievementIds.NO_MAN_LEFT_BEHIND);
+        }
+        // --- Knight Army ---
+        if ((king == "WarKing" || king == "UPWarKing") &&
+            CountActiveTypePieces(WhitePieces.transform, "Knight") >= 6)
+        {
+            AchievementManager.Unlock(AchievementIds.KNIGHT_ARMY);
+        }
+        // --- They Know What To Do ---
+        if (IsWhiteCommandKing() && !UsedAnyCommandAction)
+            AchievementManager.Unlock(AchievementIds.THEY_KNOW_WHAT_TO_DO);
+        // --- Took the Blade ---
+        if ((king == "WarKing" || king == "UPWarKing") &&
+            CountActiveTypePieces(WhitePieces.transform, "Knight") == 0)
+        {
+            AchievementManager.Unlock(AchievementIds.TOOK_THE_BLADE);
+        }
+        // --- Power of Many ---
+        if (IsWhiteCommandKing() &&
+            CountActiveTypePieces(WhitePieces.transform, "Pawn") >= 8)
+        {
+            AchievementManager.Unlock(AchievementIds.POWER_OF_MANY);
+        }
+        // --- Stealth your way to victory ---
+        if ((king == "SurvKing" || king == "UPSurvKing") && whiteQueenPromotions >= 3)
+        {
+            AchievementManager.Unlock(AchievementIds.STEALTH_YOUR_WAY_TO_VICTORY);
+        }
+        // --- Clowning Time ---
+        if (ProgressTracker.BattleCount == 19)
+        {
+            AchievementManager.Unlock(AchievementIds.CLOWNING_TIME);
+        }
+        // --- The End ---
+        if (ProgressTracker.BattleCount == 33)
+        {
+            AchievementManager.Unlock(AchievementIds.THE_END);
+        }
+        // --- Bushmaster ---
+        if ((king == "SurvKing" || king == "UPSurvKing") && whiteBushesPlaced >= 5)
+        {
+            AchievementManager.Unlock(AchievementIds.BUSHMASTER);
+        }
+        // --- Release the Hounds ---
+        if ((king == "BmKing" || king == "UPBmKing") && whiteDogsReleased >= 4)
+        {
+            AchievementManager.Unlock(AchievementIds.RELEASE_THE_HOUNDS);
+        }
+        // --- Vet Clinic ---
+        if ((king == "BmKing" || king == "UPBmKing") &&
+            HasActiveWhitePieceByKeywords("VetQ") &&
+            HasActiveWhitePieceByKeywords("WHorsenK") &&
+            HasActiveWhitePieceByKeywords("HdogPawn"))
+        {
+            AchievementManager.Unlock(AchievementIds.VET_CLINIC);
+        }
+    }
     #endregion
     ///////////////
     #region //START & UPDATE//
@@ -3531,9 +3844,9 @@ public class GameController : MonoBehaviour
     }
     void Start()
     {
-        ProgressTracker.Coins = 0; // Reset coins   
+        //ProgressTracker.Coins = 0; // Reset coins   
         UpdateCoinUI();
-        ProgressTracker.ResetBattleCount();
+        //ProgressTracker.ResetBattleCount();
         WhiteTurn = true; // Set white's turn
         SelectedPiece = null; // No piece selected
         StockfishAI = FindObjectOfType<StockfishClient>(); // Find Stockfish AI in scene
@@ -4003,17 +4316,6 @@ public class GameController : MonoBehaviour
             StartCoroutine(PlayLandFXNearArrival(mover, target));
         }
     }
-    [System.Serializable]
-    public class PiecePosition
-    {
-        public string prefabName;
-        public Vector3 position;
-    }
-    [System.Serializable]
-    public class BoardLayout
-    {
-        public List<PiecePosition> whitePieces = new();
-    }
     public void SaveCurrentWhiteLayout(int battleNumber)
     {
         var layout = new BoardLayout();
@@ -4034,30 +4336,59 @@ public class GameController : MonoBehaviour
             });
         }
 
-        string json = JsonUtility.ToJson(layout);
-        PlayerPrefs.SetString($"Layout_{battleNumber}", json);
-        PlayerPrefs.Save();
+        WhiteLayoutStorage.SaveLayout(battleNumber, layout);
 
         Debug.Log($"[SAVE] Layout_{battleNumber} saved with {layout.whitePieces.Count} pieces.");
     }
     private Coroutine instantiateWhiteCo;
-    public void LoadWhiteLayout(int battleNumber)
+    public void LoadWhiteLayout(BoardLayout layout, int battleNumber)
     {
-        string json = PlayerPrefs.GetString($"Layout_{battleNumber}", "");
-        if (string.IsNullOrEmpty(json))
+        if (layout == null)
         {
-            Debug.LogWarning($"[LOAD] Layout_{battleNumber} is empty or missing.");
+            Debug.LogWarning("[LOAD] Provided BoardLayout is null.");
             return;
         }
-
-        var layout = JsonUtility.FromJson<BoardLayout>(json);
 
         // Destroy all existing white pieces
         foreach (Transform child in WhitePieces.transform)
             Destroy(child.gameObject);
 
-        if (instantiateWhiteCo != null) StopCoroutine(instantiateWhiteCo);
+        if (instantiateWhiteCo != null)
+            StopCoroutine(instantiateWhiteCo);
+
         instantiateWhiteCo = StartCoroutine(InstantiateWhitePieces_Co(layout, battleNumber));
+    }
+    public void LoadWhiteLayout(int battleNumber)
+    {
+        if (!WhiteLayoutStorage.TryLoadLayout(battleNumber, out var layout) || layout == null)
+        {
+            Debug.LogWarning($"[LOAD] Layout_{battleNumber} is empty or missing.");
+            return;
+        }
+
+        LoadWhiteLayout(layout, battleNumber);
+    }
+    public BoardLayout CaptureCurrentWhiteLayout()
+    {
+        var layout = new BoardLayout();
+
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+
+            string rawName = piece.name.Replace("(Clone)", "").Trim();
+            int parenIndex = rawName.IndexOf(" (");
+            if (parenIndex != -1)
+                rawName = rawName.Substring(0, parenIndex).Trim();
+
+            layout.whitePieces.Add(new PiecePosition
+            {
+                prefabName = rawName,
+                position = piece.position
+            });
+        }
+
+        return layout;
     }
     private IEnumerator InstantiateWhitePieces_Co(BoardLayout layout, int battleNumber)
     {
@@ -4113,6 +4444,26 @@ public class GameController : MonoBehaviour
                 if (pc.BlackPieces == null) pc.BlackPieces = BlackPieces;
             }
         }
+    }
+    public void OnSaveButtonClicked()
+    {
+        if (!IsInShopPhase)
+        {
+            Debug.Log("[Save] You can only save during the shop phase.");
+            return;
+        }
+
+        SaveSystem.SaveGame(this);
+    }
+    public void OnLoadButtonClicked()
+    {
+        if (!IsInShopPhase)
+        {
+            Debug.Log("[Load] You can only load during the shop phase.");
+            return;
+        }
+
+        SaveSystem.LoadGame(this);
     }
     #endregion
     ///////////////
@@ -4320,6 +4671,7 @@ public class GameController : MonoBehaviour
         RecomputeBushUses(refill: true);
         UpdateBushUsesUI();
         UpdateCommandPointsUI();
+        ResetMoveCounters();
     }
     public void GenerateShopPieces()
     {
@@ -4400,18 +4752,28 @@ public class GameController : MonoBehaviour
         else if (kingName == "GodKing") currentKing = ShopPieceEntry.RequiredKingType.GodKing;
         else if (kingName == "DuduKing") currentKing = ShopPieceEntry.RequiredKingType.DuduKing;
         else if (kingName == "BmKing") currentKing = ShopPieceEntry.RequiredKingType.BmKing;
+        else if (kingName == "JesterKing") currentKing = ShopPieceEntry.RequiredKingType.JesterKing; // <-- NEW
+
+        bool jesterMode = (currentKing == ShopPieceEntry.RequiredKingType.JesterKing);
 
         List<(ShopPieceEntry entry, int weight)> validEntries = new();
 
         foreach (var entry in shopPiecePool)
         {
-            if (ProgressTracker.BattleCount < entry.minBattleToAppear)
-                continue;
-            if (entry.requiredKing != ShopPieceEntry.RequiredKingType.Any &&
-                entry.requiredKing != currentKing)
-                continue;
+            // Jester ignores BOTH battle locks and king restrictions
+            if (!jesterMode)
+            {
+                if (ProgressTracker.BattleCount < entry.minBattleToAppear)
+                    continue;
+                if (!entry.MatchesKing(currentKing))
+                    continue;
+            }
 
-            int weight = entry.GetWeightForKing(currentKing);
+            // Weight: for Jester use a safe fallback to default
+            int weight = jesterMode
+                ? entry.GetWeightForKing(ShopPieceEntry.RequiredKingType.Any)  // or entry.defaultWeight if you have it
+                : entry.GetWeightForKing(currentKing);
+
             if (weight > 0)
                 validEntries.Add((entry, weight));
         }
@@ -4440,6 +4802,7 @@ public class GameController : MonoBehaviour
 
         // Map by substring in name
         string n = k.name;
+        if (n.Contains("JesterKing")) return ShopPieceEntry.RequiredKingType.JesterKing;
         if (n.Contains("SurvKing")) return ShopPieceEntry.RequiredKingType.SurvKing;
         if (n.Contains("CommandKing")) return ShopPieceEntry.RequiredKingType.CommandKing;
         if (n.Contains("WarKing")) return ShopPieceEntry.RequiredKingType.WarKing;
