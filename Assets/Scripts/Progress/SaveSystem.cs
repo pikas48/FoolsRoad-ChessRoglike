@@ -27,7 +27,6 @@ public static class SaveSystem
         data.battleCount = ProgressTracker.BattleCount;
         data.coins = ProgressTracker.Coins;
         data.unlockedClassMask = ProgressTracker.UnlockedClassMask;
-        //Debug.Log($"[SAVE] Storing battle={data.battleCount}, coins={data.coins}");
 
         // --- Board layout ---
         data.whiteBoardLayout = gameController.CaptureCurrentWhiteLayout();
@@ -38,8 +37,6 @@ public static class SaveSystem
         // --- Write file ---
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetSavePath(), json);
-
-        Debug.Log($"[SAVE] Game saved to {GetSavePath()}");
     }
     public static void LoadGame(GameController gameController)
     {
@@ -62,27 +59,21 @@ public static class SaveSystem
             Debug.LogWarning("[LOAD] Failed to parse save file.");
             return;
         }
-
         // --- Progress ---
         ProgressTracker.BattleCount = data.battleCount;
         ProgressTracker.Coins = data.coins;
         ProgressTracker.UnlockedClassMask = data.unlockedClassMask;
-        Debug.Log($"[LOAD] Read battle={data.battleCount}, coins={data.coins} from file");
-
         // --- Board layout ---
         if (data.whiteBoardLayout != null)
         {
             gameController.LoadWhiteLayout(data.whiteBoardLayout, data.battleCount);
         }
-
         // --- Coins UI / battle count UI ---
         gameController.UpdateCoinUI();
         if (gameController.openingSequenceController != null)
             gameController.openingSequenceController.UpdateBattleCountDisplay();
-
         // --- Shop state (this is what prevents free rerolls) ---
         gameController.RestoreShopStateFromSave(data.shopState);
-
         Debug.Log($"[LOAD] Game loaded from {path}");
     }
     public static bool HasSave()

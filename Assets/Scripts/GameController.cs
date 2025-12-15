@@ -3843,10 +3843,8 @@ public class GameController : MonoBehaviour
         return RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue || UseBattleValueBlack;
     }
     void Start()
-    {
-        //ProgressTracker.Coins = 0; // Reset coins   
+    { 
         UpdateCoinUI();
-        //ProgressTracker.ResetBattleCount();
         WhiteTurn = true; // Set white's turn
         SelectedPiece = null; // No piece selected
         StockfishAI = FindObjectOfType<StockfishClient>(); // Find Stockfish AI in scene
@@ -3903,13 +3901,11 @@ public class GameController : MonoBehaviour
         EnsurePieceControllerRefsAssigned();
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
-        // White rows
         var whiteSquares = allSquares
         .Where(p => Mathf.Approximately(p.y, min) || Mathf.Approximately(p.y, min + 1)).ToList();
         // Black rows: rank 7 + 8
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
-        // —— WHITE ——  
         if (RandomizeWhitePieces)
         {
             var whiteList = WhitePieces.transform
@@ -3938,7 +3934,6 @@ public class GameController : MonoBehaviour
                 );
             }
         }
-        
         // === PICK SAFE BLACK KING HOME (after white is placed) ===
         Vector3 kingHome = ChooseSafeBlackKingHome(rank8, rank7, WhitePieces.transform);
         // Reserve that square so other black pieces won't use it later
@@ -3951,9 +3946,8 @@ public class GameController : MonoBehaviour
         // ── Battle Value based Black setup ──
         if (UseBattleValueBlack)
         {
-            SetupBlackByBattleValue(); // NOTE: consider applying the same safe-king logic inside this method too.
+            SetupBlackByBattleValue();
         }
-
         // —— VALUE BASED BLACK SETUP ——
         else if (RandomizeBlackByValue)
         {
@@ -4081,7 +4075,6 @@ public class GameController : MonoBehaviour
     }
     void SetupBlackByBattleValue()
     {
-        // wipe non-king black pieces
         foreach (Transform child in BlackPieces.transform)
         {
             if (!child.name.Contains("King"))
@@ -4090,97 +4083,80 @@ public class GameController : MonoBehaviour
                 Destroy(child.gameObject);
             }
         }
-
         int battleCount = ProgressTracker.BattleCount;
-        int targetValue = GetTargetValue(battleCount); // <- new helper
-
-        // ---- Build rows by tier ----
-        // 0–14 -> 2 rows (ranks 7,8)
-        // 15–24 -> 3 rows (ranks 6,7,8)
-        // 25–34 -> 4 rows (ranks 5,6,7,8)
+        int targetValue = GetTargetValue(battleCount);
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
-
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank6 = allSquares.Where(p => Mathf.Approximately(p.y, min + 5)).ToList();
         var rank5 = allSquares.Where(p => Mathf.Approximately(p.y, min + 4)).ToList();
-
        Vector3 kingHome = ChooseSafeBlackKingHome(rank8, rank7, WhitePieces.transform);
         rank8.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
-        // place/activate the king at the randomized home
         var blackKing = BlackPieces.transform.Find("Black King");
         if (blackKing != null)
         {
             blackKing.gameObject.SetActive(true);
             blackKing.position = kingHome;
         }
-
-        // pool for other black pieces according to tier
         var blackSquares = new List<Vector3>();
         if (battleCount <= 14)
         {
-            // first 2 rows
             blackSquares.AddRange(rank7);
             blackSquares.AddRange(rank8);
         }
         if (battleCount <= 22 && battleCount >= 15)
         {
-            // first 3 rows
             blackSquares.AddRange(rank6);
             blackSquares.AddRange(rank7);
             blackSquares.AddRange(rank8);
         }
         if (battleCount >= 23)
         {
-            // first 4 rows
             blackSquares.AddRange(rank5);
             blackSquares.AddRange(rank6);
             blackSquares.AddRange(rank7);
             blackSquares.AddRange(rank8);
         }
 
-        // exclude the king prefab from random pool (keep this!)
+        ///
+        // --- Safeguard square: same file as king, on rank 7 (e.g., b8 -> b7) ---
+        var guardMatches = rank7.Where(p => Mathf.Approximately(p.x, kingHome.x)).ToList();
+        bool hasGuardSquare = guardMatches.Count > 0;
+        Vector3 guardSquare = hasGuardSquare ? guardMatches[0] : Vector3.zero;
+        // Reserve it so random placement won't take it
+        if (hasGuardSquare)
+        {
+            blackSquares.RemoveAll(p =>
+                Mathf.Approximately(p.x, guardSquare.x) &&
+                Mathf.Approximately(p.y, guardSquare.y));
+        }
+        ///
+        
         var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
-
-        // ---- improved greedy: scale pool by need, accept best ≤ target ----
         if (nonKingPrefabs.Count == 0)
         {
             Debug.LogWarning("[SetupBlackByBattleValue] No non-king prefabs available.");
             return;
         }
-
         int maxPieces = Mathf.Min(blackSquares.Count, 64); // don't place more pieces than open squares
         int minVal = nonKingPrefabs
             .Select(p => Mathf.Max(1, GetPieceValue(p))) // guard against 0/negative
             .Min();
-
         const int MAX_ATTEMPTS = 200;
         System.Random rnd = new System.Random();
-
         List<GameObject> bestCombo = null;
         int bestSumSoFar = 0;
-
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
         {
-            // randomize base order each attempt
             var shuffled = nonKingPrefabs.OrderBy(_ => rnd.Next()).ToList();
-
-            // build a big enough pool (remove the hard 6x cap)
             List<GameObject> pool = new List<GameObject>();
             int theoreticalMinNeeded = Mathf.CeilToInt(targetValue / (float)minVal);
-            // repeats big enough to potentially hit target (with a small headroom),
-            // but not exploding beyond the # of squares we can fill
             int repeats = Mathf.Clamp(theoreticalMinNeeded, 8, maxPieces + 8);
             for (int i = 0; i < repeats; i++) pool.AddRange(shuffled);
-
-            // reshuffle the expanded pool for variety
             var poolShuffled = pool.OrderBy(_ => rnd.Next()).ToList();
-
-            // greedy pick up to maxPieces, staying ≤ targetValue
             var temp = new List<GameObject>();
             int sum = 0;
-
             foreach (var prefab in poolShuffled)
             {
                 int v = GetPieceValue(prefab);
@@ -4188,12 +4164,9 @@ public class GameController : MonoBehaviour
                 if (sum + v > targetValue) continue;   // don't exceed target
                 temp.Add(prefab);
                 sum += v;
-
                 if (sum == targetValue) break;         // perfect hit, done
                 if (temp.Count >= maxPieces) break;    // can't place more than open squares
             }
-
-            // keep the best ≤ target
             if (sum > bestSumSoFar && sum <= targetValue)
             {
                 bestSumSoFar = sum;
@@ -4206,38 +4179,44 @@ public class GameController : MonoBehaviour
             Debug.LogWarning($"[SetupBlackByBattleValue] No piece combo found for value {targetValue} (best ≤ target was {bestSumSoFar}).");
             return;
         }
-        // place chosen pieces (shuffle for randomness)
-        foreach (var prefab in bestCombo.OrderBy(_ => Random.value))
+        // Place the first generated non-king piece at the safeguard square (in front of king)
+        List<GameObject> remaining = bestCombo;
+        if (hasGuardSquare && bestCombo.Count > 0)
+        {
+            var firstPrefab = bestCombo[0];
+            var firstInst = Instantiate(firstPrefab, guardSquare, Quaternion.identity, BlackPieces.transform);
+            firstInst.SetActive(true);
+            remaining = bestCombo.Skip(1).ToList();
+        }
+        // Place the rest randomized like usual
+        foreach (var prefab in remaining.OrderBy(_ => Random.value))
         {
             if (blackSquares.Count == 0) break;
             int idx = Random.Range(0, blackSquares.Count);
             var pos = blackSquares[idx];
             blackSquares.RemoveAt(idx);
+
             var inst = Instantiate(prefab, pos, Quaternion.identity, BlackPieces.transform);
             inst.SetActive(true);
         }
     }
     Vector3 ChooseSafeBlackKingHome(List<Vector3> rank8, List<Vector3> rank7, Transform whiteRoot)
     {
-        // 8th rank first
-        var safe8 = rank8.Where(pos => !IsSquareAttackedByEnemy(pos, whiteRoot)).ToList();
-        if (safe8.Count > 0) return safe8[Random.Range(0, safe8.Count)];
-
-        // then 7th rank
-        var safe7 = rank7.Where(pos => !IsSquareAttackedByEnemy(pos, whiteRoot)).ToList();
-        if (safe7.Count > 0) return safe7[Random.Range(0, safe7.Count)];
-
-        // fallback: any safe square on ranks 5–8
         float min = ChessUtils.MinCoord;
-        var blackHalf = Board.transform.Cast<Transform>()
-                            .Select(t => t.position)
-                            .Where(p => Mathf.RoundToInt(p.y - min) >= 4) // ranks 5..8
-                            .Where(p => !IsSquareAttackedByEnemy(p, whiteRoot))
-                            .ToList();
-
-        if (blackHalf.Count > 0) return blackHalf[Random.Range(0, blackHalf.Count)];
-
-        // absolute last resort: if nothing is safe, just pick a random rank8 (should be extremely rare)
+        // Only allow files b..g on rank 8 (never a8 or h8)
+        var allowed8 = rank8
+            .Where(pos =>
+            {
+                int file = Mathf.RoundToInt(pos.x - min); // 0=a, 7=h
+                return file >= 1 && file <= 6;            // b..g
+            })
+            .ToList();
+        // Safety filter, but still MUST stay on rank 8 and within b..g
+        var safe8 = allowed8.Where(pos => !IsSquareAttackedByEnemy(pos, whiteRoot)).ToList();
+        if (safe8.Count > 0) return safe8[Random.Range(0, safe8.Count)];
+        // If none are safe, still pick from b8..g8 anyway (never fall back to rank7)
+        if (allowed8.Count > 0) return allowed8[Random.Range(0, allowed8.Count)];
+        // Ultra-fallback (shouldn't happen): pick any rank8
         return rank8[Random.Range(0, rank8.Count)];
     }
     int GetTargetValue(int battleCount)
@@ -4264,7 +4243,6 @@ public class GameController : MonoBehaviour
         if (battleCount <= 15) return table[battleCount];
         if (battleCount <= 22 && battleCount >=16) return 66 + (battleCount - 15) * 6;
         if (battleCount <= 34 && battleCount >=23) return 90 + (battleCount - 23) * 7;
-        // Beyond 34, keep scaling (optional)
         return 120 + (battleCount - 34) * 8;
     }
     void Update()
@@ -4421,7 +4399,6 @@ public class GameController : MonoBehaviour
 
         Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
     }
-    // Ensure every PieceController under White/Black has valid refs
     void EnsurePieceControllerRefsAssigned()
     {
         if (WhitePieces != null)
