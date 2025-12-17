@@ -231,21 +231,19 @@ public class GameController : MonoBehaviour
             CancelInvoke(nameof(HidePopup));
             string message;
             if (kingMoveAttemptCount == 0)
-                message = "moving the king breaks ai";
+                message = "why are you trying to sell the king?";
             else if (kingMoveAttemptCount == 1)
-                message = "please stop";
-            else if (kingMoveAttemptCount > 1 && kingMoveAttemptCount < 4)
-                message = "I said please";
+                message = "trying to break the game?";
+            else if (kingMoveAttemptCount == 2)
+                message = "nice try bozo";
+            else if (kingMoveAttemptCount == 3)
+                message = "you can stop now";
             else if (kingMoveAttemptCount == 4)
-                message = "you can do it just try 5 more times";
+                message = "im out of ideas";
             else if (kingMoveAttemptCount == 5)
-                message = "4!!!!";
+                message = ".......";
             else if (kingMoveAttemptCount == 6)
-                message = "3!!!";
-            else if (kingMoveAttemptCount == 7)
-                message = "2!!";
-            else if (kingMoveAttemptCount == 8)
-                message = "1!";
+                message = ".......";
             else
                 message = "fk you";
 
@@ -3687,7 +3685,7 @@ public class GameController : MonoBehaviour
         UpdateReleaseUI();
         if (shopAreaVisual != null) shopAreaVisual.SetActive(true);
         int reward = GetBattleReward(ProgressTracker.BattleCount);
-        if (IsWhiteJesterKing()) // <-- helper function (see below)
+        if (IsWhiteJesterKing())
         {
             reward *= 2; // Double coins for Jester King
         }
@@ -4047,7 +4045,7 @@ public class GameController : MonoBehaviour
         if (whiteKing != null)
         {
             whiteKing.gameObject.SetActive(true);
-            whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0), whiteKing.position.z);
+            //whiteKing.position = ChessUtils.CoordToWorld(new Vector2Int(4, 0), whiteKing.position.z);
         }
         var blackKing = BlackPieces.transform.Find("Black King");
         // Only place the black king if NOT run the value-based setup

@@ -57,17 +57,17 @@ public class WhitePieceDraggable : MonoBehaviour
         bool overBoard = coord.x >= 0 && coord.x < 8 && coord.y >= 0 && coord.y < 2;
         bool fromShop = transform.parent != gc.WhitePieces.transform;
         int cost = gc.GetPieceValue(gameObject);
-        if (gameObject.name.Contains("King"))
+        /*if (gameObject.name.Contains("King"))
         {
-            if (/*coord != new Vector2Int(4, 0)*/
-            transform.position != new Vector3(0.5f, -3.5f, 0f)) // e1
-            {
+            if (transform.position != new Vector3(0.5f, -3.5f, 0f)) // e1
+            { 
                 transform.position = new Vector3(0.5f, -3.5f, 0f);
                 gc.ShowPopup();
                 return;
             }
         }
-        else if (overBoard)
+        else*/ 
+        if (overBoard)
         {
             if (gc.IsTileOccupiedByWhite(coord, this.gameObject))
             {
@@ -97,6 +97,13 @@ public class WhitePieceDraggable : MonoBehaviour
         {
             // SELL ONLY IF dropped on the shop area visual
             bool overShopArea = IsOverShopArea();
+            if(name.Contains("King") && overShopArea)
+            {
+                // Prevent selling the king
+                transform.position = originalPos;
+                gc.ShowPopup();
+                return;
+            }
             if (!fromShop && overShopArea)
             {
                 int refund = GetSellRefund(cost); // ceil( cost * 0.5 )

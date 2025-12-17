@@ -496,7 +496,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 000001000000
+  unlockToggles: 010101010101
   unlockNames:
   - CommandKing
   - SurvKing
@@ -9459,7 +9459,7 @@ MonoBehaviour:
   showIcon: 1
   iconPositionMode: 0
   iconAnchor: 8
-  iconOffset: {x: -180, y: -20}
+  iconOffset: {x: -270, y: -15}
   iconRect:
     serializedVersion: 2
     x: 16
@@ -9470,7 +9470,7 @@ MonoBehaviour:
   iconTexture: {fileID: 0}
   iconTexSize: {x: 18, y: 18}
   iconTexTint: {r: 1, g: 1, b: 1, a: 1}
-  iconLabel: Help(F1)   Menu (Esc)
+  iconLabel: Help(F1)   Achivs (F3) Menu (Esc)
   iconLabelFontSize: 26
   iconLabelFont: {fileID: 12800000, guid: f571774063f23a8438658944c89a2143, type: 3}
   iconLabelColor: {r: 0, g: 0, b: 0, a: 1}
@@ -18089,6 +18089,67 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1127703094}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1127934829
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1127934831}
+  - component: {fileID: 1127934830}
+  m_Layer: 0
+  m_Name: AchievementUnlockPopupIMGUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1127934830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1127934829}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4fa0c6a6c377ba48980e613372ac2ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  backgroundSprite: {fileID: 21300000, guid: 8ee5ecb5c113a22429414c863d405b9b, type: 3}
+  backgroundTint: {r: 1, g: 1, b: 1, a: 1}
+  size: {x: 360, y: 72}
+  offset: {x: 16, y: 16}
+  anchor: 1
+  font: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
+  fontSize: 18
+  textColor: {r: 0, g: 0, b: 0, a: 1}
+  textPadding: {x: 16, y: 16, z: 12, w: 12}
+  fadeIn: 0.15
+  hold: 1.6
+  fadeOut: 0.25
+  guiDepth: -50
+  enableDebugHotkey: 1
+  debugKey: 289
+  debugPopupText: Popup Test Achievement
+  textAnchor: {x: 0.5, y: 0.5}
+--- !u!4 &1127934831
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1127934829}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 13.972344, y: -6.33825, z: -0.15648866}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_RootOrder: 13
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1133148184
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -27718,8 +27779,8 @@ Transform:
   - {fileID: 440944399}
   - {fileID: 250089247}
   - {fileID: 1197005160}
-  - {fileID: 185949139}
   - {fileID: 1942083237}
+  - {fileID: 185949139}
   - {fileID: 1939009665}
   m_Father: {fileID: 1356479386}
   m_RootOrder: 4
@@ -29214,7 +29275,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 000001000000
+  unlockToggles: 010101010101
   unlockNames:
   - CommandKing
   - SurvKing

@@ -1,8 +1,10 @@
 using UnityEngine;
+using System;
 
 public static class AchievementManager
 {
     private static AchievementSaveData _data;
+    public static event Action<string> OnAchievementUnlocked;
 
     private static AchievementSaveData Data
     {
@@ -61,6 +63,7 @@ public static class AchievementManager
         Data.Unlock(id);
         Save();
         Debug.Log($"[ACHV] Unlocked: {id}");
+        OnAchievementUnlocked?.Invoke(id);
     }
 }
 
