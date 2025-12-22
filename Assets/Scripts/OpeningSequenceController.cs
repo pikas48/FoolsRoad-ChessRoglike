@@ -89,7 +89,12 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("Class Loadouts")]
     public GameObject[] classLayouts;             // Drag Class0Layout, Class1Layout, etc.
     public GameObject whitePiecesRoot;            // Assign "White Pieces" object
-    private int selectedClassIndex = 0;           // Stores current class choice  
+    private int selectedClassIndex = 0;           // Stores current class choice 
+
+    [Header("Menu Music")]
+    public MainMenuMusicCrossfader menuMusic;
+    public GameMusicDirector musicDirector;
+ 
 
     #endregion
 
@@ -134,6 +139,7 @@ public class OpeningSequenceController : MonoBehaviour
         ProgressTracker.ResetBattleCount(); // Reset battle count
         ProgressTracker.Coins = 0;
         gameController.UpdateCoinUI();
+        musicDirector?.ResetBattlePlaylistForNewRun();
 
         startButton.gameObject.SetActive(false); // Hide start button
         optionsButton.gameObject.SetActive(false); // Hide options button
@@ -145,7 +151,7 @@ public class OpeningSequenceController : MonoBehaviour
         title.SetActive(false); // Hide title
         Destroy(title, 0.2f); // Destroy title after short delay
 
-        StartCoroutine(AfterFlip()); // Continue after flip
+        StartCoroutine(AfterFlip()); // Continue after flip 
     }
     public void OnClassSelected(int index)
     {
@@ -197,6 +203,9 @@ public class OpeningSequenceController : MonoBehaviour
         stampAnimator.SetTrigger("Stamp"); // Play stamp animation
 
         StartCoroutine(StampAndContinue(buttonPos)); // Continue after stamp
+
+        menuMusic?.FadeOutAndStop();
+
     }
     public void OnStartBattleClicked()
     {
@@ -216,6 +225,7 @@ public class OpeningSequenceController : MonoBehaviour
         fadeEffectAnimator.gameObject.SetActive(true); // Show fade effect
         fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
         StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
+        musicDirector?.StartBattleFromBeginning();
     }
     public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
@@ -238,6 +248,8 @@ public class OpeningSequenceController : MonoBehaviour
         StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
 
         tooltipUI.HideTooltip(); // Hide tooltip if visible
+        musicDirector?.EnterShopFromBattle();
+
     }
     public void OnNextBattleClicked()
     {
@@ -264,6 +276,8 @@ public class OpeningSequenceController : MonoBehaviour
         roadMapObject.SetActive(true); // Show roadmap
 
         StartCoroutine(DelayedLoadLayout());
+        musicDirector?.LeaveShopToNextBattle();
+
     }
     public void OnContinueClicked()
     {
@@ -274,7 +288,7 @@ public class OpeningSequenceController : MonoBehaviour
             Debug.Log("[Continue] No save file found.");
             return;
         }
-
+        musicDirector?.ResetBattlePlaylistForNewRun();
         // Hide main menu buttons (similar to OnStartClicked, but we
         // DO NOT reset battle count here!)
         startButton.gameObject.SetActive(false);
@@ -315,6 +329,11 @@ public class OpeningSequenceController : MonoBehaviour
         startBattleButton.gameObject.SetActive(false);
 
         Debug.Log("[Continue] Loaded game and moved to shop.");
+
+        menuMusic?.FadeOutAndStop();
+        musicDirector?.StartShopFromContinue();
+
+
     }
     private IEnumerator DelayedLoadLayout()
     {
