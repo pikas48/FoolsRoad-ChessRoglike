@@ -9470,7 +9470,7 @@ MonoBehaviour:
   iconTexture: {fileID: 0}
   iconTexSize: {x: 18, y: 18}
   iconTexTint: {r: 1, g: 1, b: 1, a: 1}
-  iconLabel: Help(F1)   Achivs (F3) Menu (Esc)
+  iconLabel: Help(F1)  Achivs (F3) Menu (Esc)
   iconLabelFontSize: 26
   iconLabelFont: {fileID: 12800000, guid: f571774063f23a8438658944c89a2143, type: 3}
   iconLabelColor: {r: 0, g: 0, b: 0, a: 1}
@@ -9498,15 +9498,13 @@ MonoBehaviour:
     height: 650
   allowDrag: 1
   clampWindowToScreen: 1
-  helpText: "     Press F1 to Toggle info screens\n\n                                     
-    GAMEPLAY   \n    \u2022 -WIN by checkmate or capturing all enemy pieces.(same
-    applies to you)\n    \u2022 -You get back the pieces you lost during battle upon
-    win.\n    \u2022 -Winning with Checkmate gives extra reward.\n    \u2022 -Dont
-    be afraid to sacrifice pieces since you can win with domination                                                   
-    \n\n                                             SHOP\n    \u2022 -Each 5th battle
-    you will get king upgrades.\n    \u2022 -Drag pieces from board to shop area
-    to sell and buy pieces.\n    \u2022 -Not all king classes have the same shop
-    pool.\n    \u2022 -Upgraded pieces will appear on shop when you start ch.IV"
+  helpText: "                                  --GAMEPLAY--\n   \n    \u2022 -WIN
+    by checkmate or capturing    all enemy pieces.(same applies to you)\n\n    \u2022
+    -Winning with Checkmate gives extra reward\n\n    \u2022 -You can only save progress
+    during shop phase                                            \n\n                                        
+    --SHOP--\n\n    \u2022 -only At the end of act I and II you get king upgrades\n\n   
+    \u2022 -Drag pieces from board to shop area to sell and buy pieces\n\n    \u2022
+    -Upgraded pieces will appear on shop when you start ch.IV"
   bodyRichText: 1
   bodyFontSize: 16
   bodyFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
@@ -23301,7 +23299,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 1f5c7c48e6b65784cb642414a34e7d56,
       type: 3}
     cost: 0
-    rewardCoins: 10
+    rewardCoins: 4
     defaultWeight: 1
     requiredKing: 1
     perKingWeights: []
@@ -23326,7 +23324,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: c9c89cdf87ffea24c8ddcdf549b56068,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 3
     perKingWeights: []
@@ -23334,7 +23332,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: c9c89cdf87ffea24c8ddcdf549b56068,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 3
     perKingWeights: []
@@ -23342,7 +23340,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 259d23dba89b6d94185fcf8e30382603,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 4
     perKingWeights: []
@@ -23350,7 +23348,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: a85ca0c8aa1e1e14da8b60f99977235b,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 3
     perKingWeights: []
@@ -23358,7 +23356,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 4140ab4e2b7de934e821ee543b892810,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 2
     perKingWeights: []
@@ -23366,7 +23364,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 451d15d447288944c82917136c328eed,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 1
     perKingWeights: []
@@ -23374,7 +23372,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 0fe22fe598caa694580a0e6363c9f692,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 1
     perKingWeights: []
@@ -23382,7 +23380,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 1f5c7c48e6b65784cb642414a34e7d56,
       type: 3}
     cost: 0
-    rewardCoins: 16
+    rewardCoins: 6
     defaultWeight: 0
     requiredKing: 1
     perKingWeights: []
@@ -23390,7 +23388,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 8c66156fbe786924fb1c714c9703c2d5,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 2
     perKingWeights: []
@@ -23398,7 +23396,7 @@ MonoBehaviour:
     upgradedPrefab: {fileID: 4449976269467066309, guid: 524f104eef52add4e8040712dd9ed996,
       type: 3}
     cost: 0
-    rewardCoins: 6
+    rewardCoins: 4
     defaultWeight: 0
     requiredKing: 10
     perKingWeights: []

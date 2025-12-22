@@ -4206,7 +4206,7 @@ public class GameController : MonoBehaviour
             .Where(pos =>
             {
                 int file = Mathf.RoundToInt(pos.x - min); // 0=a, 7=h
-                return file >= 1 && file <= 6;            // b..g
+                return file >= 2 && file <= 5;            // b..g
             })
             .ToList();
         // Safety filter, but still MUST stay on rank 8 and within b..g
@@ -4512,11 +4512,11 @@ public class GameController : MonoBehaviour
     int GetBattleReward(int battleCount)
     {
         if (battleCount >= 0 && battleCount <= 4)
-            return 6;
+            return 4;
         else if (battleCount >= 5 && battleCount <= 9)
-            return 9;
+            return 5;
         else
-            return 12;
+            return 6;
     }
     public void OnShopTabClicked()
     {
