@@ -14,6 +14,15 @@ public class GameMusicDirector : MonoBehaviour
     public string musicVolumePrefKey = "opt_music_vol";
     [Range(0f, 1f)] public float baseMusicVolume = 1f;
 
+    [Header("Lose Music")]
+    public AudioSource loseSource;
+    public AudioClip loseClip;
+    public bool loseLoops = true;
+    [Min(0.05f)] public float toLoseCrossfade = 1.0f;
+    float _loseMul = 0f;
+
+
+
     [Header("Mode Crossfades")]
     [Min(0.05f)] public float toShopCrossfade = 1.0f;
     [Min(0.05f)] public float toBattleCrossfade = 1.0f;
@@ -27,6 +36,15 @@ public class GameMusicDirector : MonoBehaviour
     bool _continueFlow;
     bool _battleEverStarted;
 
+    void Awake()
+    {
+        if (loseSource != null)
+        {
+            loseSource.playOnAwake = false;
+            loseSource.spatialBlend = 0f; // 2D
+            loseSource.loop = loseLoops;
+        }
+    }
     void Update()
     {
         float user = Mathf.Clamp01(PlayerPrefs.GetFloat(musicVolumePrefKey, 1f));
@@ -38,6 +56,12 @@ public class GameMusicDirector : MonoBehaviour
         // Shop volumes (seamless looper)
         if (shopLooper != null)
             shopLooper.ApplyVolumes(user, baseMusicVolume);
+            
+        // Lose volume
+        if (loseSource != null)
+        {
+            loseSource.volume = user * baseMusicVolume * _loseMul;
+        }
     }
 
     // ---- Public API you call from OpeningSequenceController ----
@@ -87,6 +111,11 @@ public class GameMusicDirector : MonoBehaviour
         if (_modeRoutine != null) StopCoroutine(_modeRoutine);
         _modeRoutine = StartCoroutine(ToShopRoutine(captureBattleForResume));
     }
+    public void EnterLose()
+    {
+        if (_modeRoutine != null) StopCoroutine(_modeRoutine);
+        _modeRoutine = StartCoroutine(ToLoseRoutine());
+    }
 
     void SwitchToBattle(bool resume)
     {
@@ -97,7 +126,49 @@ public class GameMusicDirector : MonoBehaviour
     {
         _battleEverStarted = false;
     }
+    IEnumerator ToLoseRoutine()
+    {
+        // Start lose music silent
+        if (loseSource != null && loseClip != null)
+        {
+            loseSource.clip = loseClip;
+            loseSource.loop = loseLoops;
+            loseSource.time = 0f;
+            if (!loseSource.isPlaying) loseSource.Play();
+        }
 
+        float dur = Mathf.Max(0.05f, toLoseCrossfade);
+        float t = 0f;
+
+        float battleStart = battle ? battle.GetGlobalMultiplier() : 0f;
+        float shopStart = shopLooper ? shopLooper.GetGlobalMultiplier() : 0f;
+        float loseStart = _loseMul;
+
+        while (t < dur)
+        {
+            t += Time.unscaledDeltaTime;
+            float a = Mathf.Clamp01(t / dur);
+
+            // Battle + Shop fade out
+            if (battle != null) battle.SetGlobalMultiplier(Mathf.Lerp(battleStart, 0f, a));
+            if (shopLooper != null) shopLooper.SetGlobalMultiplier(Mathf.Lerp(shopStart, 0f, a));
+
+            // Lose fades in
+            _loseMul = Mathf.Lerp(loseStart, 1f, a);
+
+            yield return null;
+        }
+
+        if (battle != null) battle.SetGlobalMultiplier(0f);
+        if (shopLooper != null) shopLooper.SetGlobalMultiplier(0f);
+        _loseMul = 1f;
+
+        // Stop other modes after fade
+        if (battle != null) battle.StopImmediate();
+        if (shopLooper != null) shopLooper.StopImmediate();
+
+        _modeRoutine = null;
+    }
     IEnumerator ToShopRoutine(bool captureBattleForResume)
     {
         if (battle != null && captureBattleForResume)

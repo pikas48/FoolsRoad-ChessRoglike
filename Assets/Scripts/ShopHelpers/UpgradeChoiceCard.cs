@@ -143,6 +143,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         if (!isFree)
         {
             ProgressTracker.Coins -= cost;
+            gc?.PlayShopUpgradeSfx();
             gc?.UpdateCoinUI();
         }
         // reward coins
@@ -168,6 +169,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         }
         var parent = gc ? gc.WhitePieces.transform : null;
         var newObj = Instantiate(prefab, new Vector3(pos.x, pos.y, z), Quaternion.identity, parent);
+        gc?.PlayShopPieceGeneratedSfx();
         newObj.name = prefab.name;  // keep clean prefab name for save/load
         newObj.tag = tag;          // keep "White"
         gc?.UpdateCommandPointsUI();

@@ -23,6 +23,7 @@ public class GameController : MonoBehaviour
     public GameObject BlackPieces; // Container holding all black pieces
     public GameObject SelectedPiece; // Currently selected piece by player
     public OpeningSequenceController openingSequenceController; // Controls opening/victory sequences
+    public GameMusicDirector musicDirector; // Reference to the music director
     public bool WhiteTurn = true; // Tracks whose turn it is (true = white, false = black)
     public bool IsInShopPhase = false; // Flag indicating if game is in shop phase        
     [Tooltip("List of Black piece prefabs used for BattleCount-based spawning")] // Inspector tooltip
@@ -203,6 +204,28 @@ public class GameController : MonoBehaviour
     [SerializeField] private GameObject popupPanel; // Panel for popup messages
     [SerializeField] private TMPro.TextMeshProUGUI popupText; // Text component for popup
     private int kingMoveAttemptCount = 0; // Counter for king move attempts (for popup messages)
+    #endregion
+    //
+    #region SFX - Sound effects references
+    [Header("Piece Click SFX")]
+    [SerializeField] private AudioSource sfxSource;
+    [SerializeField] private AudioClip[] sfxSelectFriendlyClips; // size 5
+    [SerializeField] private AudioClip[] sfxMoveToEmptyClips;    // size 5
+    [SerializeField] private AudioClip[] sfxCaptureEnemyClips;   // size 5
+    [SerializeField] private AudioClip[] sfxAIMoveClips;     // 5 clips
+    [SerializeField] private AudioClip[] sfxAICaptureClips;  // 5 clips
+    [Range(0f, 1f)]
+    [SerializeField] private float sfxVolume = 1f;
+    private float _lastSfxTime;
+    [SerializeField] private float sfxMinInterval = 0.03f;
+    [Header("Shop SFX")]
+    [SerializeField] private AudioClip sfxShopBuySell;
+    [SerializeField] private AudioClip sfxShopUpgrade;
+    [SerializeField] private AudioClip sfxShopPieceGenerated; 
+    public void PlayShopPieceGeneratedSfx() => PlaySfx(sfxShopPieceGenerated);
+    public void PlayShopBuySellSfx() => PlaySfx(sfxShopBuySell);
+    public void PlayShopUpgradeSfx() => PlaySfx(sfxShopUpgrade);
+
     #endregion
     //
     #endregion
@@ -2587,10 +2610,13 @@ public class GameController : MonoBehaviour
         // enemy capture
         var mover = SelectedPiece.GetComponent<PieceController>();
         Vector3 dest = clicked.transform.position;              // capture square
-        mover.MovePiece(dest);
-        StartCoroutine(PlayLandFXNearArrival(mover, dest));
-        /*SelectedPiece.GetComponent<PieceController>()
-                     .MovePiece(clicked.transform.position);*/
+
+        bool moved = mover.MovePiece(dest);
+        if (moved)
+        {
+            PlaySfx(PickRandom(sfxCaptureEnemyClips));
+            StartCoroutine(PlayLandFXNearArrival(mover, dest));
+        }
     }
     public void SelectPiece(GameObject piece)
     {
@@ -2634,6 +2660,7 @@ public class GameController : MonoBehaviour
             SelectedPiece = piece;
             var sr = piece.GetComponent<SpriteRenderer>();
             sr.color = Color.yellow;
+            PlaySfx(PickRandom(sfxSelectFriendlyClips));
             PlayLandFXAt(piece.transform.position);
             var p = piece.transform.position;
             piece.transform.position = new Vector3(p.x, p.y, p.z); // -1 z changed
@@ -2963,17 +2990,15 @@ public class GameController : MonoBehaviour
         {
             // 1) Truthful, in-sync FEN
             StartingFEN = GenerateCurrentFEN();
-            // (optional but recommended) hard-sync variant + FEN before we ask:
             StockfishAI.ApplyVariantForBoard(this, fenToSync: StartingFEN, moveHistory: null);
             // 2) Restrict engine to moves that obey your Unity rules (bush/shield etc.)
             var allowed = BuildAllowedBlackMoves();
             if (allowed.Count == 0)
             {
                 Debug.Log("Black has no legal replies—game over.");
-                Checkmate(); // or stalemate depending on your rules
+                Checkmate(); // or stalemate 
                 yield break;
             }
-            // NEW: strip anything the engine considers illegal in THIS variant/FEN
             allowed = StockfishAI.FilterMovesEngineLegal(StartingFEN, allowed);
             if (allowed.Count == 0)
             {
@@ -2985,9 +3010,7 @@ public class GameController : MonoBehaviour
             string best;
             try
             {
-                // If your client is still GetBestMove("", fen), change it to use the new overload.
                 best = StockfishAI.GetBestMove("", StartingFEN, allowed, depth: null, movetimeMs: null); // searchmoves
-                // best = StockfishAI.GetBestMove("", StartingFEN, allowed); // if your client expects path param first
             }
             catch (System.Exception ex)
             {
@@ -3058,11 +3081,15 @@ public class GameController : MonoBehaviour
             if (EnableAIFX)
             PlayLandFXAt(fromT.position);
             // 6) Execute the move
-            bool moved = pc.MovePiece(target /*, promo if your MovePiece supports it */);
+            Transform enemyRoot = (pc.tag == "White") ? BlackPieces.transform : WhitePieces.transform;
+            int enemyBefore = CountActivePieces(enemyRoot);
+            bool moved = pc.MovePiece(target);
+            int enemyAfter = CountActivePieces(enemyRoot);
+            bool didCapture = enemyAfter < enemyBefore;
 
-            // If you support promotion and MovePiece doesn’t, apply it here:
             if (moved)
             {
+                PlaySfx(PickRandom(didCapture ? sfxAICaptureClips : sfxAIMoveClips));
                 // if it was a pawn and landed on last rank, run default promotion
                 var pt = pc.GetComponent<PieceType>();
                 bool wasPawn = (pt != null && pt.TypeName == "Pawn") || pc.name.Contains("Pawn");
@@ -3072,19 +3099,13 @@ public class GameController : MonoBehaviour
             if (!moved)
             {
                 Debug.LogError($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
-                EndTurn(); // safer than silently forcing “moved=true”
+                EndTurn(); 
                 yield break;
             }
             if (EnableAIFX)
             {
-                // Prefer a little "early" play for a natural feel:
                 StartCoroutine(PlayLandFXNearArrival(pc, target));
-
-                // Optional: if some AI moves snap instantly, ensure we still show FX:
                 StartCoroutine(AIFXTeleportFallback(pc, target));
-
-                // If you *prefer* exact landing (instead of early), use this instead:
-                // StartCoroutine(PlayLandFXWhenStopped(pc, target));
             }
 
             Debug.Log($"[AI Move] {fromT.name} {fromSq}→{toSq}");
@@ -3579,6 +3600,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
+            musicDirector?.EnterLose();
             if (Banner != null) Banner.SetActive(true);
             if (!isHandlingCheckmate)  // prevent double calls
             {
@@ -3597,6 +3619,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
+            musicDirector?.EnterLose();
             if (Banner != null) Banner.SetActive(true);
             if (!isHandlingCheckmate)  // prevent double calls
             {
@@ -3613,6 +3636,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
+            musicDirector?.EnterLose();
             if (Banner != null) Banner.SetActive(true);
             if (StaleMate != null) StaleMate.SetActive(true);
             if (!isHandlingCheckmate)
@@ -3843,6 +3867,7 @@ public class GameController : MonoBehaviour
     void Start()
     { 
         UpdateCoinUI();
+        EnsureSfxSource();
         WhiteTurn = true; // Set white's turn
         SelectedPiece = null; // No piece selected
         StockfishAI = FindObjectOfType<StockfishClient>(); // Find Stockfish AI in scene
@@ -4285,11 +4310,13 @@ public class GameController : MonoBehaviour
             // resolve the exact snapped world pos you use for moving (sample below)
             Vector3 target = new Vector3(box.transform.position.x, box.transform.position.y, SelectedPiece.transform.position.z);
 
-            // perform the move as you already do
-            mover.MovePiece(target);
+            bool moved = mover.MovePiece(target); // uses default castling=false, force=false
 
-            // play Land once after movement fully finishes
-            StartCoroutine(PlayLandFXNearArrival(mover, target));
+            if (moved)
+            {
+                PlaySfx(PickRandom(sfxMoveToEmptyClips));
+                StartCoroutine(PlayLandFXNearArrival(mover, target));
+            }
         }
     }
     public void SaveCurrentWhiteLayout(int battleNumber)
@@ -4439,6 +4466,36 @@ public class GameController : MonoBehaviour
         }
 
         SaveSystem.LoadGame(this);
+    }
+    private void EnsureSfxSource()
+    {
+        if (sfxSource != null) return;
+
+        // Auto-create a simple 2D AudioSource if you didn't assign one
+        var go = new GameObject("SFX_Source");
+        go.transform.SetParent(transform, false);
+
+        sfxSource = go.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
+        sfxSource.loop = false;
+        sfxSource.spatialBlend = 0f; // 2D
+    }
+    private void PlaySfx(AudioClip clip, float volMul = 1f)
+    {
+        if (clip == null) return;
+
+        // tiny debounce so double-click / multi-hit raycasts don't spam
+        if (Time.unscaledTime - _lastSfxTime < sfxMinInterval) return;
+        _lastSfxTime = Time.unscaledTime;
+
+        EnsureSfxSource();
+        sfxSource.PlayOneShot(clip, Mathf.Clamp01(sfxVolume) * volMul);
+    }
+    private AudioClip PickRandom(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return null;
+
+        return clips[Random.Range(0, clips.Length)];
     }
     #endregion
     ///////////////
@@ -4705,6 +4762,7 @@ public class GameController : MonoBehaviour
             {
                 foreach (Transform piece in pieceHolder)
                     piece.gameObject.SetActive(true);
+                    PlayShopPieceGeneratedSfx();
             }
             // Reveal piece after delay
             yield return new WaitForSeconds(burnDuration);

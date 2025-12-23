@@ -57,16 +57,6 @@ public class WhitePieceDraggable : MonoBehaviour
         bool overBoard = coord.x >= 0 && coord.x < 8 && coord.y >= 0 && coord.y < 2;
         bool fromShop = transform.parent != gc.WhitePieces.transform;
         int cost = gc.GetPieceValue(gameObject);
-        /*if (gameObject.name.Contains("King"))
-        {
-            if (transform.position != new Vector3(0.5f, -3.5f, 0f)) // e1
-            { 
-                transform.position = new Vector3(0.5f, -3.5f, 0f);
-                gc.ShowPopup();
-                return;
-            }
-        }
-        else*/ 
         if (overBoard)
         {
             if (gc.IsTileOccupiedByWhite(coord, this.gameObject))
@@ -82,6 +72,7 @@ public class WhitePieceDraggable : MonoBehaviour
                     transform.position = ChessUtils.CoordToWorld(coord, transform.position.z);
                     gameObject.tag = "White";
                     transform.SetParent(gc.WhitePieces.transform);
+                    gc.PlayShopBuySellSfx();
                 }
                 else
                 {
@@ -109,6 +100,7 @@ public class WhitePieceDraggable : MonoBehaviour
                 int refund = GetSellRefund(cost); // ceil( cost * 0.5 )
                 ProgressTracker.Coins += refund;
                 gc.UpdateCoinUI();
+                gc.PlayShopBuySellSfx();
                 Destroy(this.gameObject);
             }
             else

@@ -496,7 +496,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 000001000000
+  unlockToggles: 010101010101
   unlockNames:
   - CommandKing
   - SurvKing
@@ -23060,10 +23060,10 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1380550320}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
+  m_audioClip: {fileID: 8300000, guid: e38f45ac53b6ff2458dea02320fa8c5d, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -23166,6 +23166,7 @@ MonoBehaviour:
   BlackPieces: {fileID: 1007783622}
   SelectedPiece: {fileID: 0}
   openingSequenceController: {fileID: 641214418}
+  musicDirector: {fileID: 1842847543}
   WhiteTurn: 0
   IsInShopPhase: 0
   BlackPrefabs:
@@ -24074,6 +24075,43 @@ MonoBehaviour:
   CancelHidingButton: {fileID: 866472101}
   popupPanel: {fileID: 1389303783}
   popupText: {fileID: 518344329}
+  sfxSource: {fileID: 0}
+  sfxSelectFriendlyClips:
+  - {fileID: 8300000, guid: d19670c542b3b4143b36bfe29dc5196c, type: 3}
+  - {fileID: 8300000, guid: 1c557b4c8366b4e4eba0ce1e5d56ac6a, type: 3}
+  - {fileID: 8300000, guid: 87c1c052216412a449d805dc15d185e9, type: 3}
+  - {fileID: 8300000, guid: 3d4d19abedf594245ae1f1daad2332fd, type: 3}
+  - {fileID: 8300000, guid: feb13b7055db271478e95a2b0372f0c4, type: 3}
+  sfxMoveToEmptyClips:
+  - {fileID: 8300000, guid: 8b37e6027689cdf40980232526586d35, type: 3}
+  - {fileID: 8300000, guid: 492705875bd1b7c408b9f7dcbbb621c8, type: 3}
+  - {fileID: 8300000, guid: 4e804e040f039b74f9e26ed57657ed41, type: 3}
+  - {fileID: 8300000, guid: c5a2c6dc3c09b6247a483710c00d1c61, type: 3}
+  - {fileID: 8300000, guid: d050798f726580d4cb53da7e60080969, type: 3}
+  sfxCaptureEnemyClips:
+  - {fileID: 8300000, guid: 0536a3eb51eeb8c4590f86ee406c667e, type: 3}
+  - {fileID: 8300000, guid: de6e13d6ebad1fb4b82202c42e4fbb64, type: 3}
+  - {fileID: 8300000, guid: fdb888ddb5f7e3647982e2f41154e421, type: 3}
+  - {fileID: 8300000, guid: ecafb03f7d7455c449c0b61c2fbb01bc, type: 3}
+  - {fileID: 8300000, guid: 292e43f8f8c94674d9a946bda36172c5, type: 3}
+  sfxAIMoveClips:
+  - {fileID: 8300000, guid: 100031d258e4cd44aa222b2389e88c49, type: 3}
+  - {fileID: 8300000, guid: 38bc1ca7dcea8b8499e68164ce521c61, type: 3}
+  - {fileID: 8300000, guid: 3e8ef28a48944204fb2d9f56b1dd784b, type: 3}
+  - {fileID: 8300000, guid: 074d35842c1e4cc4e9cd1535be9743cb, type: 3}
+  - {fileID: 8300000, guid: 9470da59cb291b346a83ce9faf27abd3, type: 3}
+  sfxAICaptureClips:
+  - {fileID: 8300000, guid: 486bbbc0f2848fa4bba93c6b70918695, type: 3}
+  - {fileID: 8300000, guid: 72e46178b566d1d42934a02aa11d5900, type: 3}
+  - {fileID: 8300000, guid: df293aa42b9210441973c3bd4855db68, type: 3}
+  - {fileID: 8300000, guid: 5c028315d1414654c81870eaac2c6404, type: 3}
+  - {fileID: 8300000, guid: be3d7ec23ff23f649879b046f04530e3, type: 3}
+  sfxVolume: 1
+  sfxMinInterval: 0.03
+  sfxShopBuySell: {fileID: 8300000, guid: 4bccb86ea6da3b347a560e6e60460ab7, type: 3}
+  sfxShopUpgrade: {fileID: 8300000, guid: 14cd8bf7379128e40838e4c2b27e904f, type: 3}
+  sfxShopPieceGenerated: {fileID: 8300000, guid: 700de64ba3651994d9a7644255afecf6,
+    type: 3}
   dogGhostAlpha: 0.45
   dogGhostZ: -0.49
   checkmateAnimator: {fileID: 854103705}
@@ -29863,7 +29901,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 000001000000
+  unlockToggles: 010101010101
   unlockNames:
   - CommandKing
   - SurvKing
@@ -31961,6 +31999,7 @@ GameObject:
   - component: {fileID: 1842847543}
   - component: {fileID: 1842847541}
   - component: {fileID: 1842847540}
+  - component: {fileID: 1842847545}
   m_Layer: 0
   m_Name: MusicDirector
   m_TagString: Untagged
@@ -32208,6 +32247,10 @@ MonoBehaviour:
   shopLoop: {fileID: 8300000, guid: dfb7337d26ad3bd459d987576f929aba, type: 3}
   musicVolumePrefKey: opt_music_vol
   baseMusicVolume: 1
+  loseSource: {fileID: 1842847545}
+  loseClip: {fileID: 8300000, guid: 9952fa041fe48bd4094e378401a961f6, type: 3}
+  loseLoops: 1
+  toLoseCrossfade: 1
   toShopCrossfade: 3
   toBattleCrossfade: 3
 --- !u!4 &1842847544
@@ -32225,6 +32268,102 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 15
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &1842847545
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1842847538}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &1855732542
 GameObject:
   m_ObjectHideFlags: 0
