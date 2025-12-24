@@ -94,6 +94,11 @@ public class AchievementsOverlayPaged : MonoBehaviour
     [Range(8, 36)]
     [Tooltip("Font size of the helper text.")]
     public int helperTextFontSize = 14;
+    private void PlayClick()
+    {
+        if (UIClickSfx.Instance != null)
+            UIClickSfx.Instance.PlayImgui();
+    }
     void Update()
     {
         if (Input.GetKeyDown(toggleKey)) show = !show;
@@ -124,17 +129,13 @@ public class AchievementsOverlayPaged : MonoBehaviour
             );
             if (GUI.Button(closeRect, "×"))
             {
+                PlayClick();
                 show = false; // hides the achievement window
             }
         }
         // Draw helper text (simple, static color, adjustable size)
         if (!string.IsNullOrEmpty(helperText))
         {
-            // If you want it INSIDE the panel at an offset from panel top-left:
-            // var hx = panel.x + helperTextOffset.x;
-            // var hy = panel.y + helperTextOffset.y;
-
-            // If you want it NEAR/BELOW the panel (default example: below the panel, centered)
             float hx = panel.x + helperTextOffset.x;
             float hy = panel.yMax + helperTextOffset.y; // relative to bottom of panel
 
@@ -264,8 +265,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
         Color old = GUI.color;
         GUI.color = tint;
 
-        // Note: IMGUI can't 9-slice with DrawTextureWithTexCoords.
-        // If you need 9-slice, use a GUIStyle background with a non-atlased texture.
         GUI.DrawTextureWithTexCoords(target, tex, uv, true);
 
         GUI.color = old;
@@ -283,7 +282,11 @@ public class AchievementsOverlayPaged : MonoBehaviour
 
         // Left arrow at editable X
         Rect left = new Rect(startX, y, arrowSize.x, arrowSize.y);
-        if (GUI.Button(left, "<")) { page = Mathf.Max(0, page - 1); }
+        if (GUI.Button(left, "<")) 
+        { 
+            PlayClick();
+            page = Mathf.Max(0, page - 1); 
+        }
 
         // Page numbers start after left arrow
         float nx = left.xMax + 10f;
@@ -305,7 +308,14 @@ public class AchievementsOverlayPaged : MonoBehaviour
             {
                 Color old = GUI.color;
                 GUI.color = pageNumberColor;
-                if (GUI.Button(n, (p + 1).ToString(), _pageNumberBtn)) page = p;
+                if (GUI.Button(n, (p + 1).ToString(), _pageNumberBtn))
+                {
+                    if (page != p)
+                    {
+                        PlayClick();
+                        page = p;
+                    }
+                }
                 GUI.color = old;
             }
             nx += numberSize.x + 6f;
@@ -313,7 +323,11 @@ public class AchievementsOverlayPaged : MonoBehaviour
 
         // Right arrow after the last number
         Rect right = new Rect(nx + 10f, y, arrowSize.x, arrowSize.y);
-        if (GUI.Button(right, ">")) { page = Mathf.Min(pages - 1, page + 1); }
+        if (GUI.Button(right, ">")) 
+        { 
+            PlayClick();
+            page = Mathf.Min(pages - 1, page + 1); 
+        }
     }
     void DrawTooltip(AchievementEntry a)
     {

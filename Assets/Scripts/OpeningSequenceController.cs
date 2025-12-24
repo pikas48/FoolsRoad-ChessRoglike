@@ -94,8 +94,15 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("Menu Music")]
     public MainMenuMusicCrossfader menuMusic;
     public GameMusicDirector musicDirector;
- 
+    [Header("SFX - Transitions")]
+    [SerializeField] private AudioClip[] goToShopTransitionClips;
+    [Header("SFX - Page Flip")]
+    [SerializeField] private AudioClip[] pageFlipClips;
+    [Header("SFX - Start Battle")]
+    [SerializeField] private AudioClip startBattleClip;
 
+    private bool classSelectionLocked = false;
+    private Coroutine classSelectFlow;
     #endregion
 
     void Start()
@@ -146,7 +153,9 @@ public class OpeningSequenceController : MonoBehaviour
         achievementsButton.gameObject.SetActive(false); // Hide achievements button
         quitButton.gameObject.SetActive(false); // Hide quit button
         continueButton.gameObject.SetActive(false); // Hide continue button
+
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
+        PlayPageFlipSfx();
 
         title.SetActive(false); // Hide title
         Destroy(title, 0.2f); // Destroy title after short delay
@@ -155,6 +164,14 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
+        if (classSelectionLocked) return; // already picked, ignore spam
+        classSelectionLocked = true;
+        foreach (var go in classButtons)
+        {
+            if (!go) continue;
+            var b = go.GetComponent<Button>();
+            if (b) b.interactable = false;
+        }
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         if (!ProgressTracker.IsClassUnlocked(index))
         {
@@ -201,8 +218,9 @@ public class OpeningSequenceController : MonoBehaviour
 
         stampAnimator.gameObject.SetActive(true); // Show stamp animator
         stampAnimator.SetTrigger("Stamp"); // Play stamp animation
-
-        StartCoroutine(StampAndContinue(buttonPos)); // Continue after stamp
+        
+        if (classSelectFlow != null) StopCoroutine(classSelectFlow);
+        classSelectFlow = StartCoroutine(StampAndContinue(buttonPos));
 
         menuMusic?.FadeOutAndStop();
 
@@ -221,7 +239,7 @@ public class OpeningSequenceController : MonoBehaviour
         startBattleButton.gameObject.SetActive(false); // Hide start battle button
 
         boardObject.SetActive(true); // Show board
-
+        PlayStartBattleSfx();
         fadeEffectAnimator.gameObject.SetActive(true); // Show fade effect
         fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation
         StartCoroutine(DisableFadeAfter()); // Hide fade effect after animation
@@ -244,6 +262,7 @@ public class OpeningSequenceController : MonoBehaviour
         nextBattleButton.interactable = true; // Enable back button
         nextBattleButton.gameObject.SetActive(true); // Show back button
 
+        PlayGoToShopTransitionSfx();
         ActivateCam(bottomCam); // Switch to bottom camera
         StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
 
@@ -364,7 +383,7 @@ public class OpeningSequenceController : MonoBehaviour
     [SerializeField] private Transform buttonsParent;
     IEnumerator AfterFlip()
     {
-        
+        classSelectionLocked = false;
         yield return new WaitForSeconds(pageFlipDuration);
         ActivateCam(selectClassCam);
         chooseText.SetActive(true);
@@ -417,7 +436,10 @@ public class OpeningSequenceController : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
         revburn2Animator.gameObject.SetActive(false);
         roadMapObject.SetActive(false); // Hide roadmap
+
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
+        PlayPageFlipSfx();
+
         StartCoroutine(AfterSecondFlip()); // Continue after flip
     }
     IEnumerator StampAndContinue(Vector3 position)
@@ -437,6 +459,7 @@ public class OpeningSequenceController : MonoBehaviour
 
         yield return new WaitForSeconds(roadmapDisplayTime); // Wait for roadmap display
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
+        PlayPageFlipSfx();
 
         roadMapObject.SetActive(false); // Hide roadmap
         stampSpriteObject.SetActive(false); // Hide static stamp
@@ -613,4 +636,47 @@ public class OpeningSequenceController : MonoBehaviour
         }
         return -1;
     }
+    private void PlayGoToShopTransitionSfx()
+    {
+        if (goToShopTransitionClips == null || goToShopTransitionClips.Length == 0)
+            return;
+
+        int idx = UnityEngine.Random.Range(0, goToShopTransitionClips.Length);
+        AudioClip clip = goToShopTransitionClips[idx];
+
+        // Reuse your global UI SFX system if you want consistency
+        if (UIClickSfx.Instance != null)
+        {
+            // Use its AudioSource, but this is NOT a click
+            var src = UIClickSfx.Instance.GetComponent<AudioSource>();
+            if (src != null)
+                src.PlayOneShot(clip);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(clip, Camera.main.transform.position);
+        }
+    }
+    private void PlayPageFlipSfx()
+    {
+        if (pageFlipClips == null || pageFlipClips.Length == 0)
+            return;
+
+        AudioClip clip = pageFlipClips[UnityEngine.Random.Range(0, pageFlipClips.Length)];
+        UIClickSfx.Instance?.GetComponent<AudioSource>()?.PlayOneShot(clip);
+    }
+    private void PlayStartBattleSfx()
+    {
+        if (startBattleClip == null)
+            return;
+
+        // Reuse your global UI audio routing
+        if (UIClickSfx.Instance != null)
+        {
+            var src = UIClickSfx.Instance.GetComponent<AudioSource>();
+            if (src != null)
+                src.PlayOneShot(startBattleClip);
+        }
+    }
+
 }

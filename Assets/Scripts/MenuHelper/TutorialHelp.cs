@@ -92,6 +92,12 @@ public class TutorialHelp : MonoBehaviour
     [Tooltip("Offset of the close button from the window's top-right corner (x=horizontal, y=vertical).")]
     public Vector2 closeButtonOffset = new Vector2(-2, 2);
 
+    private void PlayClick()
+    {
+        if (UIClickSfx.Instance != null)
+            UIClickSfx.Instance.PlayImgui();
+    }
+
     void Awake()
     {
         _winId = GetInstanceID();
@@ -198,7 +204,11 @@ public class TutorialHelp : MonoBehaviour
             closeButtonOffset.y,
             closeButtonSize.x, closeButtonSize.y
             );
-            if (GUI.Button(closeRect, "×", _closeBtn)) showHelp = false;
+            if (GUI.Button(closeRect, "×", _closeBtn))
+            {
+                PlayClick();
+                showHelp = false;
+            }
         }
         float topStart = _windowPadding.top + bodyTopOffset;
         GUILayout.BeginArea(new Rect(

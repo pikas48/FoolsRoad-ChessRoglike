@@ -179,6 +179,11 @@ public class GameMenuOverlay : MonoBehaviour
     Vector2 _resScroll;
     public float dropdownMaxHeight = 140f; // tweak how tall the list can get
     static bool _inputLocked;
+    private void PlayClick()
+    {
+        if (UIClickSfx.Instance != null)
+            UIClickSfx.Instance.PlayImgui();
+    }
     public static bool InputLocked
     {
         get => _inputLocked;
@@ -294,6 +299,7 @@ public class GameMenuOverlay : MonoBehaviour
 
             if (GUI.Button(closeRect, "×", _button))
             {
+                PlayClick();
                 showMenu = false;
                 _page = Page.Main; // optional: reset to main menu
             }
@@ -352,7 +358,11 @@ public class GameMenuOverlay : MonoBehaviour
         {
             // Options
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Options", _button))
+            {
+                PlayClick();
                 _page = Page.Options;
+            }
+                
             y += auto.itemHeight + auto.spacing;
 
             bool inShop = gameController != null && gameController.IsInShopPhase;
@@ -360,7 +370,10 @@ public class GameMenuOverlay : MonoBehaviour
             // Save Game (enabled only in shop)
             GUI.enabled = inShop;
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Save Game", _button))
+            {
+                PlayClick();
                 TrySaveGame();
+            }
             y += auto.itemHeight + auto.spacing;
 
             // Restore enabled state for the rest of the buttons
@@ -368,12 +381,19 @@ public class GameMenuOverlay : MonoBehaviour
 
             // Back to Main Menu
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Back to Main Menu", _button))
+            {
+                PlayClick();
                 LoadMainMenu();
+            }
             y += auto.itemHeight + auto.spacing;
 
             // Quit
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Quit Game", _button))
+            {
+                PlayClick();
                 QuitGame();
+            }
+
         }
         else // Options page
         {
@@ -429,7 +449,10 @@ public class GameMenuOverlay : MonoBehaviour
 
             // Back
             if (GUI.Button(new Rect(ix, y, itemW, auto.itemHeight), "Back", _button))
+            {
                 _page = Page.Main;
+                PlayClick();
+            }
         }
         ///////
     }
@@ -439,23 +462,38 @@ public class GameMenuOverlay : MonoBehaviour
         if (_page == Page.Main)
         {
             var rOpt = new Rect(absolute.optionsPos.x, absolute.optionsPos.y, s.x, s.y);
-            if (GUI.Button(rOpt, "Options", _button)) _page = Page.Options;
-
+            if (GUI.Button(rOpt, "Options", _button))
+            {
+                PlayClick();
+                _page = Page.Options;
+            }
             bool inShop = gameController != null && gameController.IsInShopPhase;
 
             // Save Game
             var rSave = new Rect(absolute.savePos.x, absolute.savePos.y, s.x, s.y);
             GUI.enabled = inShop;
-            if (GUI.Button(rSave, "Save Game", _button)) TrySaveGame();
+            if (GUI.Button(rSave, "Save Game", _button))
+            {
+                PlayClick();
+                TrySaveGame();
+            } 
 
             // Restore default enabled
             GUI.enabled = true;
 
             var rMain = new Rect(absolute.mainMenuPos.x, absolute.mainMenuPos.y, s.x, s.y);
-            if (GUI.Button(rMain, "Back to Main Menu", _button)) LoadMainMenu();
+            if (GUI.Button(rMain, "Back to Main Menu", _button))
+            {
+                PlayClick();
+                LoadMainMenu();
+            } 
 
             var rQuit = new Rect(absolute.quitPos.x, absolute.quitPos.y, s.x, s.y);
-            if (GUI.Button(rQuit, "Quit Game", _button)) QuitGame();
+            if (GUI.Button(rQuit, "Quit Game", _button))
+            {
+                PlayClick();
+                QuitGame();
+            }
         }
         else // Options page (absolute)
         {
@@ -489,9 +527,10 @@ public class GameMenuOverlay : MonoBehaviour
                 absolute.optResArrowSize.x, absolute.optResArrowSize.y);
             if (GUI.Button(resLeft, "<", _button))
             {
-                _resIndex = (_resIndex - 1 + _res.Length) % _res.Length;
+                _resIndex = (_resIndex + 1) % _res.Length;
                 ApplyResolution(_resIndex, _fullscreen);
                 SaveOpt(ResIndexKey, _resIndex);
+                PlayClick();
             }
             // Label (current resolution)
             GUI.Label(
@@ -504,9 +543,10 @@ public class GameMenuOverlay : MonoBehaviour
                 absolute.optResArrowSize.x, absolute.optResArrowSize.y);
             if (GUI.Button(resRight, ">", _button))
             {
-                _resIndex = (_resIndex + 1) % _res.Length;
+                _resIndex = (_resIndex - 1 + _res.Length) % _res.Length;
                 ApplyResolution(_resIndex, _fullscreen);
                 SaveOpt(ResIndexKey, _resIndex);
+                PlayClick();
             }
             // Master
             GUI.Label(
@@ -534,7 +574,11 @@ public class GameMenuOverlay : MonoBehaviour
             }
             // Back
             var rBack = new Rect(absolute.optBackPos.x, absolute.optBackPos.y, s.x, s.y);
-            if (GUI.Button(rBack, "Back", _button)) _page = Page.Main;
+            if (GUI.Button(rBack, "Back", _button))
+            {
+                PlayClick();
+                _page = Page.Main;
+            }
         }
     }
     float AlignX(float left, float containerWidth, float elementWidth, TextAnchor anchor)

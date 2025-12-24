@@ -219,12 +219,13 @@ public class GameController : MonoBehaviour
     private float _lastSfxTime;
     [SerializeField] private float sfxMinInterval = 0.03f;
     [Header("Shop SFX")]
-    [SerializeField] private AudioClip sfxShopBuySell;
+    [SerializeField] private AudioClip[] sfxShopBuySellClips; // size 5
     [SerializeField] private AudioClip sfxShopUpgrade;
     [SerializeField] private AudioClip sfxShopPieceGenerated; 
     public void PlayShopPieceGeneratedSfx() => PlaySfx(sfxShopPieceGenerated);
-    public void PlayShopBuySellSfx() => PlaySfx(sfxShopBuySell);
+    public void PlayShopBuySellSfx() => PlaySfx(PickRandom(sfxShopBuySellClips));
     public void PlayShopUpgradeSfx() => PlaySfx(sfxShopUpgrade);
+    [SerializeField] private AudioClip[] sfxShopModeSelectClips; // size 5
 
     #endregion
     //
@@ -4501,6 +4502,10 @@ public class GameController : MonoBehaviour
     ///////////////
     #region //SHOP//
     private int _coinPreviewDelta = 0;
+    public void PlayShopModeSelectSfx()
+    {
+        PlaySfx(PickRandom(sfxShopModeSelectClips));
+    }
     private bool _coinPreviewInsufficient = false;
     bool IsForcedUpgradeRoundNow()
     {
@@ -4579,12 +4584,14 @@ public class GameController : MonoBehaviour
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
         if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        PlayShopModeSelectSfx();
         SwitchShopMode(ShopMode.Store);
     }
     public void OnUpgradeTabClicked()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
         if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+        PlayShopModeSelectSfx();
         SwitchShopMode(ShopMode.Upgrade);
     }
     public void SwitchShopMode(ShopMode mode)
