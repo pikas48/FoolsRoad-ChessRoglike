@@ -270,7 +270,7 @@ public class StockfishClient : MonoBehaviour
     {
         string cmd = !string.IsNullOrEmpty(fen) ? $"position fen {fen}" : "position startpos";
         if (!string.IsNullOrEmpty(moveHistory)) cmd += " moves " + moveHistory.Trim();
-        DLog.EditorAndDev($"[SF SYNC] {cmd}");
+        DLog.DevOnly($"[SF SYNC] {cmd}");
         _stdin.WriteLine(cmd);
         _stdin.Flush();
     }

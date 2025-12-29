@@ -173,7 +173,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         newObj.tag = tag;          // keep "White"
         gc?.UpdateCommandPointsUI();
         gc?.UpdateBushUsesUI();
-        DLog.EditorAndDev($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
+        DLog.DevOnly($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
         try
         {
             var holder = transform.parent;               // "PieceHolder"

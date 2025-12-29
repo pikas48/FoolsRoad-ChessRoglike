@@ -9679,13 +9679,14 @@ MonoBehaviour:
     height: 650
   allowDrag: 1
   clampWindowToScreen: 1
-  helpText: "                                  --GAMEPLAY--\n   \n    \u2022 -WIN
-    by checkmate or capturing    all enemy pieces.(same applies to you)\n\n    \u2022
-    -Winning with Checkmate gives extra reward\n\n    \u2022 -You can only save progress
-    during shop phase                                            \n\n                                        
-    --SHOP--\n\n    \u2022 -only At the end of act I and II you get king upgrades\n\n   
-    \u2022 -Drag pieces from board to shop area to sell and buy pieces\n\n    \u2022
-    -Upgraded pieces will appear on shop when you start ch.IV"
+  helpText: "                                  --GAMEPLAY--\n   \n    \u2022 -!!!GAME
+    AUTO SAVES AFTER PIECES ARE GENERATED IN SHOP PHASE!!!    \n\n    \u2022 -WIN
+    by checkmate or capturing    all enemy pieces.(same applies to you)\n    \u2022
+    -Winning with Checkmate gives extra reward                                        
+    \n\n                                         --SHOP--\n\n    \u2022 -only At
+    the end of act I and II you get king upgrades\n    \u2022 -Drag pieces from board
+    to shop area to sell and buy pieces\n    \u2022 -Upgraded pieces will appear
+    on shop when you start ch.IV"
   bodyRichText: 1
   bodyFontSize: 16
   bodyFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
@@ -23448,7 +23449,7 @@ MonoBehaviour:
   shopPiecePool:
   - prefab: {fileID: 8026937025171944054, guid: 4483c7d27db92cb4ea98611b79bb47dd,
       type: 3}
-    defaultWeight: 40
+    defaultWeight: 50
     minBattleToAppear: 0
     requiredKing: 0
     allowedKings: 
@@ -23785,7 +23786,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 4045895c3a89a474f8de9406914d822b,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 2
@@ -23793,7 +23794,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: d37e51d6a38ff5649ab9043649912fe5,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 2
@@ -23801,7 +23802,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: b9ed02c92697aa04681c13b5d8d5fddb,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -23809,7 +23810,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 0948e0c2eedbeec40a13363e1c3873eb,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -23817,7 +23818,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: d9ae8dad3ceac584180ec883a4b5f786,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -23825,7 +23826,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 9cb06a3076d27b64b843ed8e606ee81f,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -23833,7 +23834,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 6dbc464227d16734da420696b180a868,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -23841,7 +23842,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: d37e51d6a38ff5649ab9043649912fe5,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -23849,7 +23850,7 @@ MonoBehaviour:
   - baseName: White Bishop
     upgradedPrefab: {fileID: 7557281055795393770, guid: d726f4d2995ba56469edd59219184914,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -23857,7 +23858,7 @@ MonoBehaviour:
   - baseName: White Queen
     upgradedPrefab: {fileID: 4920591142558621477, guid: 5910cf88d8f7d50448a2ee530866aec6,
       type: 3}
-    cost: 3
+    cost: 4
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -23873,7 +23874,7 @@ MonoBehaviour:
   - baseName: White Knight
     upgradedPrefab: {fileID: 3685996481153642055, guid: 6b54cd4353e89374c9312fe7ad89c221,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -23881,7 +23882,7 @@ MonoBehaviour:
   - baseName: White Knight
     upgradedPrefab: {fileID: 3685996481153642055, guid: 4122416362e1b2c409dd1ffaaf7b0cec,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -23889,7 +23890,7 @@ MonoBehaviour:
   - baseName: White Knight
     upgradedPrefab: {fileID: 3685996481153642055, guid: 4060028a475f2fa4fa749ac2ca357e9c,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
@@ -23897,7 +23898,7 @@ MonoBehaviour:
   - baseName: White Knight
     upgradedPrefab: {fileID: 3685996481153642055, guid: a51b32a299a72804292571196e7eac98,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
@@ -23905,7 +23906,7 @@ MonoBehaviour:
   - baseName: MahoB
     upgradedPrefab: {fileID: 7557281055795393770, guid: 7e95c36dbfcd49044b9244565f4ecb7e,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23913,7 +23914,7 @@ MonoBehaviour:
   - baseName: CavalryK
     upgradedPrefab: {fileID: 3685996481153642055, guid: 905e2bc9b3ecb334c95078ea641785e9,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23921,7 +23922,7 @@ MonoBehaviour:
   - baseName: KEmmisK
     upgradedPrefab: {fileID: 3685996481153642055, guid: 489a4a2ecf3e02a4395221226077e743,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23929,7 +23930,7 @@ MonoBehaviour:
   - baseName: KGuardK
     upgradedPrefab: {fileID: 3685996481153642055, guid: 0f6bd9fc5a7344f4e8598e33ccfd1c8b,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23937,7 +23938,7 @@ MonoBehaviour:
   - baseName: WardKnight
     upgradedPrefab: {fileID: 3685996481153642055, guid: b66b3c4fcdbb6a44382dc41d01c56fd3,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23953,7 +23954,7 @@ MonoBehaviour:
   - baseName: CamoufR
     upgradedPrefab: {fileID: 2181321209377434333, guid: 78cd311d87609854199c281916af7cd2,
       type: 3}
-    cost: 4
+    cost: 3
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23961,7 +23962,7 @@ MonoBehaviour:
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: c0b545b1f3a4d494ba12ac21adb8c673,
       type: 3}
-    cost: 2
+    cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 10
@@ -23969,7 +23970,7 @@ MonoBehaviour:
   - baseName: White Knight
     upgradedPrefab: {fileID: 3685996481153642055, guid: 81f35f6941349b045a2fd66d5379a045,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 10
@@ -23977,7 +23978,7 @@ MonoBehaviour:
   - baseName: WHorsenK
     upgradedPrefab: {fileID: 3685996481153642055, guid: 5660987699dfd9a429acc37d8c8ca975,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -23985,7 +23986,7 @@ MonoBehaviour:
   - baseName: White Bishop
     upgradedPrefab: {fileID: 7557281055795393770, guid: b68eb895ab868a242b20d60949f52cce,
       type: 3}
-    cost: 3
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 10
@@ -23993,7 +23994,7 @@ MonoBehaviour:
   - baseName: HunterB
     upgradedPrefab: {fileID: 7557281055795393770, guid: 2143a6b23f80b3246a958f52cf655982,
       type: 3}
-    cost: 4
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -24004,12 +24005,12 @@ MonoBehaviour:
     cost: 3
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
+    requiredKing: 10
     perKingWeights: []
   - baseName: CageR
     upgradedPrefab: {fileID: 2181321209377434333, guid: e757ccffb01892b45927bdda1fb8ffda,
       type: 3}
-    cost: 4
+    cost: 3
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0
@@ -24017,7 +24018,7 @@ MonoBehaviour:
   - baseName: White Queen
     upgradedPrefab: {fileID: 4920591142558621477, guid: 5f05d2c8254eafe449d3785a9d904c3f,
       type: 3}
-    cost: 3
+    cost: 4
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 10
@@ -30757,7 +30758,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   gameController: {fileID: 1380550323}
-  helperText: You can only Save during shop phase.
+  helperText: 
   helperTextOffset: {x: 0, y: -305}
   helperTextFont: {fileID: 12800000, guid: f571774063f23a8438658944c89a2143, type: 3}
   helperTextColor: {r: 0, g: 0, b: 0, a: 1}
@@ -30799,16 +30800,16 @@ MonoBehaviour:
     elementSize: {x: 333, y: 60}
     titlePos: {x: 12, y: 10}
     tutorialsPos: {x: 12, y: 40}
-    mainMenuPos: {x: 12, y: 185}
-    quitPos: {x: 12, y: 245}
-    optionsPos: {x: 12, y: 125}
+    mainMenuPos: {x: 12, y: 145}
+    quitPos: {x: 12, y: 210}
+    optionsPos: {x: 12, y: 80}
     optTitlePos: {x: 12, y: 10}
     optFullscreenPos: {x: 90, y: 44}
     optResTitlePos: {x: -55, y: 90}
     optResListPos: {x: 12, y: 150}
     optMasterPos: {x: 12, y: 180}
     optMusicPos: {x: 12, y: 220}
-    optBackPos: {x: 12, y: 265}
+    optBackPos: {x: 12, y: 275}
     optFullscreenLabelPos: {x: 31, y: 55}
     optFullscreenTogglePos: {x: 255, y: 75}
     optFullscreenToggleSize: {x: 56, y: 24}

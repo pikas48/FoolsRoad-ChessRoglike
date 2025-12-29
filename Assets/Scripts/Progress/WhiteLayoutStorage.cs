@@ -25,7 +25,7 @@ public static class WhiteLayoutStorage
         File.WriteAllText(GetFilePath(battleNumber), json);
 
 #if UNITY_EDITOR
-        DLog.EditorAndDev($"[SAVE] White layout {battleNumber} saved to {GetFilePath(battleNumber)}");
+        DLog.DevOnly($"[SAVE] White layout {battleNumber} saved to {GetFilePath(battleNumber)}");
 #endif
     }
 

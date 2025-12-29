@@ -7,7 +7,8 @@ public class GameMenuOverlay : MonoBehaviour
     [Header("Save / Load")]
     public GameController gameController;   
     [Header("Helper Text")]
-    public string helperText = "Press ESC to toggle";
+    public string helperText = "Game is auto saved after each set of \npieces get generated in shop";
+
     [Tooltip("Position offset for helper text (pixels from panel origin).")]
     public Vector2 helperTextOffset = new Vector2(115, -345);
     [Tooltip("Font used for the helper text. Leave empty to use default GUI font.")]
@@ -322,12 +323,16 @@ public class GameMenuOverlay : MonoBehaviour
             helperStyle.active.textColor =
             helperStyle.focused.textColor = helperTextColor;
 
+            float lineHeight = helperTextFontSize + 6;
+            int lineCount = helperText.Split('\n').Length;
+            float totalHeight = lineHeight * lineCount;
+
             GUI.Label(
                 new Rect(
                     r.x + helperTextOffset.x,
                     r.yMax + helperTextOffset.y,
                     r.width,
-                    helperTextFontSize + 6
+                    totalHeight
                 ),
                 helperText,
                 helperStyle
@@ -459,15 +464,6 @@ public class GameMenuOverlay : MonoBehaviour
                 _page = Page.Options;
             }
             bool inShop = gameController != null && gameController.IsInShopPhase;
-
-            // Save Game
-            var rSave = new Rect(absolute.savePos.x, absolute.savePos.y, s.x, s.y);
-            GUI.enabled = inShop;
-            if (GUI.Button(rSave, "Save Game", _button))
-            {
-                PlayClick();
-                TrySaveGame();
-            } 
 
             // Restore default enabled
             GUI.enabled = true;

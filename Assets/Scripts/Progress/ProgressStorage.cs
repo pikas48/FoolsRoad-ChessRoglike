@@ -15,7 +15,7 @@ public static class ProgressStorage
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetPath(), json);
         #if UNITY_EDITOR
-        DLog.EditorAndDev("[ProgressStorage] Saved to: " + GetPath());
+        DLog.DevOnly("[ProgressStorage] Saved to: " + GetPath());
         #endif
     }
 
