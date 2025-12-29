@@ -30,9 +30,9 @@ public class GameController : MonoBehaviour
     public List<GameObject> BlackPrefabs; // Prefabs for spawning black pieces
     public List<GameObject> WhitePiecePrefabs; // Prefabs for white pieces
     [Header("FX")]
-    public GameObject LandFXPrefab;         // assign your Land animation prefab in inspector
+    public GameObject LandFXPrefab;         
     [Tooltip("How long before auto-destroying spawned Land FX")]
-    public float LandFXLifetime = 1.2f;     // tweak to match your animation length
+    public float LandFXLifetime = 1.2f;
     [Tooltip("Z of the Land FX so it renders behind pieces (board is usually ~-0.5 for highlights)")]
     public float LandFXZ = -0.45f;
     [Tooltip("Offset from the piece/tile center to position the Land FX (XY only, in world units)")]
@@ -44,7 +44,7 @@ public class GameController : MonoBehaviour
     public float MinLeadDelay = 0.05f;         // avoids instant triggers on tiny hops
     [Header("AI FX")]
     public bool EnableAIFX = true;
-    // internal pool (optional simple reuse)
+    // internal pool
     private readonly Queue<GameObject> _landFxPool = new Queue<GameObject>();
     #endregion
     //
@@ -130,7 +130,7 @@ public class GameController : MonoBehaviour
     //
     #region BMKing
     [Header("BMKing")]
-    public Button TrapOrderButton;     // "Set Traps" main button (rename your SetTrapButton or keep both)
+    public Button TrapOrderButton;     // "Set Traps" main button 
     public Button TrapRootButton;      // option shown always
     public Button TrapKillButton;      // option shown only if HunterBUP exists
     public Button TrapCancelButton;    // cancels trap mode (hides options)
@@ -140,17 +140,17 @@ public class GameController : MonoBehaviour
     public Button VetOrderButton;     // main button in first order menu (like Trap/Cage)
     public Button VetHealButton;      // shown inside Vet options
     public Button VetCancelButton;    // shown inside Vet options
-    public TMP_Text VetUsesText;      // optional: "Heals: x/y"
+    public TMP_Text VetUsesText;
     private int remainingVetHeals = 0;
     private int maxVetHeals = 0;
     private bool isVetMenuOpen = false;
     public TMP_Text AnimalsInCageText;     // "Animals: current/max"
-    public GameObject HdogPawnPrefab;      // assign your Hdog pawn prefab
+    public GameObject HdogPawnPrefab;      
     private bool isReleaseMode = false;
     private int remainingReleaseUses = 0;
     private int maxReleaseUses = 0;
     private int placementsLeftThisActivation = 0; // 1 if only CageR present; 2 if any CageRUP present
-    public TMP_Text TrapUsesText;          // optional, to show remaining uses
+    public TMP_Text TrapUsesText;
     public GameObject RootTrapPrefab;      // small tile marker prefab
     public GameObject KillTrapPrefab;
     private int remainingTrapUses = 0;
@@ -314,7 +314,6 @@ public class GameController : MonoBehaviour
         string fen = GenerateCurrentFEN();
         StockfishAI.ApplyVariantForBoard(this, fenToSync: fen, moveHistory: null);
 
-        // Log before/after so you can see if it actually switched
         DLog.EditorAndDev($"[SyncEngineNow] variantPreview={preview} -> engineNow={StockfishAI.CurrentVariant} | turn={(WhiteTurn ? "w" : "b")} | FEN={fen}");
     }
     private bool IsPawn(PieceController pc)
@@ -466,7 +465,7 @@ public class GameController : MonoBehaviour
         if (IsPieceRooted(piece)) return false;
         //GameObject encounteredEnemy;
         var pc = piece.GetComponent<PieceController>();
-        bool mustResolveCheck = IsKingInCheckFor(pc.tag);   // assumes you added this helper
+        bool mustResolveCheck = IsKingInCheckFor(pc.tag);
 
         foreach (Transform square in Board.transform)
         {
@@ -825,7 +824,7 @@ public class GameController : MonoBehaviour
         if (!IsInShopPhase || shopSlots == null || shopSlots.Count == 0)
             return state;
 
-        // We only serialize the STORE offers here (the pieces in the 3 slots)
+        // Only serialize the STORE offers here (the pieces in the 3 slots)
         foreach (var slot in shopSlots)
         {
             if (!slot) continue;
@@ -859,7 +858,7 @@ public class GameController : MonoBehaviour
             return;
         }
 
-        // We ARE in shop according to the save → show shop area
+        // We ARE in shop according to the save show shop area
         if (shopAreaVisual) shopAreaVisual.SetActive(true);
 
         // Clear existing slots/UI
@@ -868,8 +867,8 @@ public class GameController : MonoBehaviour
         if (state.storeSlotPrefabNames == null || state.storeSlotPrefabNames.Count == 0)
             return;
 
-        // Rebuild slots with exact same prefabs as when we saved
-        float spacing = 2.3f; // same spacing you use in GenerateShopPieces
+        // Rebuild slots with exact same prefabs as when saved
+        float spacing = 2.3f;
         Vector3 center = shopAreaVisual.transform.position;
         int pieceCount = state.storeSlotPrefabNames.Count;
         float startX = center.x - ((pieceCount - 1) * spacing / 2f);
@@ -920,7 +919,7 @@ public class GameController : MonoBehaviour
     #region //COMMAND KING//
     public void ResetCommandPointsToBase()
     {
-        // If we don't have a CommandKing, there are no command points to use.
+        // If don't have a CommandKing, there are no command points to use.
         if (!IsWhiteCommandKing())
         {
             CommandPoints = 0;
@@ -1400,7 +1399,6 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            // BASE: highlight tiles between the checking enemy and CommandKing (your original logic)
             Vector2Int kingCoord = ChessUtils.WorldToCoord(commandKing.transform.position);
             Vector2Int enemyCoord = ChessUtils.WorldToCoord(checkingEnemy.transform.position);
             int dx = enemyCoord.x - kingCoord.x;
@@ -1471,7 +1469,6 @@ public class GameController : MonoBehaviour
             .FirstOrDefault(p => p.name.Contains("King"));
         bool enemyKingInCheck = enemyKing != null && enemyKing.IsInCheck(enemyKing.transform.position, ignored);
 
-        // keep your “don’t newly check enemy king” rule for pawns
         if (enemyKing != null)
         {
             bool wouldCheckEnemyKing = DoesPawnThreatenEnemyKing(defendChosenPawn, enemyKing, snappedTarget);
@@ -1823,7 +1820,7 @@ public class GameController : MonoBehaviour
         isVetMenuOpen = false;
         if (VetHealButton) VetHealButton.gameObject.SetActive(false);
         if (VetCancelButton) VetCancelButton.gameObject.SetActive(false);
-        ShowFirstOrderHub(); // back to your “first-order” hub (see patch below)
+        ShowFirstOrderHub();
     }
     public void OnVetHeal()
     {
@@ -1848,7 +1845,6 @@ public class GameController : MonoBehaviour
         if (reviveTargets.Count == 0)
         {
             DLog.EditorAndDev("[VetQ] Nothing to heal.");
-            // still consume a use? usually no—so we skip.
             OnVetCancel();
             return;
         }
@@ -1862,7 +1858,6 @@ public class GameController : MonoBehaviour
                 t.position = new Vector3(spawnWorld.x, spawnWorld.y, t.position.z);
                 t.gameObject.SetActive(true);
 
-                // optional: small land FX like your move FX
                 if (LandFXPrefab != null)
                 {
                     var fx = Instantiate(LandFXPrefab, new Vector3(spawnWorld.x + LandFXOffset.x, spawnWorld.y + LandFXOffset.y, LandFXZ), Quaternion.identity);
@@ -1899,12 +1894,9 @@ public class GameController : MonoBehaviour
             int file = idx % 8;    // 0..7
 
             var coord = new Vector2Int(file, 0 + rankOffset); // 0..7, ranks 0 and 1 from MinCoord
-                                                              // Convert to world using your helper
+                                                              
             world = ChessUtils.CoordToWorld(coord, -0.5f);
 
-            // Shift to White’s back ranks at MinCoord
-            // ChessUtils.CoordToWorld already accounts for MinCoord base; if not, adjust here.
-            // Safety: ensure on board & empty
             if (!IsWithinBoardBounds(world)) continue;
             if (GetPieceOnPosition(world.x, world.y) != null) continue;
 
@@ -2011,7 +2003,7 @@ public class GameController : MonoBehaviour
     }
     public void OnCancelReleaseOrOptions()
     {
-        // If we were placing, exit placement first; then always return to MAIN.
+        // If placing, exit placement first; then always return to MAIN.
         if (isReleaseMode) OnCancelRelease();
         ShowFirstOrderHub();
     }
@@ -2161,7 +2153,7 @@ public class GameController : MonoBehaviour
             bool overUI = (UnityEngine.EventSystems.EventSystem.current != null) &&
                           UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
 
-            // Board bounds check (keep your original helper if it expects world; else switch to coord)
+            // Board bounds check
             bool onBoard = IsWithinBoardBounds(snap);
 
             // Preview validity (UI is not considered here—only for click gate)
@@ -2350,7 +2342,7 @@ public class GameController : MonoBehaviour
         if (TrapKillButton) TrapKillButton.gameObject.SetActive(!placing || IsWhiteHunterBUP());
         if (TrapCancelButton) TrapCancelButton.gameObject.SetActive(placing);
 
-        // Optionally also lock clicks on any that remain visible
+        // also lock clicks on any that remain visible
         if (TrapOrderButton) TrapOrderButton.interactable = !placing;
         if (TrapRootButton) TrapRootButton.interactable = !placing;
         if (TrapKillButton) TrapKillButton.interactable = !placing;
@@ -2461,7 +2453,7 @@ public class GameController : MonoBehaviour
                 ShowFirstOrderHub();                  // go back to the main "Set Traps" button
                 yield break;
             }
-            // Right-click (or Escape) to cancel quickly (optional but handy)
+            // Right-click (or Escape) to cancel quickly
             if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
             {
                 break;
@@ -2494,7 +2486,7 @@ public class GameController : MonoBehaviour
     }
     public bool TryTriggerRootTrapAt(Vector3 worldTarget, PieceController mover)
     {
-        // Only trigger if mover just ended on the tile and it’s an enemy to White (we assume White places traps)
+        // Only trigger if mover just ended on the tile and it’s an enemy to White
         if (mover == null || mover.tag != "Black") return false;          // traps are placed during White turn
         if (mover.IsKing) return false;                                    // kings ignore traps
 
@@ -2531,7 +2523,7 @@ public class GameController : MonoBehaviour
             {
                 // "Destroy" the mover like a capture
                 mover.gameObject.SetActive(false);
-                LastMoveCaptured = true;  // if you use this flag in your systems
+                LastMoveCaptured = true;
                 Destroy(t);
                 activeKillTraps.RemoveAt(i);
                 skipNextAICallToEndTurn = true;
@@ -2593,7 +2585,6 @@ public class GameController : MonoBehaviour
             DeselectPiece();
             return;
         }
-        // your own other piece switch
         if (clicked.tag == SelectedPiece.tag)
         {
             SelectPiece(clicked);
@@ -2621,7 +2612,7 @@ public class GameController : MonoBehaviour
             // Attack-pawn picking mode: don't show move highlights at all
             if (attackChosenPawn != null)
             {
-                // We've already picked the attack pawn - ignore further selections
+                // already picked the attack pawn - ignore further selections
                 return;
             }
 
@@ -2754,10 +2745,9 @@ public class GameController : MonoBehaviour
         // Wait 1 frame so movement can begin
         yield return null;
 
-        // Optional: tiny guard delay so very short moves don’t trigger immediately
         if (MinLeadDelay > 0f) yield return new WaitForSeconds(MinLeadDelay);
 
-        // Wait until we're close enough to the destination OR movement ends (fallback)
+        // Wait until close enough to the destination OR movement ends (fallback)
         while (pc != null && pc.IsMoving())
         {
             float dist = Vector3.Distance(pc.transform.position, destWorld);
@@ -2767,10 +2757,6 @@ public class GameController : MonoBehaviour
 
         // Play slightly before the final snap/stop
         PlayLandFXAt(destWorld);
-
-        // (Optional) If you still want a second FX exactly on stop, you can add:
-        // while (pc != null && pc.IsMoving()) yield return null;
-        // PlayLandFXAt(destWorld);
     }
     #endregion
     ///////////////
@@ -2794,13 +2780,13 @@ public class GameController : MonoBehaviour
 
             if (!TryWorldToBoard(t.position, out int f, out int r))
             {
-                DLog.EditorAndDev($"FEN: {t.name} at {t.position} is off-board → skipped.");
+                DLog.EditorAndDev($"FEN: {t.name} at {t.position} is off-board skipped.");
                 return;
             }
             var pc = t.GetComponent<PieceController>();
             if (pc == null)
             {
-                DLog.EditorAndDev($"FEN: {t.name} has no PieceController → skipped.");
+                DLog.EditorAndDev($"FEN: {t.name} has no PieceController skipped.");
                 return;
             }
             char code;
@@ -2810,17 +2796,17 @@ public class GameController : MonoBehaviour
             }
             catch (System.Exception ex)
             {
-                DLog.EditorAndDev($"FEN: Unrecognized piece “{pc.name}” → {ex.Message} → skipped.");
+                DLog.EditorAndDev($"FEN: Unrecognized piece “{pc.name}” {ex.Message} skipped.");
                 return;
             }
             if (!IsAllowedFenPiece(code))
             {
-                DLog.EditorAndDev($"FEN: Mapper returned invalid code '{code}' for {pc.name} → skipped.");
+                DLog.EditorAndDev($"FEN: Mapper returned invalid code '{code}' for {pc.name} skipped.");
                 return;
             }
             if (grid[r, f] != null)
             {
-                DLog.EditorAndDev($"FEN: Square conflict at {f},{r} → overwriting {grid[r, f]} with {code}.");
+                DLog.EditorAndDev($"FEN: Square conflict at {f},{r} overwriting {grid[r, f]} with {code}.");
             }
             grid[r, f] = code;
         }
@@ -2983,7 +2969,7 @@ public class GameController : MonoBehaviour
             // 1) Truthful, in-sync FEN
             StartingFEN = GenerateCurrentFEN();
             StockfishAI.ApplyVariantForBoard(this, fenToSync: StartingFEN, moveHistory: null);
-            // 2) Restrict engine to moves that obey your Unity rules (bush/shield etc.)
+            // 2) Restrict engine to moves that obeyUnity rules (bush/shield etc.)
             var allowed = BuildAllowedBlackMoves();
             if (allowed.Count == 0)
             {
@@ -3100,7 +3086,7 @@ public class GameController : MonoBehaviour
                 StartCoroutine(AIFXTeleportFallback(pc, target));
             }
 
-            DLog.EditorAndDev($"[AI Move] {fromT.name} {fromSq}→{toSq}");
+            DLog.EditorAndDev($"[AI Move] {fromT.name} {fromSq} - {toSq}");
             // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
             while (pc != null && pc.IsMoving())
                 yield return null;
@@ -3120,7 +3106,7 @@ public class GameController : MonoBehaviour
         {
             int tf = Mathf.RoundToInt(t.position.x - ChessUtils.MinCoord);
             int tr = Mathf.RoundToInt(t.position.y - ChessUtils.MinCoord);
-            string guess = ChessUtils.FileRankToUCI(tf, tr); // implement if you don't have it
+            string guess = ChessUtils.FileRankToUCI(tf, tr);
             if (guess == uci) return t;
         }
         return null;
@@ -3247,7 +3233,7 @@ public class GameController : MonoBehaviour
         if (EnableAIFX)
             PlayLandFXAt(pieceGO.transform.position);
 
-        // 2) Start the movement the same way you already do
+        // 2) Start the movement the same way
         pc.MovePiece(destWorld);
 
         // 3) Destination FX (near-arrival or on-stop)
@@ -3255,7 +3241,7 @@ public class GameController : MonoBehaviour
         {
             if (useLead)
             {
-                // plays a little earlier (you already added this coroutine)
+                // plays a little earlier
                 StartCoroutine(PlayLandFXNearArrival(pc, destWorld));
             }
             else
@@ -3324,7 +3310,7 @@ public class GameController : MonoBehaviour
         bool wasWhite = WhiteTurn;
         if (WhiteTurn)
         {
-            // White's turn about to start → clear shields now
+            // White's turn about to start clear shields now
             ClearAllWardKShields();
             SnapshotBoard();
         }
@@ -3401,7 +3387,7 @@ public class GameController : MonoBehaviour
                 else
                 {
                     Checkmate();
-                    return; // early‐out so we don’t continue the turn setup
+                    return;
                 }
             }
             else
@@ -3759,7 +3745,6 @@ public class GameController : MonoBehaviour
                 // Upgrades are possible -> let the player choose
                 if (shopTabButton) shopTabButton.gameObject.SetActive(true);
                 if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
-                // (optional) upgradeTabButton.interactable = true; // it will be anyway
             }
         }
     }
@@ -4329,7 +4314,6 @@ public class GameController : MonoBehaviour
             var box = boxHit.collider.GetComponentInParent<BoxController>();
 
             var mover = SelectedPiece.GetComponent<PieceController>();
-            // resolve the exact snapped world pos you use for moving (sample below)
             Vector3 target = new Vector3(box.transform.position.x, box.transform.position.y, SelectedPiece.transform.position.z);
 
             bool moved = mover.MovePiece(target); // uses default castling=false, force=false
@@ -4418,7 +4402,7 @@ public class GameController : MonoBehaviour
     private IEnumerator InstantiateWhitePieces_Co(BoardLayout layout, int battleNumber)
     {
         // Let Destroy() complete
-        yield return null; // or: yield return new WaitForEndOfFrame();
+        yield return null;
         
         int placed = 0;
         foreach (var data in layout.whitePieces)
@@ -4429,10 +4413,8 @@ public class GameController : MonoBehaviour
                 GameObject piece = Instantiate(prefab, data.position, Quaternion.identity, WhitePieces.transform);
                 piece.name = prefab.name;
 
-                // ensure side logic works (important if prefab tag is wrong/blank)
                 piece.tag = "White";
 
-                // optional: snap to your grid to avoid equality edge cases
                 var c = ChessUtils.WorldToCoord(piece.transform.position);
                 piece.transform.position = ChessUtils.CoordToWorld(c, piece.transform.position.z);
                                 
@@ -4473,7 +4455,7 @@ public class GameController : MonoBehaviour
     {
         if (!IsInShopPhase)
         {
-            DLog.EditorAndDev("[Save] You can only save during the shop phase.");
+            DLog.EditorAndDev("[Save] Only save during the shop phase.");
             return;
         }
 
@@ -4483,7 +4465,7 @@ public class GameController : MonoBehaviour
     {
         if (!IsInShopPhase)
         {
-            DLog.EditorAndDev("[Load] You can only load during the shop phase.");
+            DLog.EditorAndDev("[Load] Only load from menu.");
             return;
         }
 
@@ -4493,7 +4475,6 @@ public class GameController : MonoBehaviour
     {
         if (sfxSource != null) return;
 
-        // Auto-create a simple 2D AudioSource if you didn't assign one
         var go = new GameObject("SFX_Source");
         go.transform.SetParent(transform, false);
 
@@ -4615,7 +4596,7 @@ public class GameController : MonoBehaviour
 
         if (mode == ShopMode.Store)
         {
-            GenerateShopPieces();  // your existing method
+            GenerateShopPieces();
         }
         else
         {
@@ -4730,7 +4711,7 @@ public class GameController : MonoBehaviour
         {
             Destroy(child.gameObject); // clear old pieces
         }
-        float spacing = 2.3f; // adjust for your piece size
+        float spacing = 2.3f;
         int pieceCount = 3;
         Vector3 center = shopAreaVisual.transform.position;
         float startX = center.x - ((pieceCount - 1) * spacing / 2f);
@@ -4762,7 +4743,7 @@ public class GameController : MonoBehaviour
     {
         _shopBusy = true;
         if (rerollButton) rerollButton.interactable = false;
-        float burnDuration = 0.4f; // match your anim
+        float burnDuration = 0.4f;
         float initialDelay = 0.4f;
         yield return new WaitForSeconds(initialDelay);
 
@@ -4788,6 +4769,7 @@ public class GameController : MonoBehaviour
         }
         _shopBusy = false;
         if (rerollButton) rerollButton.interactable = true;
+        SaveSystem.SaveGame(this);
     }
     ShopPieceEntry GetRandomShopPiece()
     {        
@@ -4823,7 +4805,7 @@ public class GameController : MonoBehaviour
 
             // Weight: for Jester use a safe fallback to default
             int weight = jesterMode
-                ? entry.GetWeightForKing(ShopPieceEntry.RequiredKingType.Any)  // or entry.defaultWeight if you have it
+                ? entry.GetWeightForKing(ShopPieceEntry.RequiredKingType.Any)
                 : entry.GetWeightForKing(currentKing);
 
             if (weight > 0)
@@ -4900,7 +4882,7 @@ public class GameController : MonoBehaviour
         // Normal weighted upgrade shop
         var king = GetCurrentKingType();
 
-        // Forced Battle 4 → show exactly these, ignore gates/weights
+        // Forced Battle 4 show exactly these, ignore gates/weights
         bool isRegularKing = GetCurrentKingName() == "RegularKing";
         if (ProgressTracker.BattleCount == 4 && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0)
         {
@@ -4933,7 +4915,7 @@ public class GameController : MonoBehaviour
             if (e == null || e.upgradedPrefab == null) continue;
             if (e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
 
-            // Find all matching pieces on board we can upgrade FROM (by clean name)
+            // Find all matching pieces on board that can upgrade FROM (by clean name)
             string baseClean = CleanName(e.baseName);
             var targets = WhitePieces.transform.Cast<Transform>()
                 .Where(t => t.gameObject.activeSelf && CleanName(t.name) == baseClean)
@@ -5006,7 +4988,6 @@ public class GameController : MonoBehaviour
         // Track which exact board objects are already assigned this build
         var takenTargets = new HashSet<GameObject>();
 
-        // Track how many assignments we’ve already made per base (e.g., "Pawn")
         var baseAllocations = new Dictionary<string, int>(System.StringComparer.Ordinal);
 
         // Helper: normalize base key
@@ -5027,10 +5008,9 @@ public class GameController : MonoBehaviour
             aliveCount = alive.Count;
             if (aliveCount == 0) return null;
 
-            // How many cards for this base have we already placed?
+            // How many cards for this base have already placed?
             baseAllocations.TryGetValue(baseKey, out int already);
 
-            // If we STILL have unused unique pieces for this base, pick an untaken one
             if (already < aliveCount)
             {
                 foreach (var c in alive.OrderBy(_ => UnityEngine.Random.value))
@@ -5038,7 +5018,6 @@ public class GameController : MonoBehaviour
                         return c;
             }
 
-            // We’ve exhausted uniqueness for this base → allow reuse so we can still show 3 choices
             return alive.OrderBy(_ => UnityEngine.Random.value).First();
         }
 
@@ -5079,11 +5058,11 @@ public class GameController : MonoBehaviour
 
             if (targetPiece == null)
             {
-                DLog.EditorAndDev($"[UpgradeShop] No target piece on board for entry {e.baseName} → skipping card.");
+                DLog.EditorAndDev($"[UpgradeShop] No target piece on board for entry {e.baseName} skipping card.");
                 continue;
             }
 
-            // Reserve ONLY if we still have unique pieces left to allocate for this base
+            // Reserve ONLY if still have unique pieces left to allocate for this base
             baseAllocations.TryGetValue(baseKey, out int usedForBase);
             if (usedForBase < alivePoolSize) takenTargets.Add(targetPiece);
             baseAllocations[baseKey] = usedForBase + 1;

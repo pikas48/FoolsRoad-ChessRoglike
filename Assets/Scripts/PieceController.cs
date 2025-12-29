@@ -24,8 +24,7 @@ public class PieceController : MonoBehaviour
     private Vector3 oldPosition;
     private Vector3 newPositionY;
     private Vector3 newPositionX;
-    private bool moved = false;    
-    // When false, GameController’s respawn logic will skip this piece
+    private bool moved = false;
     public bool CanRespawn { get; set; } = true;
     private bool destroyAfterMove = false;
     [HideInInspector]
@@ -42,9 +41,8 @@ public class PieceController : MonoBehaviour
     public bool IsShielded = false;
     [SerializeField] private GameObject shieldEffectPrefab;
     public GameObject activeShieldFx;
-    [SerializeField] private bool isKing;             // tick this on your King prefab in Inspector
-    public bool IsKing => isKing || name.Contains("King"); // name fallback if you prefer
-    // Rooting / crowd-control
+    [SerializeField] private bool isKing;
+    public bool IsKing => isKing || name.Contains("King");
     public int RootedTurns = 0;
     public bool IsRooted => RootedTurns > 0;
     public void ApplyRoot(int turns = 1) { RootedTurns = Mathf.Max(RootedTurns, turns); }
@@ -115,7 +113,6 @@ public class PieceController : MonoBehaviour
         this.oldPosition = transform.position;
         if (ForceInstantMove)
         {
-            // For developer or special cases only
             transform.position = newPosition;
             return true;
         }
@@ -128,7 +125,6 @@ public class PieceController : MonoBehaviour
         {
             if (force && encounteredEnemy == null)
             {
-                // Force mode: manually check if enemy is on target
                 encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
             }
             if (force && encounteredEnemy == this.gameObject)
@@ -262,10 +258,10 @@ public class PieceController : MonoBehaviour
                         var ignored = new GameObject[] { this.gameObject };
 
                         // 5) test both kings
-                        Transform whiteK = shieldPC.GetKingTransform();                                  // white king :contentReference[oaicite:0]{index=0}:contentReference[oaicite:1]{index=1}
-                        bool whiteInCheck = shieldPC.IsInCheck(whiteK.position, ignored);                // uses ignore-list overload :contentReference[oaicite:2]{index=2}:contentReference[oaicite:3]{index=3}
+                        Transform whiteK = shieldPC.GetKingTransform();
+                        bool whiteInCheck = shieldPC.IsInCheck(whiteK.position, ignored);
 
-                        Transform blackK = GetKingTransform();                                          // black king
+                        Transform blackK = GetKingTransform();
                         bool blackInCheck = IsInCheck(blackK.position, ignored);
 
                         // 6) restore shield
@@ -312,7 +308,7 @@ public class PieceController : MonoBehaviour
                         DeactivateAndDestroy(candidates[Random.Range(0, candidates.Count)]);
                 }
 
-                // …and finally, any other capture
+                // any other capture
                 DeactivateAndDestroy(encounteredEnemy);
                 if (tag == "White") GameController.LastMoveCaptured = true;
             }
@@ -363,7 +359,7 @@ public class PieceController : MonoBehaviour
         bool capturedWasActive = false;
         foreach (Transform enemy in enemyContainer)
         {
-            var eg = enemy.gameObject; ///////
+            var eg = enemy.gameObject;
             if (!eg.activeSelf) continue;
             if (ignore != null && ignore.Contains(enemy.gameObject)) continue;
 
@@ -372,7 +368,7 @@ public class PieceController : MonoBehaviour
             {
                 captured = eg;
                 capturedWasActive = eg.activeSelf;
-                eg.SetActive(false); // critical: unblock lines for other enemies
+                eg.SetActive(false);
                 break;
             }
         }
@@ -1515,7 +1511,6 @@ public class PieceController : MonoBehaviour
                         var pc = maybeKnight.GetComponent<PieceController>();
                         pc.IsShielded = true;
 
-                        // create visual effect if not already
                         if (pc.shieldEffectPrefab != null && pc.activeShieldFx == null)
                         {
                             pc.activeShieldFx = Instantiate(pc.shieldEffectPrefab, pc.transform);
@@ -1624,7 +1619,6 @@ public class PieceController : MonoBehaviour
         if (n == "HdogPawn" || n == "Whorsenk")
         {
             piece.SetActive(false);
-            // Optionally move it far off-board so it's not in the way
             piece.transform.position = new Vector3(999, 999, piece.transform.position.z);
             return;
         }
@@ -1668,7 +1662,7 @@ public class PieceController : MonoBehaviour
     }
     private int CountPiecesBetweenPoints(Vector3 from, Vector3 to, Direction dir)
     {
-        // Convert world → board coords (0..7). We already do this elsewhere with MinCoord.
+        // Convert world board coords (0..7)
         int fx = Mathf.RoundToInt(from.x - ChessUtils.MinCoord);
         int fy = Mathf.RoundToInt(from.y - ChessUtils.MinCoord);
         int tx = Mathf.RoundToInt(to.x - ChessUtils.MinCoord);
@@ -1689,7 +1683,6 @@ public class PieceController : MonoBehaviour
         // Walk squares *excluding* the destination
         while (x != tx || y != ty)
         {
-            // Reuse your existing Coord→World helper that other code already uses:contentReference[oaicite:3]{index=3}.
             var world = ChessUtils.CoordToWorld(new Vector2Int(x, y), from.z);
             if (GetPieceOnPosition(world.x, world.y) != null)
                 blockers++;
@@ -1702,7 +1695,7 @@ public class PieceController : MonoBehaviour
     private bool SameCell(Vector3 a, Vector3 b) => Mathf.Abs(a.x - b.x) < 0.01f && Mathf.Abs(a.y - b.y) < 0.01f;
     private GameObject LookupAnyPieceAt(Vector3 pos)
     {
-        var gc = GameController; // or however you access it
+        var gc = GameController;
         if (gc == null) return null;
 
         foreach (Transform t in gc.WhitePieces.transform)
@@ -1795,7 +1788,7 @@ public class PieceController : MonoBehaviour
         // compute board rank (1..8). assumes MinCoord = world Y of rank 1
         int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
 
-        // color detection (use name as you asked; tag is a helpful fallback)
+        // color detection
         bool isWhite = name.Contains("White") || tag == "White";
         bool isBlack = name.Contains("Black") || tag == "Black";
 
