@@ -133,7 +133,7 @@ public class PieceController : MonoBehaviour
             }
             if (force && encounteredEnemy == this.gameObject)
             {
-                Debug.LogWarning($"[MovePiece] Rejecting forced move to own square: {name}");
+                DLog.EditorAndDev($"[MovePiece] Rejecting forced move to own square: {name}");
                 return false;
             }
             // ───── KING-SAFETY GUARD ─────
@@ -159,7 +159,7 @@ public class PieceController : MonoBehaviour
             {
                 string fromSq = ChessUtils.PosToUCI(transform.position);
                 string toSq = ChessUtils.PosToUCI(newPosition);
-                Debug.Log($"[MovePiece] {name} from {fromSq} to {toSq}");
+                DLog.EditorAndDev($"[MovePiece] {name} from {fromSq} to {toSq}");
             }
             // ——— Pawn double-step & promotion & castling ———
             if (name.Contains("Pawn") && Mathf.Abs(oldPosition.y - newPosition.y) == 2)
@@ -353,7 +353,7 @@ public class PieceController : MonoBehaviour
         var kingT = GetKingTransform();
         if (kingT == null)
         {
-            Debug.LogError($"{tag} King not found under {(tag == "White" ? "WhitePieces" : "BlackPieces")}!");
+            DLog.EditorAndDev($"{tag} King not found under {(tag == "White" ? "WhitePieces" : "BlackPieces")}!");
             transform.position = original;
             return false;
         }
@@ -1807,7 +1807,7 @@ public class PieceController : MonoBehaviour
             if (sr != null && QueenSprite != null) sr.sprite = QueenSprite;
             if (pt != null) pt.TypeName = "Queen";
 
-            Debug.Log("Promoted to Queen at " + atPosition);
+            DLog.EditorAndDev("Promoted to Queen at " + atPosition);
             if (isWhite && !_promotionLogged)
             {
                 _promotionLogged = true; // prevent double-counting in any edge cases

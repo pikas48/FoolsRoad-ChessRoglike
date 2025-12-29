@@ -4,8 +4,8 @@ using UnityEngine;
 
 public static class ProgressTracker
 {
-    private const string UnlockedMaskKey = "UnlockedClassMask"; // legacy key
-    private const int DefaultUnlockedMask = (1 << 2); // only class index 2
+    private const string UnlockedMaskKey = "UnlockedClassMask";
+    private const int DefaultUnlockedMask = (1 << 2); 
     public const int JesterIndex = 5;
     public const int JesterUnlockBattle = 20;
 
@@ -110,7 +110,7 @@ public static class ProgressTracker
         if (index < 0 || index >= 31) return;
         UnlockedClassMask = UnlockedClassMask | (1 << index);
         SaveProgress();
-        Debug.Log($"[Unlocks] Class {index} unlocked. Mask={UnlockedClassMask}");
+        DLog.EditorAndDev($"[Unlocks] Class {index} unlocked. Mask={UnlockedClassMask}");
     }
 
     public static void ResetUnlocksToDefault()

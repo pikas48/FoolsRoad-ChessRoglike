@@ -42,7 +42,6 @@ public class MainMenuMusicCrossfader : MonoBehaviour
 
     void Reset()
     {
-        // Auto-create 2 sources if you add this script fresh
         sourceA = GetComponent<AudioSource>();
         if (sourceA == null) sourceA = gameObject.AddComponent<AudioSource>();
         sourceB = gameObject.AddComponent<AudioSource>();
@@ -140,11 +139,10 @@ public class MainMenuMusicCrossfader : MonoBehaviour
         if (initialDelay > 0f)
             yield return new WaitForSecondsRealtime(initialDelay);
 
-        // Start with first on A
         var clips = new[] { first, second, third };
         int idx = 0;
 
-        // Ensure we have something to play
+        // Ensure have something to play
         if (AllNull(clips)) yield break;
 
         AudioSource current = sourceA;
@@ -162,16 +160,8 @@ public class MainMenuMusicCrossfader : MonoBehaviour
             AudioClip curClip = current.clip;
             if (curClip == null)
                 yield break;
-
-            // When should we start the next clip?
-            // We want:
-            // - optional gap AFTER current ends (gapBetweenTracks)
-            // - BUT crossfadeDuration of overlap before the next hits full
-            //
-            // So we start the next at: (clipLength + gap - crossfadeDuration)
             float leadTime = Mathf.Max(0f, curClip.length + gapBetweenTracks - crossfadeDuration);
 
-            // Wait until it's time to start the crossfade
             float t = 0f;
             while (t < leadTime && !_stopping)
             {
@@ -180,7 +170,6 @@ public class MainMenuMusicCrossfader : MonoBehaviour
             }
             if (_stopping) yield break;
 
-            // Choose the next clip (looping through 1->2->3->1...)
             AudioClip nextClip = NextNonNull(clips, ref idx);
             if (nextClip == null) yield break;
 
@@ -208,17 +197,13 @@ public class MainMenuMusicCrossfader : MonoBehaviour
             SetMul(currentIsA, 0f);
             SetMul(!currentIsA, 1f);
 
-            // Stop old source so it doesn't keep running silently
             current.Stop();
 
             // Swap roles
             (current, next) = (next, current);
             currentIsA = !currentIsA;
-
-            // Now loop again; the "current" clip is already playing.
         }
     }
-
     IEnumerator StopFadeRoutine()
     {
         float start = _globalMul;
@@ -261,7 +246,6 @@ public class MainMenuMusicCrossfader : MonoBehaviour
 
     AudioClip NextNonNull(AudioClip[] clips, ref int idx)
     {
-        // idx points to "next to play". We advance it each time.
         for (int tries = 0; tries < clips.Length; tries++)
         {
             AudioClip c = clips[idx % clips.Length];

@@ -8,7 +8,6 @@ public class NextBattleButtonSfx : MonoBehaviour
     {
         var btn = GetComponent<Button>();
 
-        // Add AFTER other listeners; plays even if other code also listens.
         btn.onClick.AddListener(() =>
         {
             UIClickSfx.Instance?.PlayNextBattle();

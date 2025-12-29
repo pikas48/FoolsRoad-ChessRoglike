@@ -1,16 +1,14 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-// If you use TextMeshPro, uncomment the line below and replace 'Text' with 'TMP_Text'.
-// using TMPro;
 
 public class CLASSUITT : MonoBehaviour
 {
     public static CLASSUITT Instance;
 
     [Header("UI")]
-    public RectTransform panel; // Your tooltip panel placed in the Scene
-    public TMP_Text text;           // Or TMP_Text text;
+    public RectTransform panel; 
+    public TMP_Text text;          
 
     [Header("Data (10 slots for indices 0-9)")]
     [TextArea(2,6)] public string[] descriptions = new string[10];
@@ -37,8 +35,6 @@ public class CLASSUITT : MonoBehaviour
         text.text = s;
         panel.gameObject.SetActive(true);
 
-        // IMPORTANT: no position changes here — stays exactly where you set it in the editor
-        // If you want auto-size: ensure Content Size Fitter on the panel or text.
         LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
     }
 

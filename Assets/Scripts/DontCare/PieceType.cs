@@ -4,5 +4,5 @@ using UnityEngine;
 
 public class PieceType : MonoBehaviour
 {
-    public string TypeName; // e.g., "Knight", "WardKnight", "CommandK"
+    public string TypeName;
 }

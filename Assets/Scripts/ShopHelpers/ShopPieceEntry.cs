@@ -47,15 +47,11 @@ public class ShopPieceEntry
     {
         if (king == RequiredKingType.JesterKing)
         return true;
-        // If user filled the multi-select list, use that
         if (allowedKings != null && allowedKings.Count > 0)
         {
-            // Treat Any as universal pass if someone adds it
             if (allowedKings.Contains(RequiredKingType.Any)) return true;
             return allowedKings.Contains(king);
         }
-
-        // Otherwise fall back to legacy single field
         return requiredKing == RequiredKingType.Any || requiredKing == king;
     }
 }

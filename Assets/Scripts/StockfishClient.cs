@@ -50,7 +50,7 @@ public class StockfishClient : MonoBehaviour
         string iniPath = ResolveVariantsIniPath();
         if (string.IsNullOrEmpty(iniPath) || !System.IO.File.Exists(iniPath))
         {
-            UnityEngine.Debug.LogWarning($"[StockfishClient] variants.ini not found at {iniPath}. Using base FEN set only.");
+            DLog.EditorAndDev($"[StockfishClient] variants.ini not found at {iniPath}. Using base FEN set only.");
             return result;
         }
         try
@@ -95,7 +95,7 @@ public class StockfishClient : MonoBehaviour
         }
         catch (System.Exception ex)
         {
-            UnityEngine.Debug.LogWarning($"[StockfishClient] Failed to parse variants.ini: {ex.Message}");
+            DLog.EditorAndDev($"[StockfishClient] Failed to parse variants.ini: {ex.Message}");
         }
         return result;
     }
@@ -157,11 +157,11 @@ public class StockfishClient : MonoBehaviour
         {
             _stdin.WriteLine($"setoption name VariantPath value {variantPath}");
             _stdin.WriteLine("isready");
-            UnityEngine.Debug.Log($"[SF] VariantPath set -> {variantPath}");
+            DLog.DevOnly($"[SF] VariantPath set -> {variantPath}");
         }
         else
         {
-            UnityEngine.Debug.LogWarning("[SF] No VariantPath found. Custom pieces will NOT load.");
+            DLog.EditorAndDev("[SF] No VariantPath found. Custom pieces will NOT load.");
         }
         // --- Decide initial variant from the current board and set it
         var gc = FindObjectOfType<GameController>();
@@ -169,12 +169,12 @@ public class StockfishClient : MonoBehaviour
         if (!string.IsNullOrEmpty(variantName))
         {
             SetVariantAndReset(variantName);   // sends: setoption name UCI_Variant value <name>, ucinewgame
-            UnityEngine.Debug.Log($"[SF] Initial variant set to {variantName}");
+            DLog.EditorAndDev($"[SF] Initial variant set to {variantName}");
         }
         else
         {
             _currentVariant = null;            // unknown until a king gets activated
-            UnityEngine.Debug.Log("[SF] Variant deferred: no active kings yet.");
+            DLog.DevOnly("[SF] Variant deferred: no active kings yet.");
         }
         // --- Skill / strength config
         _stdin.WriteLine("setoption name UCI_LimitStrength value true");
@@ -183,7 +183,7 @@ public class StockfishClient : MonoBehaviour
         _stdin.WriteLine("isready");
         // --- New game (clean internal tables)
         _stdin.WriteLine("ucinewgame");
-        UnityEngine.Debug.Log($"[SF] Variant={_currentVariant}, Elo={Elo}, SkillLevel={SkillLevel}");
+        DLog.EditorAndDev($"[SF] Variant={_currentVariant}, Elo={Elo}, SkillLevel={SkillLevel}");
     }
     public void ApplyVariantForBoard(GameController gc, string fenToSync = null, string moveHistory = null)
     {
@@ -234,7 +234,7 @@ public class StockfishClient : MonoBehaviour
         _stdin.WriteLine("isready");
         _stdin.WriteLine("ucinewgame");
         _currentVariant = variantName;
-        UnityEngine.Debug.Log($"[SF] Switched variant -> {variantName} (engine reset)");
+        DLog.EditorAndDev($"[SF] Switched variant -> {variantName} (engine reset)");
     }
     public string GetBestMove(string moveHistory, string fen, System.Collections.Generic.IEnumerable<string> searchMoves,
     int? depth = null, int? movetimeMs = null)
@@ -242,7 +242,7 @@ public class StockfishClient : MonoBehaviour
         // Send the current position (fen or startpos + moves)
         string cmd = !string.IsNullOrEmpty(fen) ? $"position fen {fen}" : "position startpos";
         if (!string.IsNullOrEmpty(moveHistory)) cmd += " moves " + moveHistory.Trim();
-        UnityEngine.Debug.Log($"[SF CMD] {cmd}");
+        DLog.EditorAndDev($"[SF CMD] {cmd}");
         _stdin.WriteLine(cmd);
         // Build the 'go' line
         string go = "go";
@@ -253,7 +253,7 @@ public class StockfishClient : MonoBehaviour
             go += " searchmoves " + string.Join(" ", searchMoves);
         _stdin.WriteLine(go);
         _stdin.Flush();
-        // Read lines until we get 'bestmove ...'
+        // Read lines until 'bestmove ...'
         string best = null, line;
         while ((line = _stdout.ReadLine()) != null)
         {
@@ -270,7 +270,7 @@ public class StockfishClient : MonoBehaviour
     {
         string cmd = !string.IsNullOrEmpty(fen) ? $"position fen {fen}" : "position startpos";
         if (!string.IsNullOrEmpty(moveHistory)) cmd += " moves " + moveHistory.Trim();
-        UnityEngine.Debug.Log($"[SF SYNC] {cmd}");
+        DLog.EditorAndDev($"[SF SYNC] {cmd}");
         _stdin.WriteLine(cmd);
         _stdin.Flush();
     }

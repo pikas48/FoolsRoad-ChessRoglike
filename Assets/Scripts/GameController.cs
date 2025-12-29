@@ -78,9 +78,9 @@ public class GameController : MonoBehaviour
     #endregion
     //
     #region HELPERS - Helper variables and references
-    [Header("Debug (Read-only)")] // Inspector header for debug info
+    [Header("(Read-only)")] // Inspector header info
     [Tooltip("Mirrors LastMoveCaptured at runtime")]
-    [SerializeField] private bool lastMoveCapturedInspector; // Inspector mirror for debugging
+    [SerializeField] private bool lastMoveCapturedInspector; // Inspector mirror
     [Header("Move Highlight")] // Inspector header
     public GameObject MoveHighlightPrefab; // Prefab for highlighting valid moves
     private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlight objects
@@ -315,7 +315,7 @@ public class GameController : MonoBehaviour
         StockfishAI.ApplyVariantForBoard(this, fenToSync: fen, moveHistory: null);
 
         // Log before/after so you can see if it actually switched
-        Debug.Log($"[SyncEngineNow] variantPreview={preview} -> engineNow={StockfishAI.CurrentVariant} | turn={(WhiteTurn ? "w" : "b")} | FEN={fen}");
+        DLog.EditorAndDev($"[SyncEngineNow] variantPreview={preview} -> engineNow={StockfishAI.CurrentVariant} | turn={(WhiteTurn ? "w" : "b")} | FEN={fen}");
     }
     private bool IsPawn(PieceController pc)
     {
@@ -447,11 +447,6 @@ public class GameController : MonoBehaviour
         {
             Vector3 target = new Vector3(square.position.x, square.position.y, from.z);
             if (!square.CompareTag("Board")) continue;
-            /* the one above or to ignore the middle `square` at 0,0
-            if (Mathf.Approximately(square.position.x, 0f) &&
-            Mathf.Approximately(square.position.y, 0f))
-            continue;
-            */
             // First: is the move shape/rules-valid?
             if (!pc.ValidateMovement(from, target, out _)) continue;
 
@@ -526,7 +521,7 @@ public class GameController : MonoBehaviour
     // Try special HdogP move for BmKing
     void TryHdogPMove()
     {
-        Debug.Log("[HdogP] Trying to trigger synergy...");
+        DLog.EditorAndDev("[HdogP] Trying to trigger synergy...");
         // 1. Find White BmK
         Transform whiteKing = WhitePieces.transform
             .Cast<Transform>()
@@ -535,10 +530,10 @@ public class GameController : MonoBehaviour
         if (whiteKing == null)
         {
             // No BmK = no special move
-            Debug.Log("[HdogP] No BmKing found on board!");
+            DLog.EditorAndDev("[HdogP] No BmKing found on board!");
             return;
         }
-        Debug.Log($"[HdogP] Found BmKing at {whiteKing.position}");
+        DLog.EditorAndDev($"[HdogP] Found BmKing at {whiteKing.position}");
 
         // 2. Find all active HdogP
         var hdogs = WhitePieces.transform
@@ -548,10 +543,10 @@ public class GameController : MonoBehaviour
 
         if (hdogs.Count == 0)
         {
-            Debug.Log("[HdogP] No active HdogP pieces found!");
+            DLog.EditorAndDev("[HdogP] No active HdogP pieces found!");
             return;
         }
-        Debug.Log($"[HdogP] Found {hdogs.Count} HdogP pieces.");
+        DLog.EditorAndDev($"[HdogP] Found {hdogs.Count} HdogP pieces.");
 
         // 3. Get king's grid coords
         int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinCoord);
@@ -578,10 +573,10 @@ public class GameController : MonoBehaviour
 
         if (potentialSquares.Count == 0)
         {
-            Debug.Log("[HdogP] No empty adjacent squares next to BmKing!");
+            DLog.EditorAndDev("[HdogP] No empty adjacent squares next to BmKing!");
             return;
         }
-        Debug.Log($"[HdogP] {potentialSquares.Count} empty squares available next to BmKing.");
+        DLog.EditorAndDev($"[HdogP] {potentialSquares.Count} empty squares available next to BmKing.");
         // 5. Randomly select one HdogP
         var chosenHdog = hdogs[Random.Range(0, hdogs.Count)];
         var chosenPC = chosenHdog.GetComponent<PieceController>();
@@ -592,19 +587,19 @@ public class GameController : MonoBehaviour
         foreach (var targetCoord in shuffledSquares)
         {
             Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenHdog.position.z);
-            Debug.Log($"[HdogP] Trying move to {targetWorld}");
+            DLog.EditorAndDev($"[HdogP] Trying move to {targetWorld}");
 
             // Validate ignoring check
             GameObject dummy;
             chosenPC.AllowSynergyMove = true;
             if (!chosenPC.ValidateMovement(chosenHdog.position, targetWorld, out dummy, excludeCheck: true))
             {
-                Debug.Log("[HdogP] Movement not valid (even ignoring check).");
+                DLog.EditorAndDev("[HdogP] Movement not valid (even ignoring check).");
                 chosenPC.AllowSynergyMove = false;
                 continue;
             }
             chosenPC.AllowSynergyMove = false;
-            Debug.Log("[HdogP] Simulating move to test king safety.");
+            DLog.EditorAndDev("[HdogP] Simulating move to test king safety.");
             // Simulate move to test if both kings safe
             Vector3 oldPos = chosenHdog.position;
             chosenHdog.position = targetWorld;
@@ -636,21 +631,17 @@ public class GameController : MonoBehaviour
 
             if (whiteKingInCheck || blackKingInCheck)
             {
-                Debug.Log("[HdogP] Move rejected—would leave a king in check.");
+                DLog.EditorAndDev("[HdogP] Move rejected—would leave a king in check.");
                 continue;
             }
 
             // Only proceed if both kings safe
             if (!whiteKingInCheck && !blackKingInCheck)
             {
-                // Execute real move
-                /*chosenPC.ForceInstantMove = true;
-                chosenPC.MovePiece(targetWorld);
-                chosenPC.ForceInstantMove = false;*/
                 chosenPC.AllowSynergyMove = true;
                 chosenPC.MovePiece(targetWorld);
                 chosenPC.AllowSynergyMove = false;
-                Debug.Log($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
+                DLog.EditorAndDev($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
                 return;
             }
         }
@@ -798,20 +789,20 @@ public class GameController : MonoBehaviour
             newTypeName.Trim().Equals("Queen", System.StringComparison.OrdinalIgnoreCase))
         {
             whiteQueenPromotions++;
-            // Debug.Log($"[Promo] White promoted to Queen. Count={whiteQueenPromotions}");
+            // DLog.EditorAndDev($"[Promo] White promoted to Queen. Count={whiteQueenPromotions}");
         }
     }
     public void RegisterDogRelease(bool isWhite)
     {
         if (!isWhite) return;
         whiteDogsReleased++;
-        // Debug.Log($"[Dogs] Released = {whiteDogsReleased}");
+        // DLog.EditorAndDev($"[Dogs] Released = {whiteDogsReleased}");
     }
     public void RegisterBushPlacement(bool isWhite)
     {
         if (!isWhite) return;
         whiteBushesPlaced++;
-        // Debug.Log($"Bush placed! Total: {whiteBushesPlaced}");
+        // DLog.EditorAndDev($"Bush placed! Total: {whiteBushesPlaced}");
     }
     // Look up a shop prefab by its name in shopPiecePool
     GameObject FindShopPrefabByName(string prefabName)
@@ -892,7 +883,7 @@ public class GameController : MonoBehaviour
 
             if (!prefab)
             {
-                Debug.LogWarning($"[SaveLoad] Shop prefab '{prefabName}' not found in pool – skipping this slot.");
+                DLog.EditorAndDev($"[SaveLoad] Shop prefab '{prefabName}' not found in pool – skipping this slot.");
                 continue;
             }
 
@@ -903,7 +894,7 @@ public class GameController : MonoBehaviour
             Transform holder = slot.transform.Find("PieceHolder");
             if (!holder)
             {
-                Debug.LogWarning("[SaveLoad] PieceHolder child missing on shop slot.");
+                DLog.EditorAndDev("[SaveLoad] PieceHolder child missing on shop slot.");
                 continue;
             }
 
@@ -938,7 +929,7 @@ public class GameController : MonoBehaviour
             isDefendPointReserved = false;
             UpdateCommandButtonsInteractable();
             UpdateCommandPointsUI();
-            Debug.Log("[CP] Reset to 0 (no CommandKing).");
+            DLog.EditorAndDev("[CP] Reset to 0 (no CommandKing).");
             return;
         }
 
@@ -978,13 +969,13 @@ public class GameController : MonoBehaviour
         if (isAttackPointReserved)
         {
             isAttackPointReserved = false;
-            Debug.Log("Attack command cancelled—refunding command point!");
+            DLog.EditorAndDev("Attack command cancelled—refunding command point!");
             UpdateCommandPointsUI();
         }
         if (isDefendPointReserved)
         {
             isDefendPointReserved = false;
-            Debug.Log("Defend command cancelled—refunding command point!");
+            DLog.EditorAndDev("Defend command cancelled—refunding command point!");
             UpdateCommandPointsUI();
         }
         ClearDefendHighlights();
@@ -1076,7 +1067,7 @@ public class GameController : MonoBehaviour
         if (hasUsedCommandThisTurn || !WhiteTurn) return;
         if (CommandPoints <= 0)
         {
-            Debug.Log("No Command Points left!");
+            DLog.EditorAndDev("No Command Points left!");
             return;
         }
 
@@ -1085,7 +1076,7 @@ public class GameController : MonoBehaviour
         hasUsedCommandThisTurn = true;
         UpdateCommandButtonsInteractable();
 
-        Debug.Log("Attack command selected!");
+        DLog.EditorAndDev("Attack command selected!");
         StartCoroutine(HandleCommandKingAttack());
     }
     // Coroutine for handling attack command
@@ -1095,14 +1086,14 @@ public class GameController : MonoBehaviour
         isCancellingCommandMode = false;
         isAttackSelectingPawn = true;
 
-        Debug.Log("Attack command started!");
+        DLog.EditorAndDev("Attack command started!");
         // Find CommandKing on the white side
         var commandKing = WhitePieces.GetComponentsInChildren<PieceController>()
             .FirstOrDefault(p => p.name.Contains("CommandKing"));
 
         if (commandKing == null)
         {
-            Debug.Log("No CommandKing found!");
+            DLog.EditorAndDev("No CommandKing found!");
             yield break;
         }
         PieceController checkingEnemy = null;
@@ -1122,12 +1113,12 @@ public class GameController : MonoBehaviour
         PieceController chosenPawn = null;
         while (chosenPawn == null && !isCancellingCommandMode)
         {
-            Debug.Log("Waiting for player to pick a valid pawn...");
+            DLog.EditorAndDev("Waiting for player to pick a valid pawn...");
 
             yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
             if (isCancellingCommandMode)
             {
-                Debug.Log("Attack cancelled during pawn selection.");
+                DLog.EditorAndDev("Attack cancelled during pawn selection.");
                 yield break;
             }
 
@@ -1144,11 +1135,11 @@ public class GameController : MonoBehaviour
                     var sr = attackChosenPawn.GetComponent<SpriteRenderer>();
                     sr.color = Color.yellow;
 
-                    Debug.Log($"Chosen Pawn: {pc.name} is locked in for attack!");
+                    DLog.EditorAndDev($"Chosen Pawn: {pc.name} is locked in for attack!");
                 }
                 else
                 {
-                    Debug.Log("Can't pick this pawn—it leaves a king in check!");
+                    DLog.EditorAndDev("Can't pick this pawn—it leaves a king in check!");
                     DeselectPiece();
                 }
             }
@@ -1179,12 +1170,12 @@ public class GameController : MonoBehaviour
         PieceController targetEnemy = null;
         while (targetEnemy == null && !isCancellingCommandMode)
         {
-            Debug.Log("Waiting for player to pick an enemy adjacent to CommandKing...");
+            DLog.EditorAndDev("Waiting for player to pick an enemy adjacent to CommandKing...");
 
             yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
             if (isCancellingCommandMode)
             {
-                Debug.Log("Attack cancelled during enemy selection.");
+                DLog.EditorAndDev("Attack cancelled during enemy selection.");
                 yield break;
             }
 
@@ -1194,7 +1185,7 @@ public class GameController : MonoBehaviour
             {
                 if (IsAdjacent(commandKing.transform.position, pc.transform.position))
                 {
-                    Debug.Log($"Testing if moving {attackChosenPawn.name} to {pc.name} leaves King in check...");
+                    DLog.EditorAndDev($"Testing if moving {attackChosenPawn.name} to {pc.name} leaves King in check...");
 
                     // Store original states
                     Vector3 pawnOldPos = attackChosenPawn.transform.position;
@@ -1222,7 +1213,7 @@ public class GameController : MonoBehaviour
 
                     if (ourKingInCheck || enemyKingInCheck)
                     {
-                        Debug.Log("Move would leave a king in check! Can't pick this enemy!");
+                        DLog.EditorAndDev("Move would leave a king in check! Can't pick this enemy!");
                         continue;
                     }
 
@@ -1231,7 +1222,7 @@ public class GameController : MonoBehaviour
                 }
                 else
                 {
-                    Debug.Log("Enemy not adjacent to CommandKing!");
+                    DLog.EditorAndDev("Enemy not adjacent to CommandKing!");
                 }
             }
             DeselectPiece();
@@ -1239,7 +1230,7 @@ public class GameController : MonoBehaviour
         // 3. Capture the enemy with the pawn
         if (chosenPawn != null && targetEnemy != null)
         {
-            Debug.Log($">>> Moving pawn {chosenPawn.name} to capture {targetEnemy.name}");
+            DLog.EditorAndDev($">>> Moving pawn {chosenPawn.name} to capture {targetEnemy.name}");
 
             chosenPawn.MovePiece(targetEnemy.transform.position, force: true);
             if (isAttackPointReserved)
@@ -1286,7 +1277,7 @@ public class GameController : MonoBehaviour
         if (hasUsedCommandThisTurn || !WhiteTurn) return;
         if (CommandPoints <= 0)
         {
-            Debug.Log("No Command Points left!");
+            DLog.EditorAndDev("No Command Points left!");
             return;
         }
 
@@ -1295,7 +1286,7 @@ public class GameController : MonoBehaviour
         hasUsedCommandThisTurn = true;
         UpdateCommandButtonsInteractable();
 
-        Debug.Log("Defend command selected!");
+        DLog.EditorAndDev("Defend command selected!");
         StartCoroutine(HandleCommandKingDefend());
     }
     // Coroutine for handling defend command
@@ -1305,7 +1296,7 @@ public class GameController : MonoBehaviour
         isCancellingCommandMode = false;
         isDefendSelectingPawn = true;
 
-        Debug.Log("Defend mode started!");
+        DLog.EditorAndDev("Defend mode started!");
 
         // 1) Find CommandKing (exact names; includes UP variant)
         var commandKing = WhitePieces.GetComponentsInChildren<PieceController>()
@@ -1316,7 +1307,7 @@ public class GameController : MonoBehaviour
             });
         if (commandKing == null)
         {
-            Debug.Log("No CommandKing found!");
+            DLog.EditorAndDev("No CommandKing found!");
             yield break;
         }
         bool isUPCmd = CleanName(commandKing.name) == "UPCommandKing";
@@ -1341,10 +1332,10 @@ public class GameController : MonoBehaviour
             }
             if (checkingEnemy == null)
             {
-                Debug.Log("No valid checking enemy found!");
+                DLog.EditorAndDev("No valid checking enemy found!");
                 yield break;
             }
-            Debug.Log("Enemy in check detected: " + checkingEnemy.name);
+            DLog.EditorAndDev("Enemy in check detected: " + checkingEnemy.name);
         }
 
         // 3) Let player pick a pawn (same as before)
@@ -1358,7 +1349,7 @@ public class GameController : MonoBehaviour
             {
                 defendChosenPawn = pc;
                 SelectedPiece = null;
-                Debug.Log("Pawn selected for defense: " + pc.name);
+                DLog.EditorAndDev("Pawn selected for defense: " + pc.name);
             }
             else
             {
@@ -1403,7 +1394,7 @@ public class GameController : MonoBehaviour
 
             if (allowedCoords.Count == 0)
             {
-                Debug.Log("No adjacent empty squares around UPCommandKing.");
+                DLog.EditorAndDev("No adjacent empty squares around UPCommandKing.");
                 yield break;
             }
         }
@@ -1432,7 +1423,7 @@ public class GameController : MonoBehaviour
 
             if (allowedCoords.Count == 0)
             {
-                Debug.Log("No valid blocking squares found.");
+                DLog.EditorAndDev("No valid blocking squares found.");
                 yield break;
             }
         }
@@ -1450,7 +1441,7 @@ public class GameController : MonoBehaviour
 
             if (clickedCoord == pawnCoord)
             {
-                Debug.Log("Can't select your own current tile.");
+                DLog.EditorAndDev("Can't select your own current tile.");
                 continue;
             }
 
@@ -1459,14 +1450,14 @@ public class GameController : MonoBehaviour
         }
         if (!selectedCoord.HasValue) yield break;
 
-        Debug.Log($"Target square chosen for defense at coord: {selectedCoord.Value}");
+        DLog.EditorAndDev($"Target square chosen for defense at coord: {selectedCoord.Value}");
 
         // 6) Ensure target is empty (redundant for UP branch, but safe)
         Vector3 snappedTarget = ChessUtils.CoordToWorld(selectedCoord.Value, defendChosenPawn.transform.position.z);
         var occupant = GetPieceOnPosition(snappedTarget.x, snappedTarget.y);
         if (occupant != null)
         {
-            Debug.Log("Defend move target is occupied. Aborting.");
+            DLog.EditorAndDev("Defend move target is occupied. Aborting.");
             yield break;
         }
 
@@ -1486,7 +1477,7 @@ public class GameController : MonoBehaviour
             bool wouldCheckEnemyKing = DoesPawnThreatenEnemyKing(defendChosenPawn, enemyKing, snappedTarget);
             if (wouldCheckEnemyKing)
             {
-                Debug.Log("Invalid defend move: would check the enemy king after moving!");
+                DLog.EditorAndDev("Invalid defend move: would check the enemy king after moving!");
                 defendChosenPawn.transform.position = pawnOldPos;
                 ShowOrder();
                 yield break;
@@ -1498,7 +1489,7 @@ public class GameController : MonoBehaviour
 
         if (ourKingInCheck || enemyKingInCheck)
         {
-            Debug.Log("Invalid move: would leave king in check.");
+            DLog.EditorAndDev("Invalid move: would leave king in check.");
             ShowOrder();
             yield break;
         }
@@ -1523,7 +1514,7 @@ public class GameController : MonoBehaviour
             defendChosenPawn = null;
         }
 
-        Debug.Log("Defend action completed!");
+        DLog.EditorAndDev("Defend action completed!");
         EndTurn();
     }
     #endregion
@@ -1593,7 +1584,7 @@ public class GameController : MonoBehaviour
     {
         if (!CanUseBushNow())
         {
-            Debug.Log("Cannot set hiding spot now (turn/shop/uses/class gate).");
+            DLog.EditorAndDev("Cannot set hiding spot now (turn/shop/uses/class gate).");
             UpdateBushUsesUI();
             return;
         }
@@ -1603,7 +1594,7 @@ public class GameController : MonoBehaviour
 
         if (survKing == null || survKing.IsInCheck(survKing.transform.position))
         {
-            Debug.Log("Cannot set hiding spot — SurvKing missing or in check.");
+            DLog.EditorAndDev("Cannot set hiding spot — SurvKing missing or in check.");
             return;
         }
 
@@ -1639,7 +1630,7 @@ public class GameController : MonoBehaviour
                 Vector3 snappedPos = ChessUtils.CoordToWorld(coord, -0.5f);
                 if (!IsWithinBoardBounds(snappedPos))
                 {
-                    Debug.Log("Clicked outside board bounds for hiding bush.");
+                    DLog.EditorAndDev("Clicked outside board bounds for hiding bush.");
                     yield return null;
                     continue;
                 }        
@@ -1658,7 +1649,7 @@ public class GameController : MonoBehaviour
                 }
                 else
                 {
-                    Debug.Log("Can't place hiding bush on occupied tile.");
+                    DLog.EditorAndDev("Can't place hiding bush on occupied tile.");
                 }
             }
             yield return null;
@@ -1671,7 +1662,7 @@ public class GameController : MonoBehaviour
         isHidingSpotMode = false;
         CancelHidingButton.gameObject.SetActive(false);
         SetHidingSpotButton.gameObject.SetActive(true);
-        Debug.Log("Hiding spot mode cancelled.");
+        DLog.EditorAndDev("Hiding spot mode cancelled.");
     }
     public void ClearHidingBushesOnShop(bool resetUses = false)
     {
@@ -1838,7 +1829,7 @@ public class GameController : MonoBehaviour
     {
         if (!HasAnyVetNow() || remainingVetHeals <= 0 || !WhiteTurn)
         {
-            Debug.Log("[VetQ] Heal not available right now.");
+            DLog.EditorAndDev("[VetQ] Heal not available right now.");
             return;
         }
 
@@ -1856,7 +1847,7 @@ public class GameController : MonoBehaviour
 
         if (reviveTargets.Count == 0)
         {
-            Debug.Log("[VetQ] Nothing to heal.");
+            DLog.EditorAndDev("[VetQ] Nothing to heal.");
             // still consume a use? usually no—so we skip.
             OnVetCancel();
             return;
@@ -1882,12 +1873,12 @@ public class GameController : MonoBehaviour
             }
             else
             {
-                Debug.LogWarning("[VetQ] No free spawn tiles remaining; some pieces could not be revived.");
+                DLog.EditorAndDev("[VetQ] No free spawn tiles remaining; some pieces could not be revived.");
                 break;
             }
         }
 
-        Debug.Log($"[VetQ] Healed {spawned}/{reviveTargets.Count} captured pieces.");
+        DLog.EditorAndDev($"[VetQ] Healed {spawned}/{reviveTargets.Count} captured pieces.");
 
         // Consume use, close menu, end turn
         remainingVetHeals = Mathf.Max(remainingVetHeals - 1, 0);
@@ -2031,7 +2022,7 @@ public class GameController : MonoBehaviour
         isReleaseMode = false;
         DestroyDogGhost();
         if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
-        Debug.Log("[CageR] Release mode cancelled.");
+        DLog.EditorAndDev("[CageR] Release mode cancelled.");
     }
     public void OnReleaseDoggos()
     {
@@ -2049,13 +2040,13 @@ public class GameController : MonoBehaviour
     bool DebugWhyCantRelease(string ctx)
     {
         bool ok = true;
-        if (!WhiteTurn) { Debug.Log($"[{ctx}] blocked: not White turn."); ok = false; }
-        if (IsInShopPhase) { Debug.Log($"[{ctx}] blocked: in shop."); ok = false; }
-        if (!HasAnyCagerNow()) { Debug.Log($"[{ctx}] blocked: no cager alive."); ok = false; }
-        if (remainingReleaseUses <= 0) { Debug.Log($"[{ctx}] blocked: no remaining uses."); ok = false; }
-        if (isReleaseMode) { Debug.Log($"[{ctx}] blocked: already in release mode."); ok = false; }
-        if (isTrapPlacementMode) { Debug.Log($"[{ctx}] blocked: trap placement active."); ok = false; }
-        if (isHidingSpotMode) { Debug.Log($"[{ctx}] blocked: bush placement active."); ok = false; }
+        if (!WhiteTurn) { DLog.EditorAndDev($"[{ctx}] blocked: not White turn."); ok = false; }
+        if (IsInShopPhase) { DLog.EditorAndDev($"[{ctx}] blocked: in shop."); ok = false; }
+        if (!HasAnyCagerNow()) { DLog.EditorAndDev($"[{ctx}] blocked: no cager alive."); ok = false; }
+        if (remainingReleaseUses <= 0) { DLog.EditorAndDev($"[{ctx}] blocked: no remaining uses."); ok = false; }
+        if (isReleaseMode) { DLog.EditorAndDev($"[{ctx}] blocked: already in release mode."); ok = false; }
+        if (isTrapPlacementMode) { DLog.EditorAndDev($"[{ctx}] blocked: trap placement active."); ok = false; }
+        if (isHidingSpotMode) { DLog.EditorAndDev($"[{ctx}] blocked: bush placement active."); ok = false; }
         return ok;
     }
     bool IsAdjacentToAnyCager(Vector2Int coord)
@@ -2141,7 +2132,7 @@ public class GameController : MonoBehaviour
 
         if (remainingReleaseUses <= 0 || placementsLeftThisActivation <= 0)
         {
-            Debug.Log("[CageR] Preflight failed: no uses or placements.");
+            DLog.EditorAndDev("[CageR] Preflight failed: no uses or placements.");
             isReleaseMode = false;
             if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
             ShowCageOptions();
@@ -2215,7 +2206,7 @@ public class GameController : MonoBehaviour
 
                 if (HdogPawnPrefab == null)
                 {
-                    Debug.LogWarning("[CageR] HdogPawnPrefab not assigned!");
+                    DLog.EditorAndDev("[CageR] HdogPawnPrefab not assigned!");
                     DestroyDogGhost();
                     if (ReleaseCancelButton) ReleaseCancelButton.gameObject.SetActive(false);
                     ShowCageOptions();
@@ -2449,7 +2440,7 @@ public class GameController : MonoBehaviour
             {
                 if (remainingTrapUses <= 0)
                 {
-                    Debug.Log("No trap uses left.");
+                    DLog.EditorAndDev("No trap uses left.");
                     break;
                 }
                 if (_selectedTrapType == TrapType.Root)
@@ -2519,7 +2510,7 @@ public class GameController : MonoBehaviour
                 mover.ApplyRoot(2);
                 Destroy(t);
                 activeRootTraps.RemoveAt(i);
-                Debug.Log($"Root trap triggered on {mover.name} for 1 turn.");
+                DLog.EditorAndDev($"Root trap triggered on {mover.name} for 1 turn.");
                 return true;
             }
         }
@@ -2546,7 +2537,7 @@ public class GameController : MonoBehaviour
                 skipNextAICallToEndTurn = true;
                 DeselectPiece();
                 EndTurn();
-                Debug.Log($"Kill trap triggered: {mover.name} removed.");
+                DLog.EditorAndDev($"Kill trap triggered: {mover.name} removed.");
                 return true;
             }
         }
@@ -2803,13 +2794,13 @@ public class GameController : MonoBehaviour
 
             if (!TryWorldToBoard(t.position, out int f, out int r))
             {
-                Debug.LogWarning($"FEN: {t.name} at {t.position} is off-board → skipped.");
+                DLog.EditorAndDev($"FEN: {t.name} at {t.position} is off-board → skipped.");
                 return;
             }
             var pc = t.GetComponent<PieceController>();
             if (pc == null)
             {
-                Debug.LogWarning($"FEN: {t.name} has no PieceController → skipped.");
+                DLog.EditorAndDev($"FEN: {t.name} has no PieceController → skipped.");
                 return;
             }
             char code;
@@ -2819,17 +2810,17 @@ public class GameController : MonoBehaviour
             }
             catch (System.Exception ex)
             {
-                Debug.LogError($"FEN: Unrecognized piece “{pc.name}” → {ex.Message} → skipped.");
+                DLog.EditorAndDev($"FEN: Unrecognized piece “{pc.name}” → {ex.Message} → skipped.");
                 return;
             }
             if (!IsAllowedFenPiece(code))
             {
-                Debug.LogError($"FEN: Mapper returned invalid code '{code}' for {pc.name} → skipped.");
+                DLog.EditorAndDev($"FEN: Mapper returned invalid code '{code}' for {pc.name} → skipped.");
                 return;
             }
             if (grid[r, f] != null)
             {
-                Debug.LogWarning($"FEN: Square conflict at {f},{r} → overwriting {grid[r, f]} with {code}.");
+                DLog.EditorAndDev($"FEN: Square conflict at {f},{r} → overwriting {grid[r, f]} with {code}.");
             }
             grid[r, f] = code;
         }
@@ -2996,14 +2987,14 @@ public class GameController : MonoBehaviour
             var allowed = BuildAllowedBlackMoves();
             if (allowed.Count == 0)
             {
-                Debug.Log("Black has no legal replies—game over.");
+                DLog.EditorAndDev("Black has no legal replies—game over.");
                 Checkmate(); // or stalemate 
                 yield break;
             }
             allowed = StockfishAI.FilterMovesEngineLegal(StartingFEN, allowed);
             if (allowed.Count == 0)
             {
-                Debug.Log("No engine-legal replies from this FEN—game over.");
+                DLog.EditorAndDev("No engine-legal replies from this FEN—game over.");
                 Checkmate(); // or stalemate
                 yield break;
             }
@@ -3015,14 +3006,14 @@ public class GameController : MonoBehaviour
             }
             catch (System.Exception ex)
             {
-                Debug.LogWarning($"Stockfish exception: {ex.Message}");
+                DLog.EditorAndDev($"Stockfish exception: {ex.Message}");
                 EndTurn();
                 yield break;
             }
 
             if (string.IsNullOrEmpty(best) || best == "(none)")
             {
-                Debug.Log("Black has no legal replies—game over.");
+                DLog.EditorAndDev("Black has no legal replies—game over.");
                 Checkmate();
                 yield break;
             }
@@ -3037,10 +3028,10 @@ public class GameController : MonoBehaviour
             if (fromT == null)
             {
                 aiRetries++;
-            Debug.LogWarning($"[DoAIMove] Engine said {fromSq}->{toSq} but no Black piece on {fromSq}; retry #{aiRetries}");
+            DLog.EditorAndDev($"[DoAIMove] Engine said {fromSq}->{toSq} but no Black piece on {fromSq}; retry #{aiRetries}");
             if (aiRetries >= MAX_AI_RETRIES)
                 {
-                    Debug.LogError($"[DoAIMove] Too many failures on FEN {StartingFEN}");
+                    DLog.EditorAndDev($"[DoAIMove] Too many failures on FEN {StartingFEN}");
                     EndTurn();
                     yield break;
                 }
@@ -3068,10 +3059,10 @@ public class GameController : MonoBehaviour
                 }
 
                 aiRetries++;
-                Debug.LogWarning($"Engine returned illegal/unsafe move {best}, retry #{aiRetries}; trying again…");
+                DLog.EditorAndDev($"Engine returned illegal/unsafe move {best}, retry #{aiRetries}; trying again…");
                 if (aiRetries >= MAX_AI_RETRIES)
                 {
-                    Debug.LogError($"[DoAIMove] Invalid after {aiRetries} retries — FEN {StartingFEN}");
+                    DLog.EditorAndDev($"[DoAIMove] Invalid after {aiRetries} retries — FEN {StartingFEN}");
                     EndTurn();
                     yield break;
                 }
@@ -3099,7 +3090,7 @@ public class GameController : MonoBehaviour
             }
             if (!moved)
             {
-                Debug.LogError($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
+                DLog.EditorAndDev($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
                 EndTurn(); 
                 yield break;
             }
@@ -3109,7 +3100,7 @@ public class GameController : MonoBehaviour
                 StartCoroutine(AIFXTeleportFallback(pc, target));
             }
 
-            Debug.Log($"[AI Move] {fromT.name} {fromSq}→{toSq}");
+            DLog.EditorAndDev($"[AI Move] {fromT.name} {fromSq}→{toSq}");
             // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
             while (pc != null && pc.IsMoving())
                 yield return null;
@@ -3307,13 +3298,13 @@ public class GameController : MonoBehaviour
     {
         if (WhiteTurn && IsBlackOnlyKingRemaining())
         {
-            Debug.Log("Black has only the King left — triggering checkmate.");
+            DLog.EditorAndDev("Black has only the King left — triggering checkmate.");
             CheckmateByValue(true); // White wins
             return;
         }
         if (!WhiteTurn && IsWhiteOnlyKingRemaining())
         {
-            Debug.Log("White has only the King left — triggering checkmate.");
+            DLog.EditorAndDev("White has only the King left — triggering checkmate.");
             CheckmateByValue(false); // Black wins
             return;
         }
@@ -3348,7 +3339,7 @@ public class GameController : MonoBehaviour
             .FirstOrDefault(t => t.name.Contains("King") && t.tag == (WhiteTurn ? "White" : "Black"));
         if (kingT == null)
         {
-            Debug.LogError($"EndTurn: {(WhiteTurn ? "White" : "Black")} King not found!");
+            DLog.EditorAndDev($"EndTurn: {(WhiteTurn ? "White" : "Black")} King not found!");
             return;
         }
         Transform enemyRoot = WhiteTurn ? BlackPieces.transform : WhitePieces.transform;
@@ -3359,7 +3350,7 @@ public class GameController : MonoBehaviour
                 t.GetComponent<PieceController>()
                  .ValidateMovement(t.position, kingT.position, out _, true));
         if (attacker != null)
-            Debug.Log($"{(WhiteTurn ? "White" : "Black")} King is in check by: {attacker.name}");
+            DLog.EditorAndDev($"{(WhiteTurn ? "White" : "Black")} King is in check by: {attacker.name}");
         // If it’s Black’s turn, hand off to AI and skip stalemate logic
         if (!WhiteTurn)
         {
@@ -3405,7 +3396,7 @@ public class GameController : MonoBehaviour
                 // if Defend can legally resolve the check, don't call Checkmate yet
                 if (WhiteTurn && CanResolveCheckWithDefend())
                 {
-                    Debug.Log("[Defend] Check detected, but Defend order can resolve it — not checkmate.");
+                    DLog.EditorAndDev("[Defend] Check detected, but Defend order can resolve it — not checkmate.");
                 }
                 else
                 {
@@ -3592,8 +3583,8 @@ public class GameController : MonoBehaviour
     public GameObject StaleMate;
     void Checkmate()
     {
-        Debug.Log("Checkmate!");
-        int MateReward = 3;
+        DLog.EditorAndDev("Checkmate!");
+        int MateReward = GetMateReward(ProgressTracker.BattleCount);
         ProgressTracker.Coins += MateReward;
         if (!WhiteTurn)
         {
@@ -3612,7 +3603,7 @@ public class GameController : MonoBehaviour
     }
     void CheckmateByValue(bool whiteWins)
     {
-        Debug.Log("Checkmate (explicit)!");
+        DLog.EditorAndDev("Checkmate (explicit)!");
 
         if (whiteWins)
         {
@@ -3646,7 +3637,7 @@ public class GameController : MonoBehaviour
                 StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
             }
         }
-        Debug.Log("Stalemate!");
+        DLog.EditorAndDev("Stalemate!");
     }
     IEnumerator PlayCheckmateThenLoad(string sceneName)
     {
@@ -3698,7 +3689,7 @@ public class GameController : MonoBehaviour
     {
         TryUnlockWinAchievements();
         IsInShopPhase = true;
-        Debug.Log("Going to shop phase...");
+        DLog.DevOnly("Going to shop phase...");
         ClearHidingBushesOnShop(true);
         ClearRootTraps(true);
         RecomputeTrapUses(refill: true);
@@ -4089,7 +4080,7 @@ public class GameController : MonoBehaviour
             .Cast<Transform>()
             .Where(t => !t.name.Contains("King") && t.gameObject.activeSelf)
             .Sum(t => GetPieceValue(t.gameObject));
-        Debug.Log($"[RandomSetup] White total = {whiteMaterial}, Black total = {blackMaterial}");
+        DLog.EditorAndDev($"[RandomSetup] White total = {whiteMaterial}, Black total = {blackMaterial}");
         // —— CLEANUP ——  
         DeselectPiece();
         SelectedPiece = null;
@@ -4160,7 +4151,7 @@ public class GameController : MonoBehaviour
         var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
         if (nonKingPrefabs.Count == 0)
         {
-            Debug.LogWarning("[SetupBlackByBattleValue] No non-king prefabs available.");
+            DLog.EditorAndDev("[SetupBlackByBattleValue] No non-king prefabs available.");
             return;
         }
         int maxPieces = Mathf.Min(blackSquares.Count, 64); // don't place more pieces than open squares
@@ -4200,7 +4191,7 @@ public class GameController : MonoBehaviour
         }
         if (bestCombo == null || bestSumSoFar <= 0)
         {
-            Debug.LogWarning($"[SetupBlackByBattleValue] No piece combo found for value {targetValue} (best ≤ target was {bestSumSoFar}).");
+            DLog.EditorAndDev($"[SetupBlackByBattleValue] No piece combo found for value {targetValue} (best ≤ target was {bestSumSoFar}).");
             return;
         }
         // Place the first generated non-king piece at the safeguard square (in front of king)
@@ -4248,26 +4239,56 @@ public class GameController : MonoBehaviour
         var table = new Dictionary<int, int>
         {
         { 0, 3 },
-         { 1, 6 },
-          { 2, 9 },
-           { 3, 12 },
-            { 4, 15 },
-        { 5, 19 },
-         { 6, 23 },
-          { 7, 27 },
-           { 8, 31 },
-            { 9, 35 },
-        {10, 40 },
-         {11, 45 },
-          {12, 50 },
-           {13, 55 },
-            {14, 60 },
-        {15, 66 },
+         { 1, 5 },
+          { 2, 7 },
+           { 3, 9 },
+            { 4, 11 },
+        { 5, 13 },
+         { 6, 15 },
+          { 7, 17 },
+           { 8, 19 },
+            { 9, 21 },
+        {10, 24 },
+         {11, 27 },
+          {12, 30 },
+           {13, 33 },
+            {14, 36 },
+        {15, 39 },
         };
         if (battleCount <= 15) return table[battleCount];
-        if (battleCount <= 22 && battleCount >=16) return 66 + (battleCount - 15) * 6;
-        if (battleCount <= 34 && battleCount >=23) return 90 + (battleCount - 23) * 7;
-        return 120 + (battleCount - 34) * 8;
+        if (battleCount <= 24 && battleCount >=16) return 66 + (battleCount - 15) * 3;
+        if (battleCount <= 34 && battleCount >=25) return 90 + (battleCount - 23) * 4;
+        return 120 + (battleCount - 34) * 5;
+    }
+    int GetBattleReward(int battleCount)
+    {
+        if (battleCount >= 0 && battleCount <= 4)
+            return 2;
+        else if (battleCount >= 5 && battleCount <= 9)
+            return 2;
+        else if (battleCount >= 10 && battleCount <= 14)
+            return 3;
+        else if (battleCount >= 15 && battleCount <= 24)
+            return 3;
+            else if (battleCount >= 25 && battleCount <= 34)
+            return 4;
+        else
+            return 5;
+    }
+    int GetMateReward(int battleCount)
+    {
+        if (battleCount >= 0 && battleCount <= 4)
+            return 2;
+        else if (battleCount >= 5 && battleCount <= 9)
+            return 3;
+        else if (battleCount >= 10 && battleCount <= 14)
+            return 3;
+        else if (battleCount >= 15 && battleCount <= 24)
+            return 4;
+        else if (battleCount >= 25 && battleCount <= 34)
+            return 4;
+        else
+            return 5;
     }
     void Update()
     {
@@ -4342,14 +4363,14 @@ public class GameController : MonoBehaviour
 
         WhiteLayoutStorage.SaveLayout(battleNumber, layout);
 
-        Debug.Log($"[SAVE] Layout_{battleNumber} saved with {layout.whitePieces.Count} pieces.");
+        DLog.DevOnly($"[SAVE] Layout_{battleNumber} saved with {layout.whitePieces.Count} pieces.");
     }
     private Coroutine instantiateWhiteCo;
     public void LoadWhiteLayout(BoardLayout layout, int battleNumber)
     {
         if (layout == null)
         {
-            Debug.LogWarning("[LOAD] Provided BoardLayout is null.");
+            DLog.EditorAndDev("[LOAD] Provided BoardLayout is null.");
             return;
         }
 
@@ -4366,7 +4387,7 @@ public class GameController : MonoBehaviour
     {
         if (!WhiteLayoutStorage.TryLoadLayout(battleNumber, out var layout) || layout == null)
         {
-            Debug.LogWarning($"[LOAD] Layout_{battleNumber} is empty or missing.");
+            DLog.EditorAndDev($"[LOAD] Layout_{battleNumber} is empty or missing.");
             return;
         }
 
@@ -4419,11 +4440,11 @@ public class GameController : MonoBehaviour
             }
             else
             {
-                Debug.LogWarning($"[LOAD] Missing prefab: {data.prefabName}");
+                DLog.EditorAndDev($"[LOAD] Missing prefab: {data.prefabName}");
             }
         }
 
-        Debug.Log($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
+        DLog.DevOnly($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
     }
     void EnsurePieceControllerRefsAssigned()
     {
@@ -4452,7 +4473,7 @@ public class GameController : MonoBehaviour
     {
         if (!IsInShopPhase)
         {
-            Debug.Log("[Save] You can only save during the shop phase.");
+            DLog.EditorAndDev("[Save] You can only save during the shop phase.");
             return;
         }
 
@@ -4462,7 +4483,7 @@ public class GameController : MonoBehaviour
     {
         if (!IsInShopPhase)
         {
-            Debug.Log("[Load] You can only load during the shop phase.");
+            DLog.EditorAndDev("[Load] You can only load during the shop phase.");
             return;
         }
 
@@ -4571,15 +4592,6 @@ public class GameController : MonoBehaviour
             UpdateCoinUI();
         }
     }
-    int GetBattleReward(int battleCount)
-    {
-        if (battleCount >= 0 && battleCount <= 4)
-            return 4;
-        else if (battleCount >= 5 && battleCount <= 9)
-            return 5;
-        else
-            return 6;
-    }
     public void OnShopTabClicked()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);
@@ -4632,7 +4644,7 @@ public class GameController : MonoBehaviour
         // Check coins
         if (ProgressTracker.Coins < cost)
         {
-            Debug.Log("[Shop] Not enough coins to reroll.");
+            DLog.EditorAndDev("[Shop] Not enough coins to reroll.");
             return;
         }
 
@@ -4647,7 +4659,7 @@ public class GameController : MonoBehaviour
 
         UpdateCoinUI();
 
-        Debug.Log($"[Shop] Rerolled {currentShopMode} shop for {cost} coins.");
+        DLog.EditorAndDev($"[Shop] Rerolled {currentShopMode} shop for {cost} coins.");
     }
     [SerializeField] public TMPro.TextMeshProUGUI rerollButtonText;
     public void UpdateRerollButtonLabel()
@@ -4733,7 +4745,7 @@ public class GameController : MonoBehaviour
             Transform holder = slot.transform.Find("PieceHolder");
             if (holder == null)
             {
-                Debug.LogWarning("PieceHolder child not found in shopSlotPrefab!");
+                DLog.EditorAndDev("PieceHolder child not found in shopSlotPrefab!");
                 continue;
             }
             GameObject newPiece = Instantiate(prefab, holder);
@@ -4742,7 +4754,7 @@ public class GameController : MonoBehaviour
             newPiece.transform.localPosition = Vector3.zero;
             newPiece.transform.localScale = prefab.transform.localScale;
             newPiece.SetActive(false);
-            Debug.Log("Shop piece: " + newPiece.name);
+            DLog.DevOnly("Shop piece: " + newPiece.name);
         }
         StartCoroutine(PlayBurnRevealSequence());
     }
@@ -4934,7 +4946,7 @@ public class GameController : MonoBehaviour
 
         if (candidates.Count == 0)
         {
-            Debug.LogWarning("[UpgradeShop] No eligible upgrade entries for current board/king.");
+            DLog.EditorAndDev("[UpgradeShop] No eligible upgrade entries for current board/king.");
             if (rerollButton) rerollButton.gameObject.SetActive(false);
             return;
         }
@@ -4970,7 +4982,7 @@ public class GameController : MonoBehaviour
         if (idx >= 0)
         {
             ProgressTracker.UnlockClass(idx);
-            Debug.Log($"[Unlocks] Unlocked start class index {idx} by choosing {n}.");
+            DLog.EditorAndDev($"[Unlocks] Unlocked start class index {idx} by choosing {n}.");
 
             // Design note:
             // - At BattleCount == 4 (end of Act I), this unlocks their chosen MAIN class.
@@ -5067,7 +5079,7 @@ public class GameController : MonoBehaviour
 
             if (targetPiece == null)
             {
-                Debug.LogWarning($"[UpgradeShop] No target piece on board for entry {e.baseName} → skipping card.");
+                DLog.EditorAndDev($"[UpgradeShop] No target piece on board for entry {e.baseName} → skipping card.");
                 continue;
             }
 
@@ -5087,7 +5099,7 @@ public class GameController : MonoBehaviour
             var holder = slot.transform.Find("PieceHolder");
             if (!holder)
             {
-                Debug.LogWarning("PieceHolder missing in shopSlotPrefab!");
+                DLog.EditorAndDev("PieceHolder missing in shopSlotPrefab!");
                 continue;
             }
 
@@ -5147,7 +5159,7 @@ public class GameController : MonoBehaviour
 
                 if (!rebound || !card.HasValidTarget())
                 {
-                    Debug.Log("[UpgradeShop] Despawning card with no valid target (no rebind available).");
+                    DLog.EditorAndDev("[UpgradeShop] Despawning card with no valid target (no rebind available).");
                     toRemove.Add(slot);
                 }
             }
@@ -5194,14 +5206,14 @@ public class GameController : MonoBehaviour
 
                 if (cleanedName.Contains("White King"))
                 {
-                    Debug.Log("King type detected: RegularKing");
+                    DLog.DevOnly("King type detected: RegularKing");
                     return "RegularKing";
                 }                    
-                //Debug.Log("King type detected: " + cleanedName);
+                DLog.DevOnly("King type detected: " + cleanedName);
                 return cleanedName;
             }
         }
-        //Debug.Log("No King found — defaulting to RegularKing");
+        DLog.DevOnly("No King found — defaulting to RegularKing");
         return "RegularKing"; // fallback
     }
     public void ShowShopTabs()

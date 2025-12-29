@@ -13,12 +13,12 @@ public static class SaveSystem
     {
         if (gameController == null)
         {
-            Debug.LogWarning("[Save] No GameController passed to SaveGame.");
+            DLog.EditorAndDev("[Save] No GameController passed to SaveGame.");
             return;
         }
         if (!gameController.IsInShopPhase)
         {
-            Debug.Log("[Save] Ignored: can only save in shop after a battle.");
+            DLog.EditorAndDev("[Save] Ignored: can only save in shop after a battle.");
             return;
         }
         var data = new SaveGameData();
@@ -42,13 +42,13 @@ public static class SaveSystem
     {
         if (gameController == null)
         {
-            Debug.LogWarning("[Load] No GameController passed to LoadGame.");
+            DLog.EditorAndDev("[Load] No GameController passed to LoadGame.");
             return;
         }
         string path = GetSavePath();
         if (!File.Exists(path))
         {
-            Debug.LogWarning("[LOAD] No save file found at " + path);
+            DLog.EditorAndDev("[LOAD] No save file found at " + path);
             return;
         }
 
@@ -56,7 +56,7 @@ public static class SaveSystem
         var data = JsonUtility.FromJson<SaveGameData>(json);
         if (data == null)
         {
-            Debug.LogWarning("[LOAD] Failed to parse save file.");
+            DLog.EditorAndDev("[LOAD] Failed to parse save file.");
             return;
         }
         // --- Progress ---
@@ -72,9 +72,9 @@ public static class SaveSystem
         gameController.UpdateCoinUI();
         if (gameController.openingSequenceController != null)
             gameController.openingSequenceController.UpdateBattleCountDisplay();
-        // --- Shop state (this is what prevents free rerolls) ---
+        // --- Shop state ---
         gameController.RestoreShopStateFromSave(data.shopState);
-        Debug.Log($"[LOAD] Game loaded from {path}");
+        DLog.EditorAndDev($"[LOAD] Game loaded from {path}");
     }
     public static bool HasSave()
     {

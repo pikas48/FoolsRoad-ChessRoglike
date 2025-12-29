@@ -175,11 +175,11 @@ public class OpeningSequenceController : MonoBehaviour
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         if (!ProgressTracker.IsClassUnlocked(index))
         {
-            Debug.Log("[Unlocks] Class is locked.");
+            DLog.EditorAndDev("[Unlocks] Class is locked.");
             return;
         }
         selectedClassIndex = index;
-        Debug.Log("Class selected: " + index); // Log selected class
+        DLog.EditorAndDev("Class selected: " + index); // Log selected class
 
         // Clear current white pieces
         foreach (Transform child in whitePiecesRoot.transform)
@@ -198,7 +198,7 @@ public class OpeningSequenceController : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("Invalid class index: " + selectedClassIndex);
+            DLog.EditorAndDev("Invalid class index: " + selectedClassIndex);
         }
         gameController.SyncEngineNow();
 
@@ -304,12 +304,10 @@ public class OpeningSequenceController : MonoBehaviour
 
         if (!SaveSystem.HasSave())
         {
-            Debug.Log("[Continue] No save file found.");
+            DLog.EditorAndDev("[Continue] No save file found.");
             return;
         }
         musicDirector?.ResetBattlePlaylistForNewRun();
-        // Hide main menu buttons (similar to OnStartClicked, but we
-        // DO NOT reset battle count here!)
         startButton.gameObject.SetActive(false);
         if (continueButton != null) continueButton.gameObject.SetActive(false);
         optionsButton.gameObject.SetActive(false);
@@ -322,11 +320,8 @@ public class OpeningSequenceController : MonoBehaviour
             Destroy(title, 0.2f);
         }
         boardObject.SetActive(true); 
-        // We are going straight into the SHOP PHASE
         gameController.IsInShopPhase = true;
 
-        // Show shop UI like when we press "Go To Shop" after a battle
-        // (this sets up bottom camera, shop panels, etc.)
         gameController.GoToShop();
 
         // Make sure bottom camera is active
@@ -339,7 +334,6 @@ public class OpeningSequenceController : MonoBehaviour
         UpdateBattleCountDisplay();
         gameController.UpdateCoinUI();
 
-        // In shop, Next Battle button should be visible & interactable
         nextBattleButton.gameObject.SetActive(true);
         nextBattleButton.interactable = true;
 
@@ -347,7 +341,7 @@ public class OpeningSequenceController : MonoBehaviour
         gotoshopButton.gameObject.SetActive(false);
         startBattleButton.gameObject.SetActive(false);
 
-        Debug.Log("[Continue] Loaded game and moved to shop.");
+        DLog.EditorAndDev("[Continue] Loaded game and moved to shop.");
 
         menuMusic?.FadeOutAndStop();
         musicDirector?.StartShopFromContinue();
@@ -356,7 +350,6 @@ public class OpeningSequenceController : MonoBehaviour
     }
     private IEnumerator DelayedLoadLayout()
     {
-        // Wait for 0.5 seconds
         yield return new WaitForSeconds(0.5f);
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
     }
@@ -394,24 +387,21 @@ public class OpeningSequenceController : MonoBehaviour
 
         if (btns == null)
         {
-            Debug.LogWarning("[ClassSelect] Could not find 'buttons' under Classselect. Assign 'buttonsParent' in inspector.");
             yield break;
         }
 
-        // Iterate ONLY the children that are actual Buttons (in sibling order)
         int classIndex = 0;
         for (int i = 0; i < btns.childCount; i++)
         {
             var child = btns.GetChild(i);
             var btn = child.GetComponent<Button>();
-            if (btn == null) continue; // skip non-button children (labels/frames etc.)
+            if (btn == null) continue;
 
             var go = child.gameObject;
             go.SetActive(true);
 
             bool unlocked = ProgressTracker.IsClassUnlocked(classIndex);
 
-            // Lock overlay as a child named "LockOverlay" under the button
             var lockChild = child.Find("LockOverlay");
             if (lockChild) lockChild.gameObject.SetActive(!unlocked);
 
@@ -557,7 +547,6 @@ public class OpeningSequenceController : MonoBehaviour
         SetActActive(obj, true);
         HighlightActText(txt, lineIndex);
 
-        // flush again if your layout repositions when content changes
         Canvas.ForceUpdateCanvases();
     }
     int GetActIndex(int bc)
@@ -608,7 +597,7 @@ public class OpeningSequenceController : MonoBehaviour
     {
         ProgressTracker.Coins += amount;
         gameController.UpdateCoinUI();
-        Debug.Log($"[Coins] +{amount} (total: {ProgressTracker.Coins})");
+        DLog.EditorAndDev($"[Coins] +{amount} (total: {ProgressTracker.Coins})");
     }
     static string CleanName(string raw)
     {
@@ -644,10 +633,8 @@ public class OpeningSequenceController : MonoBehaviour
         int idx = UnityEngine.Random.Range(0, goToShopTransitionClips.Length);
         AudioClip clip = goToShopTransitionClips[idx];
 
-        // Reuse your global UI SFX system if you want consistency
         if (UIClickSfx.Instance != null)
         {
-            // Use its AudioSource, but this is NOT a click
             var src = UIClickSfx.Instance.GetComponent<AudioSource>();
             if (src != null)
                 src.PlayOneShot(clip);
@@ -670,7 +657,6 @@ public class OpeningSequenceController : MonoBehaviour
         if (startBattleClip == null)
             return;
 
-        // Reuse your global UI audio routing
         if (UIClickSfx.Instance != null)
         {
             var src = UIClickSfx.Instance.GetComponent<AudioSource>();
@@ -678,5 +664,4 @@ public class OpeningSequenceController : MonoBehaviour
                 src.PlayOneShot(startBattleClip);
         }
     }
-
 }

@@ -6,7 +6,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
     [System.Serializable]
     public class AchievementEntry
     {
-        // Must match your AchievementIds constant name, e.g., "POWER_OF_MANY"
         public string id;
         public string title;              // shown on hover; fallback to id if empty
         [TextArea(2,6)] public string description;
@@ -22,7 +21,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
     public bool show = false;
     public KeyCode toggleKey = KeyCode.F3;
     [Header("Background")]
-    public Sprite backgroundSprite;    // assign a sprite in Inspector
+    public Sprite backgroundSprite;
     public Color backgroundColor = Color.white;
     [Header("Panel")]
     public Vector2 size = new Vector2(420, 360);
@@ -46,7 +45,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
     public Vector2 tooltipOffset = new Vector2(12, 12);
     public Color tooltipBg = new Color(0f, 0f, 0f, 0.75f);
     public Color tooltipText = Color.white;
-        // ---------------- FONTS (Inspector) ----------------
     [Header("Fonts — Grid titles (cell label when no icon)")]
     public Font gridTitleFont;
     [Range(8, 48)] public int gridTitleSize = 14;
@@ -69,7 +67,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
     [Header("Cell visuals")]
     public Color unlockedTint = Color.white;
     public bool drawOutline   = true;
-    // ---- cached GUIStyles so we don’t recreate every frame ----
     GUIStyle _cellTitle, _pageNumberBtn, _pageNumberLbl, _tooltipTitle, _tooltipBody, _helperStyle;
     bool _stylesReady;
     [Header("Paging — Active page lift")]
@@ -106,7 +103,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
     }
     void OnDisable()
     {
-        InputLocked = false;         // safety
+        InputLocked = false;
     }
     void OnGUI()
     {
@@ -170,7 +167,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
             Rect r = new Rect(x, y, cellSize.x, cellSize.y);
             DrawAchievementCell(r, idx);
         }
-        // paging bar like: "<1> 2 3" (numbers clickable) with arrows
+        // paging bar: "<1> 2 3" 
         DrawPagingBar(panel, pages);
         // tooltip (hover)
         if (hoverIndex >= 0 && hoverIndex < items.Count)
@@ -184,7 +181,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
     }
     void DrawOutsideClickBlockers(Rect panelRect)
     {
-        // Eat clicks outside the panel so gameplay behind it doesn’t receive input
         GUIStyle none = GUIStyle.none;
 
         // Top strip
@@ -214,12 +210,10 @@ public class AchievementsOverlayPaged : MonoBehaviour
         bool unlocked = !string.IsNullOrEmpty(a.id) && AchievementManager.IsUnlocked(a.id);
         // Hover hit area
         if (r.Contains(Event.current.mousePosition)) hoverIndex = absoluteIndex;
-        // 3.1 — draw background sprite (supports atlas)
         if (a.background != null)
         {
             DrawSprite(r, a.background, unlocked ? unlockedTint : lockedTint);
         }
-        // 3.3 — draw a centered foreground icon or a title label
         Rect inner = ApplyPadding(r, a.contentPadding);
         Color old = GUI.color;
         GUI.color = unlocked ? Color.white : lockedTint;
@@ -271,7 +265,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
     }
     void DrawPagingBar(Rect panel, int pages)
     {
-        // Compute total width of the paging group to center it if requested
         float totalNumbersWidth = pages * numberSize.x + (pages - 1) * 6f; // numbers + gaps
         float totalWidth = arrowSize.x + 10f + totalNumbersWidth + 10f + arrowSize.x;
 
@@ -295,7 +288,6 @@ public class AchievementsOverlayPaged : MonoBehaviour
             Rect n = new Rect(nx, y, numberSize.x, numberSize.y);
             if (p == page)
             {
-                // expand and lift the rect so the glyph isn't cut
                 Rect n2 = new Rect(
                     n.x,
                     n.y - activeLift,
@@ -367,7 +359,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
         if (_stylesReady) return;
         _stylesReady = true;
 
-        // Cell title (used when icon is missing)
+        // Cell title 
         _cellTitle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,
@@ -395,7 +387,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
             fontSize = pageNumberSize,
         };
         _pageNumberLbl.normal.textColor = pageNumberActiveColor;
-        _pageNumberLbl.clipping = TextClipping.Overflow;   // don’t crop the top
+        _pageNumberLbl.clipping = TextClipping.Overflow;
         _pageNumberLbl.alignment = TextAnchor.MiddleCenter;
         if (pageNumberFont) _pageNumberLbl.font = pageNumberFont;
 
@@ -419,7 +411,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
         _helperStyle = new GUIStyle(GUI.skin.label)
         {
             fontSize = helperTextFontSize,
-            alignment = TextAnchor.UpperCenter // change if you prefer Left/Right
+            alignment = TextAnchor.UpperCenter
         };
 
         if (helperTextFont != null)

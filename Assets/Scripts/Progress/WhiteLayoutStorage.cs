@@ -17,7 +17,6 @@ public static class WhiteLayoutStorage
 
     public static void SaveLayout(int battleNumber, BoardLayout layout)
     {
-        // Make sure folder exists
         string folder = GetFolderPath();
         if (!Directory.Exists(folder))
             Directory.CreateDirectory(folder);
@@ -26,7 +25,7 @@ public static class WhiteLayoutStorage
         File.WriteAllText(GetFilePath(battleNumber), json);
 
 #if UNITY_EDITOR
-        Debug.Log($"[SAVE] White layout {battleNumber} saved to {GetFilePath(battleNumber)}");
+        DLog.EditorAndDev($"[SAVE] White layout {battleNumber} saved to {GetFilePath(battleNumber)}");
 #endif
     }
 
@@ -38,7 +37,7 @@ public static class WhiteLayoutStorage
         {
             layout = null;
 #if UNITY_EDITOR
-            Debug.LogWarning($"[LOAD] White layout file missing for battle {battleNumber}: {path}");
+            DLog.EditorAndDev($"[LOAD] White layout file missing for battle {battleNumber}: {path}");
 #endif
             return false;
         }

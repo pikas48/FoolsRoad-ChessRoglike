@@ -4,14 +4,12 @@ using TMPro;
 
 public class TooltipController : MonoBehaviour
 {
-    [Tooltip("Drag your TooltipText UI element here")]
     public TextMeshProUGUI tooltipText;
-    [Tooltip("Usually your main camera")]
     public Camera mainCamera;
 
     // small offset so mouse pointer doesn’t overlap text
     public Vector2 screenOffset = new Vector2(10, -10);
-    [Tooltip("How far in world units your canvas is from the camera")]
+    [Tooltip("How far in world units canvas is from the camera")]
     public float canvasPlaneDistance = 10f;
 
     void Awake()
@@ -49,7 +47,7 @@ public class TooltipController : MonoBehaviour
             }
         }
 
-        // nothing hit → hide
+        // nothing hit hide
         tooltipText.gameObject.SetActive(false);
     }
 

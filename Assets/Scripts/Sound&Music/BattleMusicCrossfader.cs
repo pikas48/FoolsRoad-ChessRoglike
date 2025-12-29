@@ -26,13 +26,12 @@ public class BattleMusicCrossfader : MonoBehaviour
     float _aMul = 0f;
     float _bMul = 0f;
 
-    // External global multiplier (director uses this to fade battle vs shop)
+    // External global multiplier 
     float _globalMul = 1f;
 
     Coroutine _routine;
     bool _running;
 
-    // Track which clip index each source is playing (helps snapshot)
     int _aIndex = -1;
     int _bIndex = -1;
     [Header("Begin Randomization")]
@@ -75,7 +74,6 @@ public class BattleMusicCrossfader : MonoBehaviour
         s.spatialBlend = 0f; // 2D
     }
 
-    // Director calls this every frame (or when values change)
     public void ApplyVolumes(float userVolume01, float baseVolume)
     {
         float v = Mathf.Clamp01(userVolume01) * Mathf.Clamp01(baseVolume) * _globalMul;
@@ -94,7 +92,7 @@ public class BattleMusicCrossfader : MonoBehaviour
 
         if (randomizeStartOnBegin && beginStartIndices != null && beginStartIndices.Length > 0)
         {
-            // Pick one of {0,3,6,9} (or whatever you set in inspector)
+            // Pick one of {0,3,6,9}
             int pick = beginStartIndices[Random.Range(0, beginStartIndices.Length)];
 
             // Validate against array length
@@ -134,7 +132,6 @@ public class BattleMusicCrossfader : MonoBehaviour
 
     public BattleState CaptureState()
     {
-        // Prefer whichever source is "louder"
         bool aActive = sourceA && sourceA.isPlaying && _aMul > 0.001f;
         bool bActive = sourceB && sourceB.isPlaying && _bMul > 0.001f;
 
@@ -148,7 +145,7 @@ public class BattleMusicCrossfader : MonoBehaviour
         if (aActive) return MakeState(_aIndex, sourceA.time);
         if (bActive) return MakeState(_bIndex, sourceB.time);
 
-        // Fallback: if something is playing but mul is ~0 (rare), still capture
+        // Fallback: if something is playing but mul is 0, still capture
         if (sourceA && sourceA.isPlaying) return MakeState(_aIndex, sourceA.time);
         if (sourceB && sourceB.isPlaying) return MakeState(_bIndex, sourceB.time);
 

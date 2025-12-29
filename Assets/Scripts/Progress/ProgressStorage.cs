@@ -15,7 +15,7 @@ public static class ProgressStorage
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetPath(), json);
         #if UNITY_EDITOR
-        Debug.Log("[ProgressStorage] Saved to: " + GetPath());
+        DLog.EditorAndDev("[ProgressStorage] Saved to: " + GetPath());
         #endif
     }
 
@@ -26,7 +26,7 @@ public static class ProgressStorage
         if (!File.Exists(path))
         {
             #if UNITY_EDITOR
-            Debug.Log("[ProgressStorage] No file, creating new ProgressData with defaults.");
+            DLog.EditorAndDev("[ProgressStorage] No file, creating new ProgressData with defaults.");
             #endif
             // Create default data and save it so file exists
             ProgressData newData = new ProgressData();

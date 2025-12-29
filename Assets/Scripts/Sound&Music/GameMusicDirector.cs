@@ -64,8 +64,6 @@ public class GameMusicDirector : MonoBehaviour
         }
     }
 
-    // ---- Public API you call from OpeningSequenceController ----
-
     // Called when player clicks Start Battle after selecting class
     public void StartBattleFromBeginning()
     {
@@ -92,7 +90,6 @@ public class GameMusicDirector : MonoBehaviour
     // Called when battle ends and you go to shop (WIN button)
     public void EnterShopFromBattle()
     {
-        // Capture battle so we can resume on leaving shop
         SwitchToShop(captureBattleForResume: true);
     }
 
@@ -206,7 +203,6 @@ public class GameMusicDirector : MonoBehaviour
         if (battle != null) battle.SetGlobalMultiplier(0f);
         if (shopLooper != null) shopLooper.SetGlobalMultiplier(1f);
 
-        // Stop battle sources after fade (keeps resume state stored in director)
         if (battle != null) battle.StopImmediate();
 
         _modeRoutine = null;
@@ -248,9 +244,7 @@ public class GameMusicDirector : MonoBehaviour
 
         // Stop shop after fade
         if (shopLooper != null) shopLooper.StopImmediate();
-
-        // Once we've left shop, Continue flow should no longer force restart next time
-        // (but your design says Continue always starts shop first; leaving it starts battle from 1 once)
+        
         _continueFlow = false;
         _resumeStateValid = false;
 

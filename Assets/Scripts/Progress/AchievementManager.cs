@@ -43,12 +43,11 @@ public static class AchievementManager
         AchievementStorage.Save(_data);
     }
 
-    // Reset all achievements (lock everything)
     public static void ResetAll()
     {
         Data.Reset();
         Save();
-        Debug.Log("[ACHV] All achievements reset");
+        DLog.EditorAndDev("[ACHV] All achievements reset");
     }
 
     public static bool IsUnlocked(string id)
@@ -62,7 +61,7 @@ public static class AchievementManager
 
         Data.Unlock(id);
         Save();
-        Debug.Log($"[ACHV] Unlocked: {id}");
+        DLog.EditorAndDev($"[ACHV] Unlocked: {id}");
         OnAchievementUnlocked?.Invoke(id);
     }
 }

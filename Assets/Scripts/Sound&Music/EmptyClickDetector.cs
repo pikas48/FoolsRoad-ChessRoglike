@@ -18,20 +18,20 @@ public class EmptyClickDetector : MonoBehaviour
         if (!Input.GetMouseButtonDown(0))
             return;
 
-        // 1️⃣ Block uGUI clicks
+        // Block uGUI clicks
         if (EventSystem.current != null &&
             EventSystem.current.IsPointerOverGameObject())
             return;
 
-        // 2️⃣ Block IMGUI clicks
+        // Block IMGUI clicks
         if (GUIUtility.hotControl != 0)
             return;
 
-        // 3️⃣ Block gameplay clicks (by tag)
+        // Block gameplay clicks (by tag)
         if (HitGameplayObject())
             return;
 
-        // 4️⃣ Nothing handled it → empty click SFX
+        // Nothing handled it empty click SFX
         UIClickSfx.Instance?.PlayEmpty();
     }
     private bool HitGameplayObject()
@@ -43,7 +43,6 @@ public class EmptyClickDetector : MonoBehaviour
         Vector3 world = cam.ScreenToWorldPoint(Input.mousePosition);
         Vector2 point = new Vector2(world.x, world.y);
 
-        // Point test is perfect for board/pieces clicks in 2D
         var hits = Physics2D.OverlapPointAll(point);
 
         if (hits == null || hits.Length == 0)
@@ -68,7 +67,7 @@ public class EmptyClickDetector : MonoBehaviour
                 return true;
         }
 
-        // Also check children (covers collider-on-parent cases)
+        // Also check children
         foreach (Transform child in hitTransform.GetComponentsInChildren<Transform>(true))
         {
             if (HasGameplayTag(child))

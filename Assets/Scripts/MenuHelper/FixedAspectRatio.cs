@@ -19,7 +19,6 @@ public class FixedAspectRatio : MonoBehaviour
         Camera cam = Camera.main;
         if (scaleHeight < 1.0f)
         {
-            // Add letterbox (black bars top and bottom)
             Rect rect = cam.rect;
             rect.width = 1.0f;
             rect.height = scaleHeight;
@@ -29,7 +28,6 @@ public class FixedAspectRatio : MonoBehaviour
         }
         else
         {
-            // Add pillarbox (black bars on sides)
             float scaleWidth = 1.0f / scaleHeight;
             Rect rect = cam.rect;
             rect.width = scaleWidth;

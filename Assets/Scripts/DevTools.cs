@@ -15,17 +15,15 @@ public class DevTools : MonoBehaviour
 
     public OpeningSequenceController openingSequenceController;
     [Header("Dev Mode Settings")]
-    public bool devMode = false;                    // Toggle in Inspector
-    public List<GameObject> devUIObjects = new();    // Assign buttons/texts
+    public bool devMode = false;
+    public List<GameObject> devUIObjects = new();
     [Header("On-Screen Toggle")]
-    public bool showDevCheckbox = true;          // show/hide the checkbox
+    public bool showDevCheckbox = true;
     public Vector2 checkboxPos = new Vector2(10, 10);
     [Header("AI Toggle")]
-    public GameController gameController;          // assign in Inspector
+    public GameController gameController;
     public bool showAIToggle = true;
-    public Vector2 aiTogglePos = new Vector2(10, 36); // just under the dev checkbox
-    [Tooltip("Leave -1 to auto-detect from OpeningSequenceController (classLayouts/classButtons).")]
-    public int classCountOverride = -1;
+    public Vector2 aiTogglePos = new Vector2(10, 36);public int classCountOverride = -1;
     [SerializeField] private List<bool> unlockToggles = new List<bool>();
     [SerializeField] private List<string> unlockNames = new List<string>();
     [Header("Class Unlocks (Runtime GUI)")]
@@ -154,9 +152,7 @@ public class DevTools : MonoBehaviour
     {
         int count = GetClassCount();
         EnsureListSizes(count);
-        // use OpeningSequenceController layouts/buttons, else fallback to generic labels
         FillUnlockNames(count);
-        // Values: live read from ProgressTracker
         for (int i = 0; i < count; i++)
             unlockToggles[i] = ProgressTracker.IsClassUnlocked(i);
     }
@@ -167,7 +163,7 @@ public class DevTools : MonoBehaviour
         for (int i = 0; i < count; i++)
             if (unlockToggles[i]) mask |= (1 << i);
         ProgressTracker.UnlockedClassMask = mask;
-        Debug.Log($"[DevTools] Wrote UnlockedClassMask = {mask} (0x{mask:X})");
+        DLog.EditorAndDev($"[DevTools] Wrote UnlockedClassMask = {mask} (0x{mask:X})");
     }
     public void UnlockAllClasses()
     {
@@ -193,7 +189,6 @@ public class DevTools : MonoBehaviour
         if (classCountOverride > 0) return classCountOverride;
         if (openingSequenceController != null)
         {
-            // Reflection to read even if fields are private [SerializeField]
             int n = GetArrayLengthViaReflection(openingSequenceController, "classLayouts");
             if (n <= 0) n = GetArrayLengthViaReflection(openingSequenceController, "classButtons");
             if (n > 0) return n;
@@ -218,7 +213,6 @@ public class DevTools : MonoBehaviour
     }
     void FillUnlockNames(int count)
     {
-        // Try to find king names from OpeningSequenceController.classLayouts children
         bool filled = false;
         if (openingSequenceController != null)
         {

@@ -4,15 +4,12 @@ using UnityEngine.UI;
 
 public class UIClickSfxAutoBind : MonoBehaviour
 {
-    // Track what we already wired so we don't add duplicate listeners.
     private readonly HashSet<int> _boundButtonIds = new HashSet<int>();
 
     private void OnEnable()
     {
         BindAllButtonsInChildren();
     }
-
-    // If you spawn UI dynamically at runtime and need rebinding, you can call this manually.
     public void BindAllButtonsInChildren()
     {
         var buttons = GetComponentsInChildren<Button>(true); // true = includes inactive

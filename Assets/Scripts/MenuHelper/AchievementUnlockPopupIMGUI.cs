@@ -6,7 +6,7 @@ using System;
 public class AchievementUnlockPopupIMGUI : MonoBehaviour
 {
     [Header("Popup visuals")]
-    public Sprite backgroundSprite;               // your popup background sprite
+    public Sprite backgroundSprite;              
     public Color backgroundTint = Color.white;
 
     [Header("Layout")]
@@ -26,7 +26,7 @@ public class AchievementUnlockPopupIMGUI : MonoBehaviour
     public float fadeOut = 0.25f;
 
     [Header("Behavior")]
-    public int guiDepth = -50; // draw above most things (smaller draws later)
+    public int guiDepth = -50;
 
     public enum Anchor { TopLeft, TopRight, BottomLeft, BottomRight }
 
@@ -115,7 +115,6 @@ public class AchievementUnlockPopupIMGUI : MonoBehaviour
 
     private void OnGUI()
     {
-        // Keep style updated while editing inspector values
         _labelStyle.fontSize = fontSize;
         if (font) _labelStyle.font = font;
         _labelStyle.normal.textColor = textColor;
@@ -152,7 +151,7 @@ public class AchievementUnlockPopupIMGUI : MonoBehaviour
             Mathf.Lerp(r.yMin, r.yMax, textAnchor.y)
         );
 
-        // Define text box size (independent of sprite shape)
+        // Define text box size
         float textWidth = r.width * 0.8f;
         float textHeight = r.height * 0.6f;
 
@@ -166,7 +165,6 @@ public class AchievementUnlockPopupIMGUI : MonoBehaviour
 
         // Center the text itself
         _labelStyle.alignment = TextAnchor.MiddleCenter;
-        // Optional: “Achievement Unlocked!” prefix
         string title = GetDisplayName(_currentId);
         GUI.Label(textRect, title, _labelStyle);
 
@@ -244,14 +242,13 @@ public class AchievementUnlockPopupIMGUI : MonoBehaviour
         );
 
         Color old = GUI.color;
-        GUI.color = tint * old; // respect current fade alpha
+        GUI.color = tint * old;
 
         GUI.DrawTextureWithTexCoords(target, tex, uv, true);
 
         GUI.color = old;
     }
 
-    // Same mapping style you already use elsewhere
     private string GetDisplayName(string id)
     {
         switch (id)

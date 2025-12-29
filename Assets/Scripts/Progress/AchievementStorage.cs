@@ -15,7 +15,7 @@ public static class AchievementStorage
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetPath(), json);
 #if UNITY_EDITOR
-        Debug.Log("[ACHV] Saved achievements to: " + GetPath());
+        DLog.EditorAndDev("[ACHV] Saved achievements to: " + GetPath());
 #endif
     }
 
@@ -26,7 +26,7 @@ public static class AchievementStorage
         if (!File.Exists(path))
         {
 #if UNITY_EDITOR
-            Debug.Log("[ACHV] No achievements file, creating new.");
+            DLog.EditorAndDev("[ACHV] No achievements file, creating new.");
 #endif
             var data = new AchievementSaveData();
             Save(data);

@@ -21,7 +21,6 @@ public class LogConsole : MonoBehaviour
         logBuilder.AppendLine(logString);
         logText.text = logBuilder.ToString();
 
-        // Auto-scroll to bottom
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 0f;
     }

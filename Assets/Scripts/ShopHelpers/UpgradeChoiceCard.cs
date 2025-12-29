@@ -45,19 +45,18 @@ public class UpgradeChoiceCard : MonoBehaviour
         if (gc == null || def == null) return;
         if (gc.IsShopBusy)
         {
-            Debug.Log("[UpgradeCard] Shop is busy, ignoring click.");
+            DLog.EditorAndDev("[UpgradeCard] Shop is busy, ignoring click.");
             return;
         }
         // Resolve (or re-resolve) the target at click time fixes forced-king cards after combat
         targetPiece = ResolveTargetPiece();
         if (targetPiece == null)
         {
-            Debug.LogWarning("[UpgradeCard] Target piece missing and could not be resolved.");
+            DLog.EditorAndDev("[UpgradeCard] Target piece missing and could not be resolved.");
             return;
         }
         gc.ShowUpgradeSelectionHighlight(targetPiece.transform);
         gc.ShowUpgradeSlotHighlight(transform);
-        // Build tooltip content from your UpgradeTooltipEntry list
         var (title, body, icon) = BuildTooltip();
         (tooltipUI ?? gc.UpgradeTooltipUI)?.Show(title, body, icon);
 
@@ -88,7 +87,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("[UpgradeCard] Confirm UI missing applying immediately.");
+            DLog.EditorAndDev("[UpgradeCard] Confirm UI missing applying immediately.");
             gc.ClearUpgradeSelectionHighlight();
             gc.ClearUpgradeSlotHighlight();
             SafeApply(cost);
@@ -126,18 +125,18 @@ public class UpgradeChoiceCard : MonoBehaviour
     {
         if (isDisabled)
         {
-            Debug.Log("[Upgrade] Card disabled (no valid target).");
+            DLog.EditorAndDev("[Upgrade] Card disabled (no valid target).");
             return;
         }
         targetPiece = ResolveTargetPiece();
         if (targetPiece == null)
         {
-            Debug.LogWarning("[Upgrade] Target piece vanished; aborting.");
+            DLog.EditorAndDev("[Upgrade] Target piece vanished; aborting.");
             return;
         }
         if (!isFree && ProgressTracker.Coins < cost)
         {
-            Debug.Log("[Upgrade] Not enough coins.");
+            DLog.EditorAndDev("[Upgrade] Not enough coins.");
             return;
         }
         if (!isFree)
@@ -151,7 +150,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         {
             ProgressTracker.Coins += def.rewardCoins;
             gc?.UpdateCoinUI();
-            Debug.Log($"[UpgradeReward] Gained {def.rewardCoins} coins from upgrade.");
+            DLog.EditorAndDev($"[UpgradeReward] Gained {def.rewardCoins} coins from upgrade.");
         }
         // Replace at the same spot
         Vector3 pos = targetPiece.transform.position;
@@ -164,7 +163,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         var prefab = def.upgradedPrefab;
         if (prefab == null)
         {
-            Debug.LogError("[Upgrade] Upgraded prefab is null.");
+            DLog.EditorAndDev("[Upgrade] Upgraded prefab is null.");
             return;
         }
         var parent = gc ? gc.WhitePieces.transform : null;
@@ -174,7 +173,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         newObj.tag = tag;          // keep "White"
         gc?.UpdateCommandPointsUI();
         gc?.UpdateBushUsesUI();
-        Debug.Log($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
+        DLog.EditorAndDev($"[Upgrade] Upgraded to {newObj.name} at {pos}. Cost: {cost}");
         try
         {
             var holder = transform.parent;               // "PieceHolder"
@@ -183,7 +182,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         }
         catch (System.Exception ex)
         {
-            Debug.LogWarning($"[UpgradeCard] Failed to remove slot: {ex.Message}");
+            DLog.EditorAndDev($"[UpgradeCard] Failed to remove slot: {ex.Message}");
         }
         gc?.OnUpgradeApplied(newObj);
         gc?.RefreshShopAreaAfterUpgrade();
@@ -193,16 +192,16 @@ public class UpgradeChoiceCard : MonoBehaviour
             {
                 string fen = gc.GenerateCurrentFEN();
                 gc.StockfishAI.ApplyVariantForBoard(gc, fenToSync: fen, moveHistory: null);
-                Debug.Log("[Upgrade] Synced engine variant/position after upgrade.");
+                DLog.EditorAndDev("[Upgrade] Synced engine variant/position after upgrade.");
             }
             else
             {
-                Debug.Log("[Upgrade] Skipped engine sync (gc or StockfishAI missing).");
+                DLog.EditorAndDev("[Upgrade] Skipped engine sync (gc or StockfishAI missing).");
             }
         }
         catch (System.Exception ex)
         {
-            Debug.LogWarning($"[Upgrade] Engine sync failed after upgrade: {ex.Message}");
+            DLog.EditorAndDev($"[Upgrade] Engine sync failed after upgrade: {ex.Message}");
         }
     }
     public bool TryRebindFromBase()

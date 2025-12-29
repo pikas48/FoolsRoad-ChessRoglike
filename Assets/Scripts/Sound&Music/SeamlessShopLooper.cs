@@ -53,7 +53,7 @@ public class SeamlessShopLooper : MonoBehaviour
     {
         if (!s) return;
         s.playOnAwake = false;
-        s.loop = false;      // we do manual looping
+        s.loop = false;
         s.spatialBlend = 0f; // 2D
     }
 
@@ -117,7 +117,7 @@ public class SeamlessShopLooper : MonoBehaviour
 
         while (_running)
         {
-            // Wait until we approach the end
+            // Wait until approach the end
             yield return new WaitForSecondsRealtime(waitBefore);
             if (!_running) break;
 

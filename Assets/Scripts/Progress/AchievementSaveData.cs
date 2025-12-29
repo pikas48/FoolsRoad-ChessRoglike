@@ -5,7 +5,6 @@ using UnityEngine;
 [Serializable]
 public class AchievementSaveData
 {
-    // List of unlocked achievement IDs
     public List<string> unlockedIds = new List<string>();
 
     public bool IsUnlocked(string id)

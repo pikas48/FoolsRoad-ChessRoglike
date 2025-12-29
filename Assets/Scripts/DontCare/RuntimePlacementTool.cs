@@ -317,7 +317,6 @@ public class RuntimePlacementTool : MonoBehaviour
             DontDestroyOnLoad(go);
             Debug.Log("[RPT] Created EventSystem at runtime.");
         }
-        // Make sure Canvas has a GraphicRaycaster
         var canvas = FindObjectOfType<Canvas>();
         if (canvas && !canvas.GetComponent<GraphicRaycaster>())
             canvas.gameObject.AddComponent<GraphicRaycaster>();
@@ -328,7 +327,6 @@ public class RuntimePlacementTool : MonoBehaviour
         {
             return EventSystem.current && EventSystem.current.IsPointerOverGameObject();
         }
-        // Only block when over our palette/toggles
         if (!EventSystem.current) return false;
         var canvas = paletteContent ? paletteContent.GetComponentInParent<Canvas>() : null;
         var gr = canvas ? canvas.GetComponent<GraphicRaycaster>() : null;
@@ -360,7 +358,6 @@ public class RuntimePlacementTool : MonoBehaviour
     }
     public bool IsValidPlacement(Vector3 world)
     {
-        // Only allow inside the 8x8 grid and on an empty tile
         Vector2Int c = ChessUtils.WorldToCoord(world);
         if (c.x < 0 || c.x > 7 || c.y < 0 || c.y > 7) return false;
         var occupant = GetPieceOnPositionLocal(world.x, world.y);
