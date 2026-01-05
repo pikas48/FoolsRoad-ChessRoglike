@@ -164,6 +164,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     public void OnClassSelected(int index)
     {
+        ProgressTracker.ResetBattleCount();
         if (classSelectionLocked) return; // already picked, ignore spam
         classSelectionLocked = true;
         foreach (var go in classButtons)

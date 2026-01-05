@@ -3567,6 +3567,7 @@ public class GameController : MonoBehaviour
     bool isHandlingCheckmate = false;
     public GameObject Banner;
     public GameObject StaleMate;
+    public GameObject WinBanner;
     void Checkmate()
     {
         DLog.EditorAndDev("Checkmate!");
@@ -3574,7 +3575,19 @@ public class GameController : MonoBehaviour
         ProgressTracker.Coins += MateReward;
         if (!WhiteTurn)
         {
-            openingSequenceController.OnGoToShopClicked();
+            if (ProgressTracker.BattleCount < 29)
+            {
+                openingSequenceController.OnGoToShopClicked();                
+            }
+            if (ProgressTracker.BattleCount >= 29)
+            {
+                if (WinBanner != null) WinBanner.SetActive(true);
+                if (!isHandlingCheckmate)  // prevent double calls
+                {
+                    isHandlingCheckmate = true;
+                    StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+                }
+            }
         }
         else
         {
@@ -3593,7 +3606,19 @@ public class GameController : MonoBehaviour
 
         if (whiteWins)
         {
-            openingSequenceController.OnGoToShopClicked();
+            if (ProgressTracker.BattleCount < 29)
+            {
+                openingSequenceController.OnGoToShopClicked();                
+            }
+            if(ProgressTracker.BattleCount >= 29)
+            {
+                if (WinBanner != null) WinBanner.SetActive(true);
+                if (!isHandlingCheckmate)  // prevent double calls
+                {
+                    isHandlingCheckmate = true;
+                    StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+                }
+            }
         }
         else
         {
@@ -3610,7 +3635,19 @@ public class GameController : MonoBehaviour
     {
         if (WhiteTurn)
         {
-            openingSequenceController.OnGoToShopClicked();
+            if (ProgressTracker.BattleCount < 29)
+            {
+                openingSequenceController.OnGoToShopClicked();                
+            }
+            if(ProgressTracker.BattleCount >= 29)
+            {
+                if (WinBanner != null) WinBanner.SetActive(true);
+                if (!isHandlingCheckmate)  // prevent double calls
+                {
+                    isHandlingCheckmate = true;
+                    StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+                }
+            }
         }
         else
         {
@@ -3811,7 +3848,7 @@ public class GameController : MonoBehaviour
             AchievementManager.Unlock(AchievementIds.CLOWNING_TIME);
         }
         // --- The End ---
-        if (ProgressTracker.BattleCount == 33)
+        if (ProgressTracker.BattleCount == 29)
         {
             AchievementManager.Unlock(AchievementIds.THE_END);
         }

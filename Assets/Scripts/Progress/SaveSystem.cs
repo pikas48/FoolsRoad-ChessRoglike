@@ -37,6 +37,7 @@ public static class SaveSystem
         // --- Write file ---
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetSavePath(), json);
+        DLog.EditorAndDev($"[SAVE] Game saved to {GetSavePath()}");
     }
     public static void LoadGame(GameController gameController)
     {
