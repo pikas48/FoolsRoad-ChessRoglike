@@ -14,5 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: HunterBUP
   Sprite: {fileID: 0}
-  Description: Gives abilty to set Rooting traps(1 turn) and Log traps that destroys
-    the enemies
+  Description: Gives abilty to set Rooting traps and Log traps

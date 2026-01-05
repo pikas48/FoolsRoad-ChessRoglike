@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: SurvUPKing
   Sprite: {fileID: 0}
-  Description: +2 Bushes, pieces inside the bushes are hidden to enemy
+  Description: sets more hiding bushes

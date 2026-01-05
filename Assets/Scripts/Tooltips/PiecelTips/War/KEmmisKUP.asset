@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: KEmmisKUP
   Sprite: {fileID: 0}
-  Description: Can move to adjacent tile of king
+  Description: Can move to any adjacent tile of king

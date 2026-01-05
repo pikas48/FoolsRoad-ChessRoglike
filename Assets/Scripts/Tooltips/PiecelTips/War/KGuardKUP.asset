@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: KGuardKUP
   Sprite: {fileID: 0}
-  Description: Cheat movement (only 2x1 checks the king)
+  Description: Cheat movement

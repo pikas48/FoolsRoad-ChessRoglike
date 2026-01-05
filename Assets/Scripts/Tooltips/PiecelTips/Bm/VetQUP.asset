@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: VetQUP
   Sprite: {fileID: 0}
-  Description: Can revive all dead animals twice
+  Description: revive all dead animals twice
