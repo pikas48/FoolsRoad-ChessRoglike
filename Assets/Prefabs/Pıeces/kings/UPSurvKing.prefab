@@ -99,7 +99,7 @@ GameObject:
   - component: {fileID: 2720038933027763304}
   - component: {fileID: 5073032626169259762}
   m_Layer: 0
-  m_Name: SurvUPKing
+  m_Name: UPSurvKing
   m_TagString: White
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

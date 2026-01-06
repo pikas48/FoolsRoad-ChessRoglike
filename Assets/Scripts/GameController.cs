@@ -536,9 +536,9 @@ public class GameController : MonoBehaviour
 
         // 2. Find all active HdogP
         var hdogs = WhitePieces.transform
-            .Cast<Transform>()
-            .Where(t => t.name.Contains("HdogP") && t.gameObject.activeSelf)
-            .ToList();
+        .Cast<Transform>()
+        .Where(t => (t.name.Contains("HdogP") || t.name.Contains("UPHdogP")) && t.gameObject.activeSelf)
+        .ToList();
 
         if (hdogs.Count == 0)
         {
@@ -641,9 +641,129 @@ public class GameController : MonoBehaviour
                 chosenPC.MovePiece(targetWorld);
                 chosenPC.AllowSynergyMove = false;
                 DLog.EditorAndDev($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
+                // UPHdogP can chase the moved Hdog (synergy)
+                TryUPHdogPChase(chosenHdog);
                 return;
             }
         }
+    }
+    // After an HdogP/UPHdogP synergy move, another UPHdogP can "chase" it by moving
+    // to any empty adjacent tile (same safety rules as TryHdogPMove).
+    void TryUPHdogPChase(Transform movedHdog)
+    {
+        if (movedHdog == null) return;
+
+        // Find another active UPHdogP (not the one that just moved)
+        var upHdogs = WhitePieces.transform
+            .Cast<Transform>()
+            .Where(t => t.name.Contains("UPHdogP") && t.gameObject.activeSelf && t != movedHdog)
+            .ToList();
+
+        if (upHdogs.Count == 0)
+        {
+            DLog.EditorAndDev("[UPHdogP] No additional UPHdogP available to chase.");
+            return;
+        }
+
+        // Get moved hdog's grid coords
+        int mFile = Mathf.RoundToInt(movedHdog.position.x - ChessUtils.MinCoord);
+        int mRank = Mathf.RoundToInt(movedHdog.position.y - ChessUtils.MinCoord);
+
+        // List of potential adjacent empty squares around the moved hdog
+        var potentialSquares = new List<Vector2Int>();
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+
+                int nx = mFile + dx;
+                int ny = mRank + dy;
+
+                // Bounds check
+                if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
+
+                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(nx, ny), 0f);
+                if (GetPieceOnPosition(world.x, world.y) == null)
+                {
+                    potentialSquares.Add(new Vector2Int(nx, ny));
+                }
+            }
+        }
+
+        if (potentialSquares.Count == 0)
+        {
+            DLog.EditorAndDev("[UPHdogP] No empty adjacent squares next to moved Hdog.");
+            return;
+        }
+
+        // Pick one UPHdogP to chase
+        var chosenUpHdog = upHdogs[Random.Range(0, upHdogs.Count)];
+        var chosenPC = chosenUpHdog.GetComponent<PieceController>();
+
+        // Shuffle the candidate tiles
+        var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
+
+        foreach (var targetCoord in shuffledSquares)
+        {
+            Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenUpHdog.position.z);
+            DLog.EditorAndDev($"[UPHdogP] Trying chase-move to {targetWorld}");
+
+            // Validate ignoring check first
+            GameObject dummy;
+            chosenPC.AllowSynergyMove = true;
+            if (!chosenPC.ValidateMovement(chosenUpHdog.position, targetWorld, out dummy, excludeCheck: true))
+            {
+                DLog.EditorAndDev("[UPHdogP] Movement not valid (even ignoring check).");
+                chosenPC.AllowSynergyMove = false;
+                continue;
+            }
+            chosenPC.AllowSynergyMove = false;
+
+            // Simulate move to test if both kings safe
+            Vector3 oldPos = chosenUpHdog.position;
+            chosenUpHdog.position = targetWorld;
+
+            bool whiteKingInCheck = false;
+            bool blackKingInCheck = false;
+
+            var whiteKingTransform = WhitePieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+            if (whiteKingTransform != null)
+            {
+                var pc = whiteKingTransform.GetComponent<PieceController>();
+                whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
+            }
+
+            var blackKingTransform = BlackPieces.transform
+                .Cast<Transform>()
+                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+            if (blackKingTransform != null)
+            {
+                var pc = blackKingTransform.GetComponent<PieceController>();
+                blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
+            }
+
+            // Undo move
+            chosenUpHdog.position = oldPos;
+
+            if (whiteKingInCheck || blackKingInCheck)
+            {
+                DLog.EditorAndDev("[UPHdogP] Chase-move rejected—would leave a king in check.");
+                continue;
+            }
+
+            // Execute the chase move
+            chosenPC.AllowSynergyMove = true;
+            chosenPC.MovePiece(targetWorld);
+            chosenPC.AllowSynergyMove = false;
+
+            DLog.EditorAndDev($"[UPHdogP] {chosenUpHdog.name} chased to support the moved Hdog.");
+            return;
+        }
+
+        DLog.EditorAndDev("[UPHdogP] No legal chase-move found.");
     }
     // Get piece at given board position
     GameObject GetPieceOnPosition(float x, float y)
@@ -1520,12 +1640,12 @@ public class GameController : MonoBehaviour
     bool HasSurvKingNow()
     {
         return WhitePieces.GetComponentsInChildren<PieceController>(true)
-            .Any(p => p.gameObject.activeSelf && (CleanName(p.name) == "SurvKing" || CleanName(p.name) == "SurvUPKing"));
+            .Any(p => p.gameObject.activeSelf && (CleanName(p.name) == "SurvKing" || CleanName(p.name) == "UPSurvKing"));
     }
     bool HasSurvUPNow()
     {
         return WhitePieces.GetComponentsInChildren<PieceController>(true)
-            .Any(p => p.gameObject.activeSelf && CleanName(p.name) == "SurvUPKing");
+            .Any(p => p.gameObject.activeSelf && CleanName(p.name) == "UPSurvKing");
     }
     void RecomputeBushUses(bool refill)
     {
@@ -1536,7 +1656,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            maxBushUses = HasSurvUPNow() ? 5 : 3;
+        maxBushUses = HasSurvUPNow() ? 5 : 3;
             remainingBushUses = refill ? maxBushUses : Mathf.Min(remainingBushUses, maxBushUses);
         }
         UpdateBushUsesUI();            // refresh text and button visibility
@@ -1572,7 +1692,7 @@ public class GameController : MonoBehaviour
         foreach (Transform piece in WhitePieces.transform)
         {
             string n = CleanName(piece.name);
-            if ((n == "SurvKing" || n == "SurvUPKing") && piece.gameObject.activeSelf)
+            if ((n == "SurvKing" || n == "UPSurvKing") && piece.gameObject.activeSelf)
                 return true;
         }
         return false;
@@ -1587,7 +1707,7 @@ public class GameController : MonoBehaviour
         }
 
         var survKing = WhitePieces.GetComponentsInChildren<PieceController>()
-            .FirstOrDefault(p => { string n = CleanName(p.name); return n == "SurvKing" || n == "SurvUPKing"; });
+            .FirstOrDefault(p => { string n = CleanName(p.name); return n == "SurvKing" || n == "UPSurvKing"; });
 
         if (survKing == null || survKing.IsInCheck(survKing.transform.position))
         {
@@ -1679,7 +1799,7 @@ public class GameController : MonoBehaviour
             if (IsWhiteSurvKing())
             {
                 bool hasUP = WhitePieces.GetComponentsInChildren<PieceController>()
-                    .Any(p => p.gameObject.activeSelf && CleanName(p.name) == "SurvUPKing");
+                    .Any(p => p.gameObject.activeSelf && CleanName(p.name) == "UPSurvKing");
                 remainingBushUses = hasUP ? 5 : 3;
             }
             else
@@ -2880,7 +3000,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("UPCommandKing")) return 12;
         if (go.name.Contains("SorcKing")) return 7;
         if (go.name.Contains("SurvKing")) return 7;
-        if (go.name.Contains("SurvUPKing")) return 12;
+        if (go.name.Contains("UPSurvKing")) return 12;
         if (go.name.Contains("ArtiKing")) return 12;
         if (go.name == "WarKing") return 12;
         if (go.name.Contains("UPWarKing")) return 15;
@@ -2903,19 +3023,19 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("WolfP")) return 2;
         if (go.name.Contains("HdogP")) return 2;
         //knights
-        if (go.name == "CavalryK") return 5;
+        if (go.name == "CavalryK") return 4;
         if (go.name.Contains("CavalryKUP")) return 6;
         if (go.name.Contains("CptK")) return 4;
-        if (go.name == "WardKnight") return 5;
+        if (go.name == "WardKnight") return 4;
         if (go.name.Contains("WardKnightUP")) return 8;
-        if (go.name == "KGuardK") return 5;
+        if (go.name == "KGuardK") return 4;
         if (go.name.Contains("KGuardKUP")) return 8;
-        if (go.name == "KEmmisK") return 5;
+        if (go.name == "KEmmisK") return 4;
         if (go.name.Contains("KEmmisKUP")) return 8;
-        if (go.name.Contains("DkK")) return 5;
+        if (go.name.Contains("DkK")) return 4;
         if (go.name.Contains("TemplarK")) return 5;
         if (go.name.Contains("CentK")) return 5;
-        if (go.name == "WHorsenK") return 6;
+        if (go.name == "WHorsenK") return 4;
         if (go.name.Contains("WHorsenKUP")) return 9;
         //bishops
         if (go.name.Contains("ElepB")) return 4;
@@ -2939,10 +3059,10 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("DgateR")) return 7;
         if (go.name.Contains("GraveR")) return 7;
         if (go.name.Contains("TempR")) return 7;
-        if (go.name == "CamoufR") return 6;
+        if (go.name == "CamoufR") return 5;
         if (go.name.Contains("CamoufRUP")) return 9;
         if (go.name.Contains("BearR")) return 7;
-        if (go.name == "CageR") return 7;
+        if (go.name == "CageR") return 5;
         if (go.name.Contains("CageRUP")) return 10;
         //queens
         if (go.name == "Vizier") return 10;
@@ -2951,7 +3071,7 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("SaintesQ")) return 9;
         if (go.name.Contains("HuntresQ")) return 10;
         if (go.name.Contains("LionQ")) return 11;
-        if (go.name == "VetQ") return 11;
+        if (go.name == "VetQ") return 10;
         if (go.name.Contains("VetQUP")) return 15;
 
         return 0;
@@ -4655,7 +4775,7 @@ public class GameController : MonoBehaviour
         if (currentShopMode == ShopMode.Store)
             cost = 1;
         else if (currentShopMode == ShopMode.Upgrade)
-            cost = 2;
+            cost = 1;
         else
             return; // No reroll in other modes
 
@@ -4814,16 +4934,16 @@ public class GameController : MonoBehaviour
 
         ShopPieceEntry.RequiredKingType currentKing = ShopPieceEntry.RequiredKingType.RegularKing;
 
-        if (kingName == "SurvKing") currentKing = ShopPieceEntry.RequiredKingType.SurvKing;
-        else if (kingName == "CommandKing") currentKing = ShopPieceEntry.RequiredKingType.CommandKing;
-        else if (kingName == "WarKing") currentKing = ShopPieceEntry.RequiredKingType.WarKing;
-        else if (kingName == "SorcKing") currentKing = ShopPieceEntry.RequiredKingType.SorcKing;
-        else if (kingName == "NecroKing") currentKing = ShopPieceEntry.RequiredKingType.NecroKing;
-        else if (kingName == "ArtiKing") currentKing = ShopPieceEntry.RequiredKingType.ArtiKing;
-        else if (kingName == "GodKing") currentKing = ShopPieceEntry.RequiredKingType.GodKing;
-        else if (kingName == "DuduKing") currentKing = ShopPieceEntry.RequiredKingType.DuduKing;
-        else if (kingName == "BmKing") currentKing = ShopPieceEntry.RequiredKingType.BmKing;
-        else if (kingName == "JesterKing") currentKing = ShopPieceEntry.RequiredKingType.JesterKing; // <-- NEW
+        if (kingName.Contains("SurvKing")) currentKing = ShopPieceEntry.RequiredKingType.SurvKing;
+        else if (kingName.Contains("CommandKing")) currentKing = ShopPieceEntry.RequiredKingType.CommandKing;
+        else if (kingName.Contains("WarKing")) currentKing = ShopPieceEntry.RequiredKingType.WarKing;
+        else if (kingName.Contains("SorcKing")) currentKing = ShopPieceEntry.RequiredKingType.SorcKing;
+        else if (kingName.Contains("NecroKing")) currentKing = ShopPieceEntry.RequiredKingType.NecroKing;
+        else if (kingName.Contains("ArtiKing")) currentKing = ShopPieceEntry.RequiredKingType.ArtiKing;
+        else if (kingName.Contains("GodKing")) currentKing = ShopPieceEntry.RequiredKingType.GodKing;
+        else if (kingName.Contains("DuduKing")) currentKing = ShopPieceEntry.RequiredKingType.DuduKing;
+        else if (kingName.Contains("BmKing")) currentKing = ShopPieceEntry.RequiredKingType.BmKing;
+        else if (kingName.Contains("JesterKing")) currentKing = ShopPieceEntry.RequiredKingType.JesterKing;
 
         bool jesterMode = (currentKing == ShopPieceEntry.RequiredKingType.JesterKing);
 
@@ -5232,6 +5352,7 @@ public class GameController : MonoBehaviour
         DLog.DevOnly("No King found — defaulting to RegularKing");
         return "RegularKing"; // fallback
     }
+
     public void ShowShopTabs()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(true);
