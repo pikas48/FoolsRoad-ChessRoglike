@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: WardKnight
   Sprite: {fileID: 0}
-  Description: Shileds adjacent knight on the tile it lands
+  Description: Shileds adjacent knights on the tile it lands

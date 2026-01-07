@@ -204,7 +204,9 @@ public class PieceController : MonoBehaviour
                         var epc = encounteredEnemy.GetComponent<PieceController>();
                         if (epc != null && epc.ValidateMovement(encounteredEnemy.transform.position, kingT.position, out _, true))
                         {
-                            destroyAfterMove = true; 
+                            destroyAfterMove = true;
+                            GameController.ClearMoveHighlights(); 
+                            GameController.EndTurn();
                         }
                     }
                 }
@@ -289,9 +291,7 @@ public class PieceController : MonoBehaviour
                             retaliationTarget = newPosition;
 
                             GameController.skipNextAICallToEndTurn = true;
-                            // end Black’s turn immediately so highlights clear
                             GameController.DeselectPiece();
-                            GameController.EndTurn();
                         }
                         return true;
                     }
@@ -348,7 +348,6 @@ public class PieceController : MonoBehaviour
 
                             GameController.skipNextAICallToEndTurn = true;
                             GameController.DeselectPiece();
-                            GameController.EndTurn();
                             return true;
                         }
                     }
@@ -1224,8 +1223,6 @@ public class PieceController : MonoBehaviour
 
                             if (target == eC)
                             {
-                                // Allow only if capturing this enemy actually resolves the check.
-                                // IMPORTANT: ignore the captured enemy in the check test.
                                 if (excludeCheck || (!excludeCheck && !IsInCheck(newPosition, new GameObject[] { enemy.gameObject })))
                                 {
                                     isValid = true;
@@ -1234,7 +1231,6 @@ public class PieceController : MonoBehaviour
                                 break;
                             }
                         }
-
                         // ── Base GuardP behavior: block line checks (R/B/Q) by moving onto an intervening square ──
                         string en = enemy.name;
                         if ((en.Contains("Rook") || en.Contains("Bishop") || en.Contains("Queen")))

@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: SpearPawn
   Sprite: {fileID: 0}
-  Description: Martryrdom when captured by K or B
+  Description: Martryrdom when captured by a knight or bishop

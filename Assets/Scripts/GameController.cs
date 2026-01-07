@@ -517,7 +517,7 @@ public class GameController : MonoBehaviour
         }
         return true;
     }
-    // Try special HdogP move for BmKing
+    /*
     void TryHdogPMove()
     {
         DLog.EditorAndDev("[HdogP] Trying to trigger synergy...");
@@ -647,28 +647,21 @@ public class GameController : MonoBehaviour
             }
         }
     }
-    // After an HdogP/UPHdogP synergy move, another UPHdogP can "chase" it by moving
-    // to any empty adjacent tile (same safety rules as TryHdogPMove).
     void TryUPHdogPChase(Transform movedHdog)
     {
         if (movedHdog == null) return;
-
         // Find another active UPHdogP (not the one that just moved)
         var upHdogs = WhitePieces.transform
             .Cast<Transform>()
             .Where(t => t.name.Contains("UPHdogP") && t.gameObject.activeSelf && t != movedHdog)
             .ToList();
-
         if (upHdogs.Count == 0)
         {
             DLog.EditorAndDev("[UPHdogP] No additional UPHdogP available to chase.");
             return;
         }
-
-        // Get moved hdog's grid coords
         int mFile = Mathf.RoundToInt(movedHdog.position.x - ChessUtils.MinCoord);
         int mRank = Mathf.RoundToInt(movedHdog.position.y - ChessUtils.MinCoord);
-
         // List of potential adjacent empty squares around the moved hdog
         var potentialSquares = new List<Vector2Int>();
         for (int dx = -1; dx <= 1; dx++)
@@ -690,26 +683,20 @@ public class GameController : MonoBehaviour
                 }
             }
         }
-
         if (potentialSquares.Count == 0)
         {
             DLog.EditorAndDev("[UPHdogP] No empty adjacent squares next to moved Hdog.");
             return;
         }
-
         // Pick one UPHdogP to chase
         var chosenUpHdog = upHdogs[Random.Range(0, upHdogs.Count)];
         var chosenPC = chosenUpHdog.GetComponent<PieceController>();
-
         // Shuffle the candidate tiles
         var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
-
         foreach (var targetCoord in shuffledSquares)
         {
             Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenUpHdog.position.z);
             DLog.EditorAndDev($"[UPHdogP] Trying chase-move to {targetWorld}");
-
-            // Validate ignoring check first
             GameObject dummy;
             chosenPC.AllowSynergyMove = true;
             if (!chosenPC.ValidateMovement(chosenUpHdog.position, targetWorld, out dummy, excludeCheck: true))
@@ -719,14 +706,10 @@ public class GameController : MonoBehaviour
                 continue;
             }
             chosenPC.AllowSynergyMove = false;
-
-            // Simulate move to test if both kings safe
             Vector3 oldPos = chosenUpHdog.position;
             chosenUpHdog.position = targetWorld;
-
             bool whiteKingInCheck = false;
             bool blackKingInCheck = false;
-
             var whiteKingTransform = WhitePieces.transform
                 .Cast<Transform>()
                 .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
@@ -735,7 +718,6 @@ public class GameController : MonoBehaviour
                 var pc = whiteKingTransform.GetComponent<PieceController>();
                 whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
             }
-
             var blackKingTransform = BlackPieces.transform
                 .Cast<Transform>()
                 .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
@@ -744,26 +726,237 @@ public class GameController : MonoBehaviour
                 var pc = blackKingTransform.GetComponent<PieceController>();
                 blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
             }
-
-            // Undo move
             chosenUpHdog.position = oldPos;
-
             if (whiteKingInCheck || blackKingInCheck)
             {
                 DLog.EditorAndDev("[UPHdogP] Chase-move rejected—would leave a king in check.");
                 continue;
             }
-
-            // Execute the chase move
             chosenPC.AllowSynergyMove = true;
             chosenPC.MovePiece(targetWorld);
             chosenPC.AllowSynergyMove = false;
-
             DLog.EditorAndDev($"[UPHdogP] {chosenUpHdog.name} chased to support the moved Hdog.");
             return;
         }
-
         DLog.EditorAndDev("[UPHdogP] No legal chase-move found.");
+    }
+    */
+    // -------------------- BmKing + (UP)HdogP synergy --------------------
+    struct DogCandidate
+    {
+        public Transform dog;
+        public bool isUp;
+        public List<Vector2Int> legalTargets; // targets adjacent to the anchor (BmKing or moved dog)
+    }
+    bool InBounds(Vector2Int c) => c.x >= 0 && c.x <= 7 && c.y >= 0 && c.y <= 7;
+    List<Vector2Int> GetEmptyAdjacents(Vector2Int center, Vector2Int? treatAsEmpty = null, Vector2Int? treatAsOccupied = null)
+    {
+        var list = new List<Vector2Int>();
+        for (int dx = -1; dx <= 1; dx++)
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            if (dx == 0 && dy == 0) continue;
+            var c = new Vector2Int(center.x + dx, center.y + dy);
+            if (!InBounds(c)) continue;
+            // Virtual overrides for "same-frame" multi-move logic
+            if (treatAsOccupied.HasValue && c == treatAsOccupied.Value)
+                continue;
+            if (treatAsEmpty.HasValue && c == treatAsEmpty.Value)
+            {
+                list.Add(c);
+                continue;
+            }
+            // occupancy check (ignore z)
+            Vector3 w = ChessUtils.CoordToWorld(c, 0f);
+            if (GetPieceOnPosition(w.x, w.y) == null)
+                list.Add(c);
+        }
+        return list;
+    }
+    bool WouldEitherKingBeInCheckAfterMove(Transform mover, Vector3 targetWorld)
+    {
+        Vector3 oldPos = mover.position;
+        mover.position = targetWorld;
+        bool whiteKingInCheck = false;
+        bool blackKingInCheck = false;
+        var whiteKingTransform = WhitePieces.transform
+            .Cast<Transform>()
+            .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+        if (whiteKingTransform != null)
+        {
+            var pc = whiteKingTransform.GetComponent<PieceController>();
+            if (pc != null) whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
+        }
+        var blackKingTransform = BlackPieces.transform
+            .Cast<Transform>()
+            .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
+        if (blackKingTransform != null)
+        {
+            var pc = blackKingTransform.GetComponent<PieceController>();
+            if (pc != null) blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
+        }
+        mover.position = oldPos;
+        return whiteKingInCheck || blackKingInCheck;
+    }
+    List<Vector2Int> GetLegalSynergyTargets(
+    Transform mover,
+    Vector2Int anchorCoord,
+    Vector2Int? treatAsEmpty = null,
+    Vector2Int? treatAsOccupied = null
+    )
+    {
+        var legal = new List<Vector2Int>();
+        if (mover == null) return legal;
+        if (!mover.gameObject.activeSelf) return legal;
+        if (IsPieceRooted(mover.gameObject)) return legal;
+
+        var pc = mover.GetComponent<PieceController>();
+        if (pc == null) return legal;
+
+        var empties = GetEmptyAdjacents(anchorCoord, treatAsEmpty, treatAsOccupied);
+
+        foreach (var c in empties)
+        {
+            Vector3 targetWorld = ChessUtils.CoordToWorld(c, mover.position.z);
+
+            pc.AllowSynergyMove = true;
+            bool ok = pc.ValidateMovement(mover.position, targetWorld, out _, excludeCheck: true);
+            pc.AllowSynergyMove = false;
+            if (!ok) continue;
+
+            if (WouldEitherKingBeInCheckAfterMove(mover, targetWorld)) continue;
+
+            legal.Add(c);
+        }
+
+        return legal;
+    }
+    bool TryDoSynergyMove(Transform mover, Vector2Int targetCoord)
+    {
+        if (mover == null) return false;
+        var pc = mover.GetComponent<PieceController>();
+        if (pc == null) return false;
+        Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, mover.position.z);
+        pc.AllowSynergyMove = true;
+        pc.MovePiece(targetWorld);
+        pc.AllowSynergyMove = false;
+        return true;
+    }
+    bool TryMoveRandomUpHdogAdjacentTo(
+    Vector2Int anchorCoord,
+    Transform excludeUpDog,
+    Vector2Int? treatAsEmpty = null,
+    Vector2Int? treatAsOccupied = null
+    )
+    {
+        var upDogs = WhitePieces.transform
+            .Cast<Transform>()
+            .Where(t => t.gameObject.activeSelf && t.name.Contains("UPHdogP"))
+            .Where(t => excludeUpDog == null || t != excludeUpDog)
+            .ToList();
+
+        if (upDogs.Count == 0) return false;
+
+        var candidates = new List<DogCandidate>();
+        foreach (var up in upDogs)
+        {
+            var legal = GetLegalSynergyTargets(up, anchorCoord, treatAsEmpty, treatAsOccupied);
+            if (legal.Count > 0)
+            {
+                candidates.Add(new DogCandidate
+                {
+                    dog = up,
+                    isUp = true,
+                    legalTargets = legal
+                });
+            }
+        }
+
+        if (candidates.Count == 0) return false;
+
+        var chosen = candidates[Random.Range(0, candidates.Count)];
+        var target = chosen.legalTargets[Random.Range(0, chosen.legalTargets.Count)];
+
+        TryDoSynergyMove(chosen.dog, target);
+        DLog.EditorAndDev($"[UPHdogP] {chosen.dog.name} chased next to anchorCoord {anchorCoord}.");
+        return true;
+    }
+    void TryHdogPMove()
+    {
+        DLog.EditorAndDev("[HdogP] Trying to trigger synergy.");
+        // 1) Find White BmKing
+        Transform bmKing = WhitePieces.transform
+            .Cast<Transform>()
+            .FirstOrDefault(t => t.gameObject.activeSelf && t.name.Contains("BmKing"));
+        if (bmKing == null)
+        {
+            DLog.EditorAndDev("[HdogP] No BmKing found on board!");
+            return;
+        }
+        // 2) Gather ALL dogs: HdogP + UPHdogP
+        var allDogs = WhitePieces.transform
+        .Cast<Transform>()
+        .Where(t => t.gameObject.activeSelf)
+        .Where(t =>
+            (t.name.Contains("UPHdogP")) || (t.name.Contains("HdogP") && !t.name.Contains("UPHdogP"))
+        )
+        .ToList();
+        if (allDogs.Count == 0)
+        {
+            DLog.EditorAndDev("[HdogP] No active HdogP/UPHdogP pieces found!");
+            return;
+        }
+        // 3) Build candidates = dogs that can ACTUALLY move to an empty square adjacent to BmKing
+        var candidates = new List<DogCandidate>();
+        Vector2Int bmKingCoord = ChessUtils.WorldToCoord(bmKing.position);
+        foreach (var dog in allDogs)
+        {
+            bool isUp = dog.name.Contains("UPHdogP");
+            var legal = GetLegalSynergyTargets(dog, bmKingCoord);
+            if (legal.Count > 0)
+            {
+                candidates.Add(new DogCandidate
+                {
+                    dog = dog,
+                    isUp = isUp,
+                    legalTargets = legal
+                });
+            }
+        }
+        if (candidates.Count == 0)
+        {
+            DLog.EditorAndDev("[HdogP] No dog has a legal move adjacent to BmKing.");
+            return;
+        }
+        // 4) Choose 1 of the available dogs at random and move it next to BmKing
+        var first = candidates[Random.Range(0, candidates.Count)];
+        var firstTarget = first.legalTargets[Random.Range(0, first.legalTargets.Count)];
+        var firstOldCoord = ChessUtils.WorldToCoord(first.dog.position);
+        TryDoSynergyMove(first.dog, firstTarget);
+        DLog.EditorAndDev($"[BmKing Ability] {first.dog.name} moved to support its master.");
+        // 5) Follow-up rule:
+        //    - If first mover was HdogP: move ONE random UPHdog adjacent to the moved HdogP
+        //    - If first mover was UPHdogP: move the OTHER UPHdog adjacent to the moved UPHdogP
+        if (first.isUp)
+        {
+            // second UPHdog chases the square the first UPHdog LANDED on
+            TryMoveRandomUpHdogAdjacentTo(
+                anchorCoord: firstTarget,
+                excludeUpDog: first.dog,
+                treatAsEmpty: firstOldCoord,
+                treatAsOccupied: firstTarget
+            );
+        }
+        else
+        {
+            // a UPHdog chases the square the Hdog LANDED on
+            TryMoveRandomUpHdogAdjacentTo(
+                anchorCoord: firstTarget,
+                excludeUpDog: null,
+                treatAsEmpty: firstOldCoord,
+                treatAsOccupied: firstTarget
+            );
+        }
     }
     // Get piece at given board position
     GameObject GetPieceOnPosition(float x, float y)
