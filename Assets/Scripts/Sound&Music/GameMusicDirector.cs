@@ -21,7 +21,12 @@ public class GameMusicDirector : MonoBehaviour
     [Min(0.05f)] public float toLoseCrossfade = 1.0f;
     float _loseMul = 0f;
 
-
+    [Header("Win Music")]
+    public AudioSource winSource;
+    public AudioClip winClip;
+    public bool winLoops = true;
+    [Min(0.05f)] public float toWinCrossfade = 1.0f;
+    float _winMul = 0f;
 
     [Header("Mode Crossfades")]
     [Min(0.05f)] public float toShopCrossfade = 1.0f;
@@ -44,6 +49,12 @@ public class GameMusicDirector : MonoBehaviour
             loseSource.spatialBlend = 0f; // 2D
             loseSource.loop = loseLoops;
         }
+        if (winSource != null)
+        {
+            winSource.playOnAwake = false;
+            winSource.spatialBlend = 0f;
+            winSource.loop = winLoops;
+        }
     }
     void Update()
     {
@@ -62,6 +73,10 @@ public class GameMusicDirector : MonoBehaviour
         {
             loseSource.volume = user * baseMusicVolume * _loseMul;
         }
+        if (winSource != null)
+        {
+            winSource.volume = user * baseMusicVolume * _winMul;
+        }
     }
 
     // Called when player clicks Start Battle after selecting class
@@ -77,6 +92,11 @@ public class GameMusicDirector : MonoBehaviour
         SwitchToBattle(resume: false);
     }
 
+    public void EnterWin()
+    {
+        if (_modeRoutine != null) StopCoroutine(_modeRoutine);
+        _modeRoutine = StartCoroutine(ToWinRoutine());
+    }
     // Called when player hits Continue (go straight to shop)
     public void StartShopFromContinue()
     {
@@ -122,6 +142,41 @@ public class GameMusicDirector : MonoBehaviour
     public void ResetBattlePlaylistForNewRun()
     {
         _battleEverStarted = false;
+    }
+    IEnumerator ToWinRoutine()
+    {
+        if (winSource != null && winClip != null)
+        {
+            winSource.clip = winClip;
+            winSource.loop = winLoops;
+            winSource.time = 0f;
+            if (!winSource.isPlaying) winSource.Play();
+        }
+
+        float dur = Mathf.Max(0.05f, toWinCrossfade);
+        float t = 0f;
+
+        float battleStart = battle ? battle.GetGlobalMultiplier() : 0f;
+        float shopStart = shopLooper ? shopLooper.GetGlobalMultiplier() : 0f;
+        float winStart = _winMul;
+
+        while (t < dur)
+        {
+            t += Time.unscaledDeltaTime;
+            float a = Mathf.Clamp01(t / dur);
+
+            if (battle != null) battle.SetGlobalMultiplier(Mathf.Lerp(battleStart, 0f, a));
+            if (shopLooper != null) shopLooper.SetGlobalMultiplier(Mathf.Lerp(shopStart, 0f, a));
+
+            _winMul = Mathf.Lerp(winStart, 1f, a);
+            yield return null;
+        }
+
+        if (battle != null) battle.StopImmediate();
+        if (shopLooper != null) shopLooper.StopImmediate();
+        _winMul = 1f;
+
+        _modeRoutine = null;
     }
     IEnumerator ToLoseRoutine()
     {

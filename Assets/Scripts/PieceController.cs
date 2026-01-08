@@ -2084,6 +2084,7 @@ public class PieceController : MonoBehaviour
         var pt = GetComponent<PieceType>();
         if (pt != null && pt.TypeName != "Pawn") return;
         if (pt == null && !name.Contains("Pawn")) return;
+        if(name.Contains("TEMP")) return; // skip temporary pieces used in testing
         // compute board rank (1..8). assumes MinCoord = world Y of rank 1
         int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
 

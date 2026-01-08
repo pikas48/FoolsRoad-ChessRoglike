@@ -17,9 +17,9 @@ public class StockfishClient : MonoBehaviour
     public int Depth = 2;
     //min 1320 max 3190
     [Tooltip("Target playing strength, in Elo (e.g. 1350)")]
-    public int Elo = 1400;
+    public int Elo = 1600;
     [Tooltip("Skill Level (0 = weakest … 20 = strongest)")]
-    public int SkillLevel = 1;
+    public int SkillLevel = 4;
     public string CurrentVariant => _currentVariant ?? "(unset)";
     [UnityEngine.SerializeField]
     private string variantsIniPathOverride = "";

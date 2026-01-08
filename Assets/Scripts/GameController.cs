@@ -517,231 +517,6 @@ public class GameController : MonoBehaviour
         }
         return true;
     }
-    /*
-    void TryHdogPMove()
-    {
-        DLog.EditorAndDev("[HdogP] Trying to trigger synergy...");
-        // 1. Find White BmK
-        Transform whiteKing = WhitePieces.transform
-            .Cast<Transform>()
-            .FirstOrDefault(t => t.name.Contains("BmKing") && t.gameObject.activeSelf);
-
-        if (whiteKing == null)
-        {
-            // No BmK = no special move
-            DLog.EditorAndDev("[HdogP] No BmKing found on board!");
-            return;
-        }
-        DLog.EditorAndDev($"[HdogP] Found BmKing at {whiteKing.position}");
-
-        // 2. Find all active HdogP
-        var hdogs = WhitePieces.transform
-        .Cast<Transform>()
-        .Where(t => (t.name.Contains("HdogP") || t.name.Contains("UPHdogP")) && t.gameObject.activeSelf)
-        .ToList();
-
-        if (hdogs.Count == 0)
-        {
-            DLog.EditorAndDev("[HdogP] No active HdogP pieces found!");
-            return;
-        }
-        DLog.EditorAndDev($"[HdogP] Found {hdogs.Count} HdogP pieces.");
-
-        // 3. Get king's grid coords
-        int kFile = Mathf.RoundToInt(whiteKing.position.x - ChessUtils.MinCoord);
-        int kRank = Mathf.RoundToInt(whiteKing.position.y - ChessUtils.MinCoord);
-
-        // 4. List of potential adjacent empty squares
-        var potentialSquares = new List<Vector2Int>();
-        for (int dx = -1; dx <= 1; dx++)
-        {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                if (dx == 0 && dy == 0) continue;
-                int nx = kFile + dx;
-                int ny = kRank + dy;
-                if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
-
-                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(nx, ny), 0f);
-                if (GetPieceOnPosition(world.x, world.y) == null)
-                {
-                    potentialSquares.Add(new Vector2Int(nx, ny));
-                }
-            }
-        }
-
-        if (potentialSquares.Count == 0)
-        {
-            DLog.EditorAndDev("[HdogP] No empty adjacent squares next to BmKing!");
-            return;
-        }
-        DLog.EditorAndDev($"[HdogP] {potentialSquares.Count} empty squares available next to BmKing.");
-        // 5. Randomly select one HdogP
-        var chosenHdog = hdogs[Random.Range(0, hdogs.Count)];
-        var chosenPC = chosenHdog.GetComponent<PieceController>();
-
-        // 6. Shuffle the empty tiles
-        var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
-
-        foreach (var targetCoord in shuffledSquares)
-        {
-            Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenHdog.position.z);
-            DLog.EditorAndDev($"[HdogP] Trying move to {targetWorld}");
-
-            // Validate ignoring check
-            GameObject dummy;
-            chosenPC.AllowSynergyMove = true;
-            if (!chosenPC.ValidateMovement(chosenHdog.position, targetWorld, out dummy, excludeCheck: true))
-            {
-                DLog.EditorAndDev("[HdogP] Movement not valid (even ignoring check).");
-                chosenPC.AllowSynergyMove = false;
-                continue;
-            }
-            chosenPC.AllowSynergyMove = false;
-            DLog.EditorAndDev("[HdogP] Simulating move to test king safety.");
-            // Simulate move to test if both kings safe
-            Vector3 oldPos = chosenHdog.position;
-            chosenHdog.position = targetWorld;
-
-            bool whiteKingInCheck = false;
-            bool blackKingInCheck = false;
-
-            // Test for both kings in check
-            var whiteKingTransform = WhitePieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
-            if (whiteKingTransform != null)
-            {
-                var pc = whiteKingTransform.GetComponent<PieceController>();
-                whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
-            }
-
-            var blackKingTransform = BlackPieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
-            if (blackKingTransform != null)
-            {
-                var pc = blackKingTransform.GetComponent<PieceController>();
-                blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
-            }
-
-            // Undo move
-            chosenHdog.position = oldPos;
-
-            if (whiteKingInCheck || blackKingInCheck)
-            {
-                DLog.EditorAndDev("[HdogP] Move rejected—would leave a king in check.");
-                continue;
-            }
-
-            // Only proceed if both kings safe
-            if (!whiteKingInCheck && !blackKingInCheck)
-            {
-                chosenPC.AllowSynergyMove = true;
-                chosenPC.MovePiece(targetWorld);
-                chosenPC.AllowSynergyMove = false;
-                DLog.EditorAndDev($"[BmKing Ability] {chosenHdog.name} moved to support its master.");
-                // UPHdogP can chase the moved Hdog (synergy)
-                TryUPHdogPChase(chosenHdog);
-                return;
-            }
-        }
-    }
-    void TryUPHdogPChase(Transform movedHdog)
-    {
-        if (movedHdog == null) return;
-        // Find another active UPHdogP (not the one that just moved)
-        var upHdogs = WhitePieces.transform
-            .Cast<Transform>()
-            .Where(t => t.name.Contains("UPHdogP") && t.gameObject.activeSelf && t != movedHdog)
-            .ToList();
-        if (upHdogs.Count == 0)
-        {
-            DLog.EditorAndDev("[UPHdogP] No additional UPHdogP available to chase.");
-            return;
-        }
-        int mFile = Mathf.RoundToInt(movedHdog.position.x - ChessUtils.MinCoord);
-        int mRank = Mathf.RoundToInt(movedHdog.position.y - ChessUtils.MinCoord);
-        // List of potential adjacent empty squares around the moved hdog
-        var potentialSquares = new List<Vector2Int>();
-        for (int dx = -1; dx <= 1; dx++)
-        {
-            for (int dy = -1; dy <= 1; dy++)
-            {
-                if (dx == 0 && dy == 0) continue;
-
-                int nx = mFile + dx;
-                int ny = mRank + dy;
-
-                // Bounds check
-                if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
-
-                Vector3 world = ChessUtils.CoordToWorld(new Vector2Int(nx, ny), 0f);
-                if (GetPieceOnPosition(world.x, world.y) == null)
-                {
-                    potentialSquares.Add(new Vector2Int(nx, ny));
-                }
-            }
-        }
-        if (potentialSquares.Count == 0)
-        {
-            DLog.EditorAndDev("[UPHdogP] No empty adjacent squares next to moved Hdog.");
-            return;
-        }
-        // Pick one UPHdogP to chase
-        var chosenUpHdog = upHdogs[Random.Range(0, upHdogs.Count)];
-        var chosenPC = chosenUpHdog.GetComponent<PieceController>();
-        // Shuffle the candidate tiles
-        var shuffledSquares = potentialSquares.OrderBy(_ => Random.value).ToList();
-        foreach (var targetCoord in shuffledSquares)
-        {
-            Vector3 targetWorld = ChessUtils.CoordToWorld(targetCoord, chosenUpHdog.position.z);
-            DLog.EditorAndDev($"[UPHdogP] Trying chase-move to {targetWorld}");
-            GameObject dummy;
-            chosenPC.AllowSynergyMove = true;
-            if (!chosenPC.ValidateMovement(chosenUpHdog.position, targetWorld, out dummy, excludeCheck: true))
-            {
-                DLog.EditorAndDev("[UPHdogP] Movement not valid (even ignoring check).");
-                chosenPC.AllowSynergyMove = false;
-                continue;
-            }
-            chosenPC.AllowSynergyMove = false;
-            Vector3 oldPos = chosenUpHdog.position;
-            chosenUpHdog.position = targetWorld;
-            bool whiteKingInCheck = false;
-            bool blackKingInCheck = false;
-            var whiteKingTransform = WhitePieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
-            if (whiteKingTransform != null)
-            {
-                var pc = whiteKingTransform.GetComponent<PieceController>();
-                whiteKingInCheck = pc.IsInCheck(whiteKingTransform.position);
-            }
-            var blackKingTransform = BlackPieces.transform
-                .Cast<Transform>()
-                .FirstOrDefault(t => t.name.Contains("King") && t.gameObject.activeSelf);
-            if (blackKingTransform != null)
-            {
-                var pc = blackKingTransform.GetComponent<PieceController>();
-                blackKingInCheck = pc.IsInCheck(blackKingTransform.position);
-            }
-            chosenUpHdog.position = oldPos;
-            if (whiteKingInCheck || blackKingInCheck)
-            {
-                DLog.EditorAndDev("[UPHdogP] Chase-move rejected—would leave a king in check.");
-                continue;
-            }
-            chosenPC.AllowSynergyMove = true;
-            chosenPC.MovePiece(targetWorld);
-            chosenPC.AllowSynergyMove = false;
-            DLog.EditorAndDev($"[UPHdogP] {chosenUpHdog.name} chased to support the moved Hdog.");
-            return;
-        }
-        DLog.EditorAndDev("[UPHdogP] No legal chase-move found.");
-    }
-    */
-    // -------------------- BmKing + (UP)HdogP synergy --------------------
     struct DogCandidate
     {
         public Transform dog;
@@ -2520,7 +2295,7 @@ public class GameController : MonoBehaviour
 
                 // Place the Hdog on the board
                 GameObject dog = Instantiate(HdogPawnPrefab, snap, Quaternion.identity, WhitePieces.transform);
-                dog.name = "HdogPawn";
+                dog.name = "HdogPawnTEMP";
                 dog.tag = "White";
                 FindObjectOfType<GameController>()?.RegisterDogRelease(isWhite: true);
 
@@ -3895,6 +3670,7 @@ public class GameController : MonoBehaviour
             if (ProgressTracker.BattleCount >= 29)
             {
                 if (WinBanner != null) WinBanner.SetActive(true);
+                musicDirector?.EnterWin();
                 if (!isHandlingCheckmate)  // prevent double calls
                 {
                     isHandlingCheckmate = true;
@@ -3926,6 +3702,7 @@ public class GameController : MonoBehaviour
             if(ProgressTracker.BattleCount >= 29)
             {
                 if (WinBanner != null) WinBanner.SetActive(true);
+                musicDirector?.EnterWin();
                 if (!isHandlingCheckmate)  // prevent double calls
                 {
                     isHandlingCheckmate = true;
@@ -3955,6 +3732,7 @@ public class GameController : MonoBehaviour
             if(ProgressTracker.BattleCount >= 29)
             {
                 if (WinBanner != null) WinBanner.SetActive(true);
+                musicDirector?.EnterWin();
                 if (!isHandlingCheckmate)  // prevent double calls
                 {
                     isHandlingCheckmate = true;
@@ -4468,21 +4246,16 @@ public class GameController : MonoBehaviour
             blackSquares.AddRange(rank7);
             blackSquares.AddRange(rank8);
         }
-
-        ///
         // --- Safeguard square: same file as king, on rank 7 (e.g., b8 -> b7) ---
         var guardMatches = rank7.Where(p => Mathf.Approximately(p.x, kingHome.x)).ToList();
         bool hasGuardSquare = guardMatches.Count > 0;
         Vector3 guardSquare = hasGuardSquare ? guardMatches[0] : Vector3.zero;
-        // Reserve it so random placement won't take it
         if (hasGuardSquare)
         {
             blackSquares.RemoveAll(p =>
                 Mathf.Approximately(p.x, guardSquare.x) &&
                 Mathf.Approximately(p.y, guardSquare.y));
         }
-        ///
-        
         var nonKingPrefabs = BlackPrefabs.Where(p => !p.name.Contains("King")).ToList();
         if (nonKingPrefabs.Count == 0)
         {
@@ -4503,7 +4276,34 @@ public class GameController : MonoBehaviour
             List<GameObject> pool = new List<GameObject>();
             int theoreticalMinNeeded = Mathf.CeilToInt(targetValue / (float)minVal);
             int repeats = Mathf.Clamp(theoreticalMinNeeded, 8, maxPieces + 8);
-            for (int i = 0; i < repeats; i++) pool.AddRange(shuffled);
+
+            //for (int i = 0; i < repeats; i++) pool.AddRange(shuffled);
+            const int PAWN_WEIGHT = 3; // 2 = mild, 4 = pawn-heavy, 6+ = very pawn-heavy
+            const float QUEEN_EARLY_CHANCE = 0.15f;
+            bool IsPawnPrefab(GameObject prefab)
+            {
+                var pt = prefab.GetComponent<PieceType>();
+                return pt != null && pt.TypeName.Equals("Pawn", System.StringComparison.OrdinalIgnoreCase);
+            }
+            bool IsQueenPrefab(GameObject prefab)
+            {
+                var pt = prefab.GetComponent<PieceType>();
+                return pt != null && pt.TypeName.Equals("Queen", System.StringComparison.OrdinalIgnoreCase);
+            }
+            for (int i = 0; i < repeats; i++)
+            {
+                foreach (var prefab in shuffled)
+                {
+                    // Reduce queen probability
+                    if (battleCount < 15 && IsQueenPrefab(prefab))
+                    {
+                        if (rnd.NextDouble() > QUEEN_EARLY_CHANCE) continue; 
+                    }
+                    int copies = IsPawnPrefab(prefab) ? PAWN_WEIGHT : 1;
+                    for (int c = 0; c < copies; c++)
+                        pool.Add(prefab);
+                }
+            }
             var poolShuffled = pool.OrderBy(_ => rnd.Next()).ToList();
             var temp = new List<GameObject>();
             int sum = 0;
@@ -4591,8 +4391,8 @@ public class GameController : MonoBehaviour
         {15, 39 },
         };
         if (battleCount <= 15) return table[battleCount];
-        if (battleCount <= 24 && battleCount >=16) return 66 + (battleCount - 15) * 3;
-        if (battleCount <= 34 && battleCount >=25) return 90 + (battleCount - 23) * 4;
+        if (battleCount <= 24 && battleCount >=16) return 39 + (battleCount - 15) * 3;
+        if (battleCount <= 34 && battleCount >=25) return 66 + (battleCount - 23) * 4;
         return 120 + (battleCount - 34) * 5;
     }
     int GetBattleReward(int battleCount)
@@ -4897,14 +4697,14 @@ public class GameController : MonoBehaviour
         if (_coinPreviewDelta != 0)
         {
             string sign = _coinPreviewDelta > 0 ? "+" : "";
-            coinText.text = $"Spoils: {ProgressTracker.Coins} ({sign}{_coinPreviewDelta})";
+            coinText.text = $"Spoils {ProgressTracker.Coins} ({sign}{_coinPreviewDelta})";
             coinText.color = (_coinPreviewDelta > 0)
             ? gainCoinColor
             : (_coinPreviewInsufficient ? insufficientCoinColor : Color.white);
         }
         else
         {
-            coinText.text = $"Spoils: {ProgressTracker.Coins}";
+            coinText.text = $"Spoils {ProgressTracker.Coins}";
             coinText.color = Color.white;
         }
     }
@@ -4996,9 +4796,9 @@ public class GameController : MonoBehaviour
     public void UpdateRerollButtonLabel()
     {
         if (currentShopMode == ShopMode.Store)
-            rerollButtonText.text = "Reroll -1$$";
+            rerollButtonText.text = "Reroll -1";
         else if (currentShopMode == ShopMode.Upgrade)
-            rerollButtonText.text = "Reroll -2$$";
+            rerollButtonText.text = "Reroll -1";
         else
             rerollButtonText.text = "Reroll";
     }
@@ -5545,7 +5345,6 @@ public class GameController : MonoBehaviour
         DLog.DevOnly("No King found — defaulting to RegularKing");
         return "RegularKing"; // fallback
     }
-
     public void ShowShopTabs()
     {
         if (shopTabButton) shopTabButton.gameObject.SetActive(true);
