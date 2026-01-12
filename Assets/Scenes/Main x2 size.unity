@@ -496,7 +496,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 010001000000
   unlockNames:
   - CommandKing
   - SurvKing
@@ -25126,9 +25126,7 @@ MonoBehaviour:
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 3
-    perKingWeights:
-    - kingType: 11
-      weight: 1
+    perKingWeights: []
   - baseName: White Queen
     upgradedPrefab: {fileID: 4920591142558621477, guid: 5910cf88d8f7d50448a2ee530866aec6,
       type: 3}
@@ -32368,7 +32366,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 010001000000
   unlockNames:
   - CommandKing
   - SurvKing

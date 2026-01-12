@@ -4428,6 +4428,7 @@ public class GameController : MonoBehaviour
     void Update()
     {
         if (GameMenuOverlay.InputLocked) return;
+        if (AnyPiecesMoving()) return;
         lastMoveCapturedInspector = LastMoveCaptured; // Sync inspector field
         if (Input.GetMouseButtonDown(1))
         {
