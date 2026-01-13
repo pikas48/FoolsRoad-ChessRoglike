@@ -20,6 +20,7 @@ public class WhitePieceDraggable : MonoBehaviour
     void OnMouseDown()
     {
         if (!gc.IsInShopPhase) return;
+        gc.ShowShopPlacementHighlights(ignorePiece: this.gameObject);
         _dragStartedFromBoard = (transform.parent == gc.WhitePieces.transform);
         int cost = gc.GetPieceValue(gameObject);
         if (_dragStartedFromBoard)
@@ -48,10 +49,13 @@ public class WhitePieceDraggable : MonoBehaviour
     {
         if (!gc.IsInShopPhase) return;
         transform.position = GetMouseWorldPos() + offset;
+        Vector2Int coord = ChessUtils.WorldToCoord(transform.position);
+        gc.UpdateShopPlacementHover(coord, ignorePiece: this.gameObject);
     }
     void OnMouseUp()
     {
         if (!gc.IsInShopPhase) return;
+        gc.ClearShopPlacementHighlights();
         gc.ClearCoinPreview();
         Vector2Int coord = ChessUtils.WorldToCoord(transform.position);
         bool overBoard = coord.x >= 0 && coord.x < 8 && coord.y >= 0 && coord.y < 2;

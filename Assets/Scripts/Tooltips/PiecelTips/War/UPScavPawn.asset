@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPScavPawn
   Sprite: {fileID: 0}
-  Description: If a piece was captured last round move extra and find shiny
+  Description: If a piece was captured last round can move extra to collect fallen
+    spoils

@@ -102,6 +102,11 @@ public class GameController : MonoBehaviour
     [SerializeField] private Color insufficientCoinColor = new Color(1f, 0.4f, 0.4f);
     [SerializeField] private Color gainCoinColor = new Color(0.5f, 1f, 0.5f);
 
+    [SerializeField] private GameObject ShopPlacementHighlightPrefab; // optional; if null uses MoveHighlightPrefab
+    [SerializeField] private float shopHighlightZ = -0.5f;
+
+    [SerializeField] private ForfeitConfirmUI forfeitConfirmUI;
+
     public enum ShopMode { Store, Upgrade } // Enum for shop modes
     [SerializeField] private ShopMode currentShopMode = ShopMode.Store; // Current shop mode
 
@@ -3680,13 +3685,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            musicDirector?.EnterLose();
-            if (Banner != null) Banner.SetActive(true);
-            if (!isHandlingCheckmate)  // prevent double calls
-            {
-                isHandlingCheckmate = true;
-                StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
-            }
+            HandleLose();
         }
     }
     void CheckmateByValue(bool whiteWins)
@@ -3712,13 +3711,7 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            musicDirector?.EnterLose();
-            if (Banner != null) Banner.SetActive(true);
-            if (!isHandlingCheckmate)  // prevent double calls
-            {
-                isHandlingCheckmate = true;
-                StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
-            }
+            HandleLose();
         }
     }
     void Stalemate()
@@ -3742,16 +3735,49 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            musicDirector?.EnterLose();
-            if (Banner != null) Banner.SetActive(true);
             if (StaleMate != null) StaleMate.SetActive(true);
-            if (!isHandlingCheckmate)
-            {
-                isHandlingCheckmate = true;
-                StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
-            }
+            HandleLose();
         }
         DLog.EditorAndDev("Stalemate!");
+    }
+    void HandleLose()
+    {
+        DLog.EditorAndDev("[Forfeit] HandleLose called");
+
+        musicDirector?.EnterLose();
+        if (Banner != null) Banner.SetActive(true);
+
+        if (!isHandlingCheckmate)
+        {
+            DLog.EditorAndDev("[Forfeit] Starting lose coroutine");
+            isHandlingCheckmate = true;
+            StartCoroutine(PlayCheckmateThenLoad("Main x2 size"));
+        }
+        else
+        {
+            DLog.EditorAndDev("[Forfeit] isHandlingCheckmate was already TRUE, coroutine not started");
+        }
+    }
+    public void OnForfeitPressed()
+    {
+        if (!forfeitConfirmUI)
+        {
+            DLog.EditorAndDev("[Forfeit] forfeitConfirmUI not assigned!");
+            return;
+        }
+
+        forfeitConfirmUI.Show(
+            "are you sure you cant win?",
+            yes: () =>
+            {
+                isHandlingCheckmate = false;
+                HandleLose();
+            },
+            no: () =>
+            {
+                
+            }
+        );
     }
     IEnumerator PlayCheckmateThenLoad(string sceneName)
     {
@@ -4654,6 +4680,88 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //SHOP//
+    private readonly List<GameObject> _shopPlacementHighlights = new List<GameObject>();
+    private GameObject _shopHoverHighlight;
+    private Vector2Int _shopHoverCoord = new Vector2Int(int.MinValue, int.MinValue);
+    GameObject GetShopHighlightPrefab()
+    {
+        return ShopPlacementHighlightPrefab != null ? ShopPlacementHighlightPrefab : MoveHighlightPrefab;
+    }
+    public void ShowShopPlacementHighlights(GameObject ignorePiece = null)
+    {
+        if (!IsInShopPhase) return;
+
+        ClearShopPlacementHighlights();
+
+        var prefab = GetShopHighlightPrefab();
+        if (prefab == null) return;
+
+        // Shop placement area: files 0..7, ranks 0..1
+        for (int y = 0; y < 2; y++)
+        {
+            for (int x = 0; x < 8; x++)
+            {
+                var c = new Vector2Int(x, y);
+                if (IsTileOccupiedByWhite(c, ignorePiece)) continue;
+
+                Vector3 w = ChessUtils.CoordToWorld(c, shopHighlightZ);
+                var h = Instantiate(prefab, w, Quaternion.identity);
+                _shopPlacementHighlights.Add(h);
+            }
+        }
+    }
+    public void UpdateShopPlacementHover(Vector2Int coord, GameObject ignorePiece = null)
+    {
+        if (!IsInShopPhase) return;
+
+        bool inPlacement =
+            coord.x >= 0 && coord.x < 8 &&
+            coord.y >= 0 && coord.y < 2;
+
+        bool valid = inPlacement && !IsTileOccupiedByWhite(coord, ignorePiece);
+
+        if (!valid)
+        {
+            ClearShopHoverHighlight();
+            return;
+        }
+
+        if (coord == _shopHoverCoord && _shopHoverHighlight != null) return;
+
+        _shopHoverCoord = coord;
+
+        var prefab = GetShopHighlightPrefab();
+        if (prefab == null) return;
+
+        Vector3 w = ChessUtils.CoordToWorld(coord, shopHighlightZ - 0.01f); // slightly above other highlights
+
+        if (_shopHoverHighlight == null)
+        {
+            _shopHoverHighlight = Instantiate(prefab, w, Quaternion.identity);
+
+            // optional emphasis
+            _shopHoverHighlight.transform.localScale *= 1.15f;
+        }
+        else
+        {
+            _shopHoverHighlight.transform.position = w;
+        }
+    }
+    public void ClearShopPlacementHighlights()
+    {
+        for (int i = _shopPlacementHighlights.Count - 1; i >= 0; i--)
+        {
+            if (_shopPlacementHighlights[i] != null) Destroy(_shopPlacementHighlights[i]);
+        }
+        _shopPlacementHighlights.Clear();
+        ClearShopHoverHighlight();
+    }
+    void ClearShopHoverHighlight()
+    {
+        if (_shopHoverHighlight != null) Destroy(_shopHoverHighlight);
+        _shopHoverHighlight = null;
+        _shopHoverCoord = new Vector2Int(int.MinValue, int.MinValue);
+    }
     private int _coinPreviewDelta = 0;
     public void PlayShopModeSelectSfx()
     {
