@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPShieldWPawn
   Sprite: {fileID: 0}
-  Description: When adjacent friendly pawn gets captured get revenge
+  Description: When adjacent friendly pawn gets captured destroy the enemy without
+    using a turn

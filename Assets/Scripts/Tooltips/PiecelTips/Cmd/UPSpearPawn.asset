@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPSpearPawn
   Sprite: {fileID: 0}
-  Description: Martryrdom when captured
+  Description: destroy the capturer when captured

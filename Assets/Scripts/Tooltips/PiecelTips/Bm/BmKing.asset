@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: BmKing
   Sprite: {fileID: 0}
-  Description: Moves together with hunting dogs
+  Description: After moving random dog follows to any empty adjacent tile

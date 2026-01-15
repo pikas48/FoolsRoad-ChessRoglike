@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: BmKingUP
   Sprite: {fileID: 0}
-  Description: Moves together with dogs and can command them to attack foes
+  Description: After moving random dog follows to any empty adjacent tile, can also
+    command dogs to attack adjacent enemies

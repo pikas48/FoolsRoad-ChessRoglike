@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: SurvKing
   Sprite: {fileID: 0}
-  Description: sets hiding bushes
+  Description: sets bushes across the board, friendly pieces are hidden to enemy
+    while inside

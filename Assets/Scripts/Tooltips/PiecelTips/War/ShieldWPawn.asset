@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: ShieldWPawn
   Sprite: {fileID: 0}
-  Description: 'When adjacent friendly pawn gets captured by a pawn, knight or bishop
-    get revenge '
+  Description: When adjacent friendly pawn gets captured by a pawn, knight or bishop
+    capture the enemy without using a turn

@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: VetQ
   Sprite: {fileID: 0}
-  Description: revive all dead animals once
+  Description: revive all dead animals once in bottom rank

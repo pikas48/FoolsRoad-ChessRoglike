@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPHdogP
   Sprite: {fileID: 0}
-  Description: follows their master or chases others tails
+  Description: follows their master and other dogs
