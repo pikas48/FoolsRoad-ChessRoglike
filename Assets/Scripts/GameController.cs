@@ -209,6 +209,9 @@ public class GameController : MonoBehaviour
     [SerializeField] private GameObject popupPanel; // Panel for popup messages
     [SerializeField] private TMPro.TextMeshProUGUI popupText; // Text component for popup
     private int kingMoveAttemptCount = 0; // Counter for king move attempts (for popup messages)
+    [SerializeField] private GameObject popupPanel2;
+    [SerializeField] private TMPro.TextMeshProUGUI popupText2;
+
     #endregion
     //
     #region SFX - Sound effects references
@@ -263,6 +266,22 @@ public class GameController : MonoBehaviour
     #endregion
     ///////////////
     #region //UI//
+    public void ShowThirdRankUnlockedPopup()
+    {
+        if (popupPanel2 != null && popupText2 != null)
+        {
+            CancelInvoke(nameof(HideThirdRankUnlockedPopup));
+            popupText2.text = "placement on 3rd rank unlocked!!";
+            popupPanel2.SetActive(true);
+            StartCoroutine(ShakePopup(popupPanel2.transform, 0.3f, 0.3f));
+            Invoke(nameof(HideThirdRankUnlockedPopup), 5);
+        }
+    }
+    private void HideThirdRankUnlockedPopup()
+    {
+        if (popupPanel2 != null)
+            popupPanel2.SetActive(false);
+    }
     public void ShowPopup()
     {
         if (popupPanel != null && popupText != null)
@@ -3086,12 +3105,10 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
-        const int MAX_AI_RETRIES = 3;   // should almost never trigger with searchmoves
+        const int MAX_AI_RETRIES = 3;
         int aiRetries = 0;
-
         skipNextAICallToEndTurn = false;
         yield return new WaitUntil(() => !AnyPiecesMoving());
-
         while (true)
         {
             // 1) Truthful, in-sync FEN
@@ -3124,20 +3141,17 @@ public class GameController : MonoBehaviour
                 EndTurn();
                 yield break;
             }
-
             if (string.IsNullOrEmpty(best) || best == "(none)")
             {
                 DLog.EditorAndDev("Black has no legal replies—game over.");
                 Checkmate();
                 yield break;
             }
-
             // 4) Parse UCI (handle promotion like e7e8q)
             string coreUci = best.Length >= 4 ? best.Substring(0, 4) : best; // e7e8q -> e7e8
             string fromSq = best.Substring(0, 2);
             string toSq = best.Substring(2, 2);
             char promo = (best.Length >= 5) ? char.ToLowerInvariant(best[4]) : '\0';
-
             var fromT = FindByUCI(BlackPieces.transform, fromSq);
             if (fromT == null)
             {
@@ -3152,11 +3166,9 @@ public class GameController : MonoBehaviour
                 yield return null;
                 continue;
             }
-
             var pc = fromT.GetComponent<PieceController>();
             var coords = ChessUtils.UCIToCoords(coreUci);
             var target = ChessUtils.CoordToWorld(coords[1], fromT.position.z);
-
             // 5) Final safety check (shape + king safety)
             bool pseudoLegal = pc.ValidateMovement(fromT.position, target, out _, true);
             bool kingSafe = !LeavesOwnKingInCheck(fromT, target);
@@ -3164,14 +3176,12 @@ public class GameController : MonoBehaviour
             {
                 allowed.Remove(best);
                 string newBest = StockfishAI.GetBestMove("", StartingFEN, allowed);
-
                 if (!string.IsNullOrEmpty(newBest) && newBest != "(none)")
                 {
                     best = newBest;
                     yield return null;
                     continue; // go back up and validate new candidate
                 }
-
                 aiRetries++;
                 DLog.EditorAndDev($"Engine returned illegal/unsafe move {best}, retry #{aiRetries}; trying again…");
                 if (aiRetries >= MAX_AI_RETRIES)
@@ -3188,11 +3198,15 @@ public class GameController : MonoBehaviour
             PlayLandFXAt(fromT.position);
             // 6) Execute the move
             Transform enemyRoot = (pc.tag == "White") ? BlackPieces.transform : WhitePieces.transform;
+            GameObject capturedBeforeMove = GetPieceOnPosition(target.x, target.y);
             int enemyBefore = CountActivePieces(enemyRoot);
             bool moved = pc.MovePiece(target);
             int enemyAfter = CountActivePieces(enemyRoot);
             bool didCapture = enemyAfter < enemyBefore;
-
+            if (moved && didCapture && capturedBeforeMove != null && capturedBeforeMove.tag == "White")
+            {
+                TryZealotsConvertOnBlackBishopCapture(pc.gameObject, capturedBeforeMove);
+            }
             if (moved)
             {
                 PlaySfx(PickRandom(didCapture ? sfxAICaptureClips : sfxAIMoveClips));
@@ -3213,7 +3227,6 @@ public class GameController : MonoBehaviour
                 StartCoroutine(PlayLandFXNearArrival(pc, target));
                 StartCoroutine(AIFXTeleportFallback(pc, target));
             }
-
             DLog.EditorAndDev($"[AI Move] {fromT.name} {fromSq} - {toSq}");
             // 7) Wait until the piece finishes moving (guard null if the piece can be replaced, e.g., promotion)
             while (pc != null && pc.IsMoving())
@@ -3427,7 +3440,11 @@ public class GameController : MonoBehaviour
             CheckmateByValue(true); // White wins
             return;
         }
-        if (!WhiteTurn) TryBanditsSpawnBeforeBlackPlays();
+        if (!WhiteTurn)
+        {
+            TryBanditsSpawnBeforeBlackPlays();
+            TryDisarmBeforeBlackPlays();
+        }
         if (!WhiteTurn && IsWhiteOnlyKingRemaining())
         {
             DLog.EditorAndDev("White has only the King left — triggering checkmate.");
@@ -3460,6 +3477,7 @@ public class GameController : MonoBehaviour
             turnCounter++;
             UpdateTurnCounterUI();
             ProcessDurableRespawnsIfAny();
+            TryMoraleAfterBlackTurn();
         }
         if (!WhiteTurn && LastWhiteMovedPiece != null && LastWhiteMovedPiece.name.Contains("BmKing"))
         {
@@ -3877,6 +3895,11 @@ public class GameController : MonoBehaviour
     {
         TryUnlockWinAchievements();
         IsInShopPhase = true;
+        activeBossBattles.Clear();
+        if(ProgressTracker.BattleCount == 15)
+        {
+            ShowThirdRankUnlockedPopup();
+        }
         DLog.DevOnly("Going to shop phase...");
         ClearHidingBushesOnShop(true);
         ClearRootTraps(true);
@@ -4180,9 +4203,14 @@ public class GameController : MonoBehaviour
             blackKing.gameObject.SetActive(true);
             blackKing.position = kingHome;
         }
-        if (battleCount == 9 && activeBossBattle == BossBattleType.Zerg)
+        if (HasBoss(BossBattleType.Zerg))
         {
             SetupZergBlack(21, rank6, rank7, rank8, kingHome);
+            return;
+        }
+        if (HasBoss(BossBattleType.Zealots))
+        {
+            SetupZealotsBlack(rank6, rank7, rank8, kingHome, targetValueOverride: 50, zealotBishops: 6);
             return;
         }
         var blackSquares = new List<Vector3>();
@@ -4470,28 +4498,28 @@ public class GameController : MonoBehaviour
         if (battleCount >= 0 && battleCount <= 4)
             return 2;
         else if (battleCount >= 5 && battleCount <= 9)
-            return 2;
+            return 3;
         else if (battleCount >= 10 && battleCount <= 14)
             return 3;
         else if (battleCount >= 15 && battleCount <= 24)
-            return 3;
-            else if (battleCount >= 25 && battleCount <= 34)
             return 4;
-        else
+            else if (battleCount >= 25 && battleCount <= 34)
             return 5;
+        else
+            return 6;
     }
     int GetMateReward(int battleCount)
     {
         if (battleCount >= 0 && battleCount <= 4)
-            return 2;
+            return 3;
         else if (battleCount >= 5 && battleCount <= 9)
             return 3;
         else if (battleCount >= 10 && battleCount <= 14)
-            return 3;
+            return 4;
         else if (battleCount >= 15 && battleCount <= 24)
             return 4;
         else if (battleCount >= 25 && battleCount <= 34)
-            return 4;
+            return 5;
         else
             return 5;
     }
@@ -4735,7 +4763,7 @@ public class GameController : MonoBehaviour
     [SerializeField] private float bossPopupLifetime = 2f;
     [SerializeField] private float bossPopupRiseSpeed = 0.45f;
     private int aiMovesRemainingThisBlackTurn = 0;
-    private enum BossBattleType
+    public enum BossBattleType
     {
         None,
         Bandits,
@@ -4748,17 +4776,28 @@ public class GameController : MonoBehaviour
         Zealots
     }
     [SerializeField] private bool enableBossBattles = true;
-    private BossBattleType activeBossBattle = BossBattleType.None;
-    private readonly Dictionary<int, BossBattleType> bossPickByBattleCount = new Dictionary<int, BossBattleType>();
-    //private int activeBossBattleForBattleCount = -1;
+    private readonly List<BossBattleType> activeBossBattles = new List<BossBattleType>();
+    private bool HasBoss(BossBattleType boss) => activeBossBattles.Contains(boss);
+    private bool AnyBossActive() => activeBossBattles.Count > 0 && !IsInShopPhase;
+    private readonly Dictionary<int, List<BossBattleType>> bossPicksByBattleCount
+    = new Dictionary<int, List<BossBattleType>>();
+    public IReadOnlyList<BossBattleType> ActiveBosses => activeBossBattles;
+    public event System.Action<int, IReadOnlyList<BossBattleType>> OnBossesSelected;
+    public bool BossBattleActive => IsBossBattleActive();
+    public int CurrentBattleCount => ProgressTracker.BattleCount;
     private bool IsBossBattleActive()
     {
-        return activeBossBattle != BossBattleType.None
+        return activeBossBattles.Count > 0
             && !IsInShopPhase;
     }
-    private void OnBossBattleStarted(int battleCount, BossBattleType boss)
+    private void OnBossBattleStarted(int battleCount, List<BossBattleType> bosses)
     {
-        
+        if (bosses.Contains(BossBattleType.Morale))
+        {
+            morale_LastWhitePieceCount = CountActivePieces(WhitePieces.transform);
+            morale_ConsecutiveWhiteLossTurns = 0;
+            DLog.EditorAndDev("[Morale] Initialized.");
+        }
     }
     private void OnTurnStarted(bool whiteToMove)
     {
@@ -4774,30 +4813,52 @@ public class GameController : MonoBehaviour
     }
     private bool IsBoss(BossBattleType boss)
     {
-        return IsBossBattleActive() && activeBossBattle == boss;
+        return IsBossBattleActive() && activeBossBattles.Contains(boss);
     }
     private void SelectBossBattleIfNeeded(int battleCount)
     {
         if (!enableBossBattles)
         {
-            activeBossBattle = BossBattleType.None;
+            activeBossBattles.Clear();
             return;
         }
-        List<BossBattleType> pool = GetBossPoolForBattleCount(battleCount);
+        var pool = GetBossPoolForBattleCount(battleCount);
         if (pool == null || pool.Count == 0)
         {
-            activeBossBattle = BossBattleType.None;
+            activeBossBattles.Clear();
             return;
         }
-        if (bossPickByBattleCount.TryGetValue(battleCount, out var picked))
+        if (bossPicksByBattleCount.TryGetValue(battleCount, out var picked) && picked != null && picked.Count > 0)
         {
-            activeBossBattle = picked;
+            activeBossBattles.Clear();
+            activeBossBattles.AddRange(picked);
+
+            OnBossesSelected?.Invoke(battleCount, activeBossBattles);
+
             return;
         }
-        activeBossBattle = pool[Random.Range(0, pool.Count)];
-        bossPickByBattleCount[battleCount] = activeBossBattle;
-        DLog.EditorAndDev($"[BossBattle] BattleCount={battleCount} selected: {activeBossBattle}");
-        OnBossBattleStarted(battleCount, activeBossBattle);
+        int picksNeeded = (battleCount == 29) ? 2 : 1;
+        picksNeeded = Mathf.Clamp(picksNeeded, 1, pool.Count);
+
+        // pick distinct bosses
+        var temp = new List<BossBattleType>(pool);
+        for (int i = 0; i < temp.Count; i++)
+        {
+            int j = Random.Range(i, temp.Count);
+            (temp[i], temp[j]) = (temp[j], temp[i]);
+        }
+
+        var chosen = temp.Take(picksNeeded).ToList();
+
+        bossPicksByBattleCount[battleCount] = chosen;
+
+        activeBossBattles.Clear();
+        activeBossBattles.AddRange(chosen);
+
+        DLog.EditorAndDev($"[BossBattle] BattleCount={battleCount} selected: {string.Join(", ", chosen)}");
+
+        OnBossBattleStarted(battleCount, chosen);
+        OnBossesSelected?.Invoke(battleCount, activeBossBattles);
     }
     private List<BossBattleType> GetBossPoolForBattleCount(int battleCount)
     {
@@ -4805,32 +4866,35 @@ public class GameController : MonoBehaviour
         {
             case 4:
                 return new List<BossBattleType> { BossBattleType.Bandits, BossBattleType.Tempo, BossBattleType.Deathrattle };
+
             case 9:
                 return new List<BossBattleType> { BossBattleType.Disarm, BossBattleType.Zerg, BossBattleType.Durable };
+
             case 19:
                 return new List<BossBattleType> { BossBattleType.Morale, BossBattleType.Zealots };
+
+            case 29:
+                return new List<BossBattleType>
+                {
+                    BossBattleType.Bandits,
+                    BossBattleType.Tempo,
+                    BossBattleType.Deathrattle,
+                    BossBattleType.Disarm,
+                    BossBattleType.Durable,
+                    BossBattleType.Morale,
+                    BossBattleType.Zealots
+                };
             default:
                 return null;
         }
     }
-    private bool IsTempoBattleActive()
-    {
-        return activeBossBattle == BossBattleType.Tempo
-            && ProgressTracker.BattleCount == 4
-            && !IsInShopPhase;
-    }
-    private bool IsBanditsBattleActive()
-    {
-        return activeBossBattle == BossBattleType.Bandits
-            && ProgressTracker.BattleCount == 4
-            && !IsInShopPhase;
-    }
-    private bool IsDeathrattleBattleActive()
-    {
-        return activeBossBattle == BossBattleType.Deathrattle
-            && ProgressTracker.BattleCount == 4
-            && !IsInShopPhase;
-    }
+    private bool IsTempoBattleActive() => HasBoss(BossBattleType.Tempo) && !IsInShopPhase;
+    private bool IsBanditsBattleActive() => HasBoss(BossBattleType.Bandits) && !IsInShopPhase;
+    private bool IsDurableBattleActive() => HasBoss(BossBattleType.Durable) && !IsInShopPhase;
+    private bool IsDeathrattleBattleActive() => HasBoss(BossBattleType.Deathrattle) && !IsInShopPhase;
+    private bool IsDisarmBattleActive() => HasBoss(BossBattleType.Disarm) && !IsInShopPhase;
+    private bool IsMoraleBattleActive() => HasBoss(BossBattleType.Morale) && !IsInShopPhase;
+    private bool IsZealotsBattleActive() => HasBoss(BossBattleType.Zealots) && !IsInShopPhase;
     private void TryQueueDeathrattleOnWhiteCapture(Vector3 destinationWorld, int blackBefore, int blackAfter)
     {
         if (!IsDeathrattleBattleActive()) return;
@@ -4928,7 +4992,7 @@ public class GameController : MonoBehaviour
                 }
             }
             DLog.EditorAndDev($"[Bandits] Spawned {piece.name} at {ChessUtils.WorldToCoord(spawnPos)} on Black's turn.");
-            ShowBanditPopup(piece);
+            ShowBanditPopupOnPiece(piece, "!");
             return true;
         }
         DLog.EditorAndDev("[Bandits] Could not find a valid spawn tile (empty + no check).");
@@ -4952,20 +5016,38 @@ public class GameController : MonoBehaviour
         if (mr != null) mr.sortingOrder = 1000;
         StartCoroutine(AnimateAndDestroyPopup(go.transform, bossPopupLifetime, bossPopupRiseSpeed));
     }
-    private void ShowBanditPopup(GameObject spawnedPiece, string text = "!")
+    private void ShowBanditPopupOnPiece(GameObject piece, string text = "!")
     {
-        if (spawnedPiece == null) return;
-        var go = new GameObject("BanditPopup_!");
-        go.transform.position = spawnedPiece.transform.position + banditPopupOffset;
-        go.transform.SetParent(spawnedPiece.transform, worldPositionStays: true);
+        if (piece == null) return;
+        var go = new GameObject($"BanditPopup_{text}");
+        go.transform.position = piece.transform.position + banditPopupOffset;
+        go.transform.SetParent(piece.transform, worldPositionStays: true);
         var tmp = go.AddComponent<TextMeshPro>();
-        tmp.text = "!";
-        tmp.font = banditPopupFont;                 // editable in Inspector
-        tmp.fontSize = banditPopupFontSize;         // editable in Inspector
+        tmp.text = text;
+        tmp.font = banditPopupFont;
+        tmp.fontSize = banditPopupFontSize;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.enableWordWrapping = false;
-        tmp.fontSharedMaterial = new Material(tmp.fontSharedMaterial);
-        tmp.GetComponent<MeshRenderer>().sortingOrder = 1000;
+        if (tmp.fontSharedMaterial != null)
+            tmp.fontSharedMaterial = new Material(tmp.fontSharedMaterial);
+        var mr = tmp.GetComponent<MeshRenderer>();
+        if (mr != null) mr.sortingOrder = 1000;
+        StartCoroutine(AnimateAndDestroyPopup(go.transform, banditPopupLifetime, banditPopupRiseSpeed));
+    }
+    private void ShowBanditPopupAtPosition(Vector3 worldPos, string text = "!")
+    {
+        var go = new GameObject($"BanditPopup_{text}");
+        go.transform.position = worldPos + banditPopupOffset;
+        var tmp = go.AddComponent<TextMeshPro>();
+        tmp.text = text;
+        tmp.font = banditPopupFont;
+        tmp.fontSize = banditPopupFontSize;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.enableWordWrapping = false;
+        if (tmp.fontSharedMaterial != null)
+            tmp.fontSharedMaterial = new Material(tmp.fontSharedMaterial);
+        var mr = tmp.GetComponent<MeshRenderer>();
+        if (mr != null) mr.sortingOrder = 1000;
         StartCoroutine(AnimateAndDestroyPopup(go.transform, banditPopupLifetime, banditPopupRiseSpeed));
     }
     private System.Collections.IEnumerator AnimateAndDestroyPopup(Transform t, float lifetime, float riseSpeed)
@@ -5066,12 +5148,6 @@ public class GameController : MonoBehaviour
         public int dueWhiteTurn;      // turnCounter value when it should return
     }
     private readonly List<DurableRespawnEntry> durableQueue = new List<DurableRespawnEntry>();
-    private bool IsDurableBattleActive()
-    {
-        return activeBossBattle == BossBattleType.Durable
-            && ProgressTracker.BattleCount == 9
-            && !IsInShopPhase;
-    }
     private void QueueDurableRespawnForCapturedBlack(GameObject capturedBlackPiece)
     {
         if (!IsDurableBattleActive()) return;
@@ -5133,7 +5209,7 @@ public class GameController : MonoBehaviour
             e.pieceRef.SetActive(true);
             EnsurePieceControllerRefsAssigned();
             DLog.EditorAndDev($"[Durable] Respawned existing {e.prefabKey} at {ChessUtils.WorldToCoord(spawnPos)}.");
-            ShowBanditPopup(e.pieceRef, "!");
+            ShowBanditPopupOnPiece(e.pieceRef, "!");
             return true;
         }
         var prefab = FindBlackPrefabByKey(e.prefabKey);
@@ -5148,7 +5224,7 @@ public class GameController : MonoBehaviour
         go.SetActive(true);
         EnsurePieceControllerRefsAssigned();
         DLog.EditorAndDev($"[Durable] Respawned NEW {go.name} at {ChessUtils.WorldToCoord(spawnPos)}.");
-        ShowBanditPopup(go, "!");
+        ShowBanditPopupOnPiece(go, "!");
         return true;
     }
     private bool TryGetDurableSpawnSquare(out Vector3 square)
@@ -5187,6 +5263,315 @@ public class GameController : MonoBehaviour
         }
         return null;
     }
+    private void TryDisarmBeforeBlackPlays()
+    {
+        if (!IsDisarmBattleActive()) return;
+        if (WhiteTurn) return;
+        if (turnCounter < 3) return;
+        if (turnCounter % 3 != 0) return;
+        bool changed = DisarmRandomCustomWhitePiece();
+        if (changed)
+            SyncEngineNow();
+    }
+    private GameObject FindRegularWhitePrefabForType(string typeName)
+    {
+        if (string.IsNullOrEmpty(typeName)) return null;
+        string wanted = NormalizePieceName("White " + typeName); // e.g. "whitepawn"
+        foreach (var p in WhitePiecePrefabs)
+        {
+            if (p == null) continue;
+            var pt = p.GetComponent<PieceType>();
+            if (pt == null || string.IsNullOrEmpty(pt.TypeName)) continue;
+            if (!pt.TypeName.Equals(typeName, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (NormalizePieceName(p.name) == wanted)
+                return p;
+        }
+        foreach (var p in WhitePiecePrefabs)
+        {
+            if (p == null) continue;
+            var pt = p.GetComponent<PieceType>();
+            if (pt != null && pt.TypeName != null &&
+                pt.TypeName.Equals(typeName, System.StringComparison.OrdinalIgnoreCase))
+                return p;
+        }
+        return null;
+    }
+    private bool DisarmRandomCustomWhitePiece()
+    {
+        var candidates = new List<PieceController>();
+        foreach (Transform child in WhitePieces.transform)
+        {
+            if (child == null || !child.gameObject.activeSelf) continue;
+            if (child.tag != "White") continue;
+            var pc = child.GetComponent<PieceController>();
+            if (pc == null) continue;
+            if (pc.IsKing || child.name.Contains("King")) continue;
+            var pt = child.GetComponent<PieceType>();
+            if (pt == null || string.IsNullOrEmpty(pt.TypeName)) continue;
+            string typeName = pt.TypeName;
+            bool supported =
+                typeName.Equals("Pawn", System.StringComparison.OrdinalIgnoreCase) ||
+                typeName.Equals("Bishop", System.StringComparison.OrdinalIgnoreCase) ||
+                typeName.Equals("Knight", System.StringComparison.OrdinalIgnoreCase) ||
+                typeName.Equals("Rook", System.StringComparison.OrdinalIgnoreCase) ||
+                typeName.Equals("Queen", System.StringComparison.OrdinalIgnoreCase);
+            if (!supported) continue;
+            if (IsRegularWhitePieceInstanceName(child.name, typeName)) continue;
+            candidates.Add(pc);
+        }
+        if (candidates.Count == 0)
+        {
+            DLog.EditorAndDev("[Disarm] No custom white pieces found to disarm.");
+            return false;
+        }
+        var victim = candidates[Random.Range(0, candidates.Count)];
+        var victimGO = victim.gameObject;
+        var victimType = victimGO.GetComponent<PieceType>();
+        string typeNameVictim = victimType != null ? victimType.TypeName : null;
+        var regular = FindRegularWhitePrefabForType(typeNameVictim);
+        if (regular == null) return false;
+        Vector3 pos = victimGO.transform.position;
+        Quaternion rot = victimGO.transform.rotation;
+        if (SelectedPiece == victimGO)
+        DeselectPiece();
+        victimGO.SetActive(false);
+        Destroy(victimGO);
+        var newGO = Instantiate(regular, pos, rot, WhitePieces.transform);
+        newGO.tag = "White";
+        newGO.name = regular.name;
+        newGO.SetActive(true);
+        EnsurePieceControllerRefsAssigned();
+        ShowBanditPopupOnPiece(newGO, "x");
+        DLog.EditorAndDev($"[Disarm] Replaced custom {typeNameVictim} with regular {regular.name} at {ChessUtils.WorldToCoord(pos)}.");
+        return true;
+    }
+    private bool IsRegularWhiteName(string objName, string typeName)
+    {
+        if (string.IsNullOrEmpty(objName) || string.IsNullOrEmpty(typeName))
+            return false;
+        bool hasWhite = objName.IndexOf("White", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        bool hasType  = objName.IndexOf(typeName, System.StringComparison.OrdinalIgnoreCase) >= 0;
+        return hasWhite && hasType;
+    }
+    private string NormalizePieceName(string n)
+    {
+        if (string.IsNullOrEmpty(n)) return "";
+        n = n.Replace("(Clone)", "");
+        n = n.Replace(" ", "");
+        n = n.Replace("_", "");
+        return n.Trim().ToLowerInvariant();
+    }
+    private bool IsRegularWhitePieceInstanceName(string instanceName, string typeName)
+    {
+        string n = NormalizePieceName(instanceName);
+        string t = NormalizePieceName(typeName);
+        return n == ("white" + t);
+    }
+    private int morale_LastWhitePieceCount = -1;
+    private int morale_ConsecutiveWhiteLossTurns = 0;
+    private void TryMoraleAfterBlackTurn()
+    {
+        if (!IsMoraleBattleActive()) return;
+        int current = CountActivePieces(WhitePieces.transform);
+        if (morale_LastWhitePieceCount < 0)
+        {
+            morale_LastWhitePieceCount = current;
+            morale_ConsecutiveWhiteLossTurns = 0;
+            return;
+        }
+        bool whiteLostThisTurn = current < morale_LastWhitePieceCount;
+        if (whiteLostThisTurn)
+            morale_ConsecutiveWhiteLossTurns++;
+        else
+            morale_ConsecutiveWhiteLossTurns = 0;
+        morale_LastWhitePieceCount = current;
+        if (morale_ConsecutiveWhiteLossTurns >= 2)
+        {
+            bool removed = RemoveRandomWhitePieceExceptKing();
+            DLog.EditorAndDev($"[Morale] Triggered. Extra white piece removed = {removed}");
+            morale_ConsecutiveWhiteLossTurns = 0;
+            morale_LastWhitePieceCount = CountActivePieces(WhitePieces.transform);
+            SyncEngineNow();
+        }
+    }
+    private bool RemoveRandomWhitePieceExceptKing()
+    {
+        var candidates = new List<GameObject>();
+        foreach (Transform child in WhitePieces.transform)
+        {
+            if (child == null) continue;
+            if (!child.gameObject.activeSelf) continue;
+            if (child.tag != "White") continue;
+            var pc = child.GetComponent<PieceController>();
+            bool isKing = (pc != null && pc.IsKing) || child.name.Contains("King");
+            if (isKing) continue;
+            candidates.Add(child.gameObject);
+        }
+        if (candidates.Count == 0)
+            return false;
+        var victim = candidates[Random.Range(0, candidates.Count)];
+        ShowBanditPopupAtPosition(victim.transform.position, "x");
+        if (SelectedPiece == victim)
+            DeselectPiece();
+        victim.SetActive(false);
+        LastMoveCaptured = true;
+        return true;
+    }
+    private void SetupZealotsBlack(List<Vector3> rank6, List<Vector3> rank7, List<Vector3> rank8, Vector3 kingHome, int targetValueOverride, int zealotBishops)
+    {
+        GameObject bishopPrefab = FindRegularBlackPrefabForType("Bishop");
+        if (bishopPrefab == null)
+        {
+            DLog.EditorAndDev("[Zealots] Could not find regular Black Bishop prefab.");
+            return;
+        }
+        int bishopValue = Mathf.Max(1, GetPieceValue(bishopPrefab));
+        int totalTarget = targetValueOverride;
+        int bishopsToPlace = Mathf.Max(0, zealotBishops);
+        var squares = new List<Vector3>();
+        squares.AddRange(rank8);
+        squares.AddRange(rank7);
+        squares.AddRange(rank6);
+        squares.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
+        squares = squares.Where(p => GetPieceOnPosition(p.x, p.y) == null).ToList();
+        float z = 0f;
+        var blackKing = BlackPieces.transform.Find("Black King");
+        if (blackKing != null) z = blackKing.position.z;
+        int placedBishops = 0;
+        for (int i = 0; i < bishopsToPlace && squares.Count > 0; i++)
+        {
+            int idx = Random.Range(0, squares.Count);
+            Vector3 pos = squares[idx];
+            squares.RemoveAt(idx);
+            var go = Instantiate(bishopPrefab, new Vector3(pos.x, pos.y, z), Quaternion.identity, BlackPieces.transform);
+            go.tag = "Black";
+            go.name = bishopPrefab.name; // keep it "regular bishop" name
+            go.SetActive(true);
+            placedBishops++;
+        }
+        int valueUsedByBishops = placedBishops * bishopValue;
+        int remainingValue = Mathf.Max(0, totalTarget - valueUsedByBishops);
+        EnsurePieceControllerRefsAssigned();
+        FillBlackPiecesToValue(remainingValue, excludeTypeName: null);
+        EnsurePieceControllerRefsAssigned();
+        DLog.EditorAndDev($"[Zealots] Setup: {placedBishops} bishops + filled to target {totalTarget} (remaining {remainingValue}).");
+    }
+    private GameObject FindRegularBlackPrefabForType(string typeName)
+    {
+        if (string.IsNullOrEmpty(typeName)) return null;
+        string wanted = NormalizePieceName("Black " + typeName); // e.g. "blackbishop"
+        foreach (var p in BlackPrefabs)
+        {
+            if (p == null) continue;
+            var pt = p.GetComponent<PieceType>();
+            if (pt == null || string.IsNullOrEmpty(pt.TypeName)) continue;
+            if (!pt.TypeName.Equals(typeName, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (NormalizePieceName(p.name) == wanted)
+                return p;
+        }
+        foreach (var p in BlackPrefabs)
+        {
+            if (p == null) continue;
+            var pt = p.GetComponent<PieceType>();
+            if (pt != null && pt.TypeName != null &&
+                pt.TypeName.Equals(typeName, System.StringComparison.OrdinalIgnoreCase))
+                return p;
+        }
+        return null;
+    }
+    private void FillBlackPiecesToValue(int targetValue, string excludeTypeName = null)
+    {
+        if (targetValue <= 0) return;
+        var squares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
+        float min = ChessUtils.MinCoord;
+        var homeSquares = squares.Where(p =>
+            Mathf.Approximately(p.y, min + 5) || // rank 6
+            Mathf.Approximately(p.y, min + 6) || // rank 7
+            Mathf.Approximately(p.y, min + 7))   // rank 8
+            .Where(p => GetPieceOnPosition(p.x, p.y) == null)
+            .ToList();
+        if (homeSquares.Count == 0) return;
+        // Use king z
+        float z = 0f;
+        var blackKing = BlackPieces.transform.Find("Black King");
+        if (blackKing != null) z = blackKing.position.z;
+        int safety = 500;
+        while (targetValue > 0 && homeSquares.Count > 0 && safety-- > 0)
+        {
+            var prefab = BlackPrefabs[Random.Range(0, BlackPrefabs.Count)];
+            if (prefab == null) continue;
+            var pt = prefab.GetComponent<PieceType>();
+            if (pt == null) continue;
+            if (pt.TypeName == "King") continue;
+            if (!string.IsNullOrEmpty(excludeTypeName) &&
+                pt.TypeName.Equals(excludeTypeName, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            int cost = Mathf.Max(1, GetPieceValue(prefab));
+            if (cost <= 0) cost = 1;
+            if (cost > targetValue) continue;
+            int idx = Random.Range(0, homeSquares.Count);
+            Vector3 pos = homeSquares[idx];
+            homeSquares.RemoveAt(idx);
+            var go = Instantiate(prefab, new Vector3(pos.x, pos.y, z), Quaternion.identity, BlackPieces.transform);
+            go.tag = "Black";
+            go.name = prefab.name;
+            go.SetActive(true);
+            targetValue -= cost;
+        }
+    }
+    private void TryZealotsConvertOnBlackBishopCapture(GameObject blackCapturer, GameObject capturedWhite)
+    {
+        if (!IsZealotsBattleActive()) return;
+        if (blackCapturer == null || capturedWhite == null) return;
+        if (blackCapturer.tag != "Black") return;
+        if (capturedWhite.tag != "White") return;
+        var capType = blackCapturer.GetComponent<PieceType>();
+        if (capType == null || !capType.TypeName.Equals("Bishop", System.StringComparison.OrdinalIgnoreCase))
+            return;
+        var capturedPC = capturedWhite.GetComponent<PieceController>();
+        if ((capturedPC != null && capturedPC.IsKing) || capturedWhite.name.Contains("King"))
+            return;
+        var capturedPT = capturedWhite.GetComponent<PieceType>();
+        if (capturedPT == null || string.IsNullOrEmpty(capturedPT.TypeName))
+            return;
+        string typeName = capturedPT.TypeName;
+        var regularBlack = FindRegularBlackPrefabForType(typeName);
+        if (regularBlack == null)
+        {
+            DLog.EditorAndDev($"[Zealots] No regular black prefab for captured type {typeName}.");
+            return;
+        }
+        if (!TryGetZealotsSpawnSquare(out Vector3 spawnSquare))
+        {
+            DLog.EditorAndDev("[Zealots] No spawn space on ranks 8/7/6 for conversion.");
+            return;
+        }
+        float z = 0f;
+        var blackKing = BlackPieces.transform.Find("Black King");
+        if (blackKing != null) z = blackKing.position.z;
+        Vector3 spawnPos = new Vector3(spawnSquare.x, spawnSquare.y, z);
+        var go = Instantiate(regularBlack, spawnPos, Quaternion.identity, BlackPieces.transform);
+        go.tag = "Black";
+        go.name = regularBlack.name;
+        go.SetActive(true);
+        EnsurePieceControllerRefsAssigned();
+        ShowBanditPopupOnPiece(go, "!");
+        DLog.EditorAndDev($"[Zealots] Converted captured {typeName} into {go.name} at {ChessUtils.WorldToCoord(spawnPos)}.");
+    }
+    private bool TryGetZealotsSpawnSquare(out Vector3 square)
+    {
+        square = default;
+        // rank 8 preferred, then 7, then 6
+        var r8 = GetEmptySquaresOnRank(8);
+        if (r8.Count > 0) { square = r8[Random.Range(0, r8.Count)]; return true; }
+        var r7 = GetEmptySquaresOnRank(7);
+        if (r7.Count > 0) { square = r7[Random.Range(0, r7.Count)]; return true; }
+        var r6 = GetEmptySquaresOnRank(6);
+        if (r6.Count > 0) { square = r6[Random.Range(0, r6.Count)]; return true; }
+        return false;
+    }
     #endregion
     ///////////////
     #region //SHOP//
@@ -5207,7 +5592,7 @@ public class GameController : MonoBehaviour
         if (prefab == null) return;
 
         // Shop placement area: files 0..7, ranks 0..1
-        for (int y = 0; y < 2; y++)
+        for (int y = 0; y < GetShopPlacementRankLimit(); y++)
         {
             for (int x = 0; x < 8; x++)
             {
@@ -5226,7 +5611,7 @@ public class GameController : MonoBehaviour
 
         bool inPlacement =
             coord.x >= 0 && coord.x < 8 &&
-            coord.y >= 0 && coord.y < 2;
+            coord.y >= 0 && coord.y < GetShopPlacementRankLimit();
 
         bool valid = inPlacement && !IsTileOccupiedByWhite(coord, ignorePiece);
 
@@ -6141,6 +6526,9 @@ public class GameController : MonoBehaviour
             UpgradeTooltipUI.Hide();
         }
     }
-
+    public int GetShopPlacementRankLimit()
+    {
+        return (ProgressTracker.BattleCount >= 15) ? 3 : 2;
+    }
     #endregion
 }

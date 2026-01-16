@@ -58,7 +58,9 @@ public class WhitePieceDraggable : MonoBehaviour
         gc.ClearShopPlacementHighlights();
         gc.ClearCoinPreview();
         Vector2Int coord = ChessUtils.WorldToCoord(transform.position);
-        bool overBoard = coord.x >= 0 && coord.x < 8 && coord.y >= 0 && coord.y < 2;
+        bool overBoard =
+        coord.x >= 0 && coord.x < 8 &&
+        coord.y >= 0 && coord.y < gc.GetShopPlacementRankLimit();
         bool fromShop = transform.parent != gc.WhitePieces.transform;
         int cost = gc.GetPieceValue(gameObject);
         if (overBoard)

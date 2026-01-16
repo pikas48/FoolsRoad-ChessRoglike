@@ -14,6 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPCommandKing
   Sprite: {fileID: 0}
-  Description: Cant capture enemies itself, has order actions. attack to select a
-    pawn and capture adjacent enemy, defend to select a pawn and place on any empty
-    adjacent tile
+  Description: Cant capture, order actions attack-select a pawn capture adjacent,
+    defend-select a pawn move to any adjacent
