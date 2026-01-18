@@ -4865,7 +4865,7 @@ public class GameController : MonoBehaviour
         switch (battleCount)
         {
             case 4:
-                return new List<BossBattleType> { /*BossBattleType.Bandits, BossBattleType.Tempo,*/ BossBattleType.Deathrattle };
+                return new List<BossBattleType> { BossBattleType.Bandits, BossBattleType.Tempo, BossBattleType.Deathrattle };
 
             case 9:
                 return new List<BossBattleType> { BossBattleType.Disarm, BossBattleType.Zerg, BossBattleType.Durable };

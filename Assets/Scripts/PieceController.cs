@@ -425,6 +425,7 @@ public class PieceController : MonoBehaviour
         var enemyContainer = (tag == "White" ? BlackPieces : WhitePieces).transform;
         GameObject captured = null;
         bool capturedWasActive = false;
+
         foreach (Transform enemy in enemyContainer)
         {
             var eg = enemy.gameObject;
@@ -1860,7 +1861,10 @@ public class PieceController : MonoBehaviour
         {
             foreach (Transform piece in WhitePieces.transform)
             {
-                if (piece.position.x == positionX && piece.position.y == positionY)
+                // Added !piece.gameObject.activeSelf check
+                if (!piece.gameObject.activeSelf) continue;
+
+                if (Mathf.Abs(piece.position.x - positionX) < 0.05f && Mathf.Abs(piece.position.y - positionY) < 0.05f)
                 {
                     return piece.gameObject;
                 }
@@ -1870,7 +1874,10 @@ public class PieceController : MonoBehaviour
         {
             foreach (Transform piece in BlackPieces.transform)
             {
-                if (piece.position.x == positionX && piece.position.y == positionY)
+                // Added !piece.gameObject.activeSelf check
+                if (!piece.gameObject.activeSelf) continue;
+
+                if (Mathf.Abs(piece.position.x - positionX) < 0.05f && Mathf.Abs(piece.position.y - positionY) < 0.05f)
                 {
                     return piece.gameObject;
                 }

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
+
 
 public class BossInfoIMGUI : MonoBehaviour
 {
@@ -56,6 +58,10 @@ public class BossInfoIMGUI : MonoBehaviour
     private float challengeBannerUntil = -1f;
     private bool bossInfoWindowOpen = false;
     [SerializeField] private Vector2 bossInfoWindowTextOffset = Vector2.zero; // px inside the window content area
+
+    [Header("Scene UI (uGUI)")]
+    [SerializeField] private Button bossInfoSceneButton; // drag your Canvas Button here
+    [SerializeField] private bool hideSceneButtonWhenNotInBossBattle = true;
 
 
     // Manual drag
@@ -127,12 +133,25 @@ public class BossInfoIMGUI : MonoBehaviour
             game = FindObjectOfType<GameController>();
         if (game != null)
             game.OnBossesSelected += HandleBossesSelected;
+        if (bossInfoSceneButton != null)
+            bossInfoSceneButton.onClick.AddListener(ToggleBossInfoWindow);
     }
     private void OnDestroy()
     {
         if (game != null)
             game.OnBossesSelected -= HandleBossesSelected;
+        if (bossInfoSceneButton != null)
+            bossInfoSceneButton.onClick.RemoveListener(ToggleBossInfoWindow);
     }
+    private void ToggleBossInfoWindow()
+    {
+        if (!showBossUI) return;
+        if (game == null) return;
+        if (!game.BossBattleActive) return;
+
+        bossInfoWindowOpen = !bossInfoWindowOpen;
+    }
+
     private void HandleBossesSelected(int battleCount, IReadOnlyList<GameController.BossBattleType> bosses)
     {
         if (!showBossUI) return;
@@ -147,6 +166,12 @@ public class BossInfoIMGUI : MonoBehaviour
     }
     private void LateUpdate()
     {
+        if (bossInfoSceneButton != null && hideSceneButtonWhenNotInBossBattle)
+        {
+            bool shouldShow = showBossUI && game != null && game.BossBattleActive;
+            if (bossInfoSceneButton.gameObject.activeSelf != shouldShow)
+                bossInfoSceneButton.gameObject.SetActive(shouldShow);
+        }
         if (game == null || !showBossUI) return;
         //PollBossBattleChange();
         if (!bossInfoWindowOpen)
@@ -193,7 +218,6 @@ public class BossInfoIMGUI : MonoBehaviour
         if (!game.BossBattleActive) return;
 
         DrawChallengeBanner();
-        DrawBossInfoButton();
 
         if (bossInfoWindowOpen)
             DrawBossInfoWindow();
