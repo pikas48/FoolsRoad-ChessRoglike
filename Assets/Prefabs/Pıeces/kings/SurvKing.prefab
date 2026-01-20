@@ -73,7 +73,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 2835459dc333e3f4b97f6ef722625778, type: 2}
+  m_Sprite: {fileID: 21300000, guid: 336f52ca5e183d7459e1bd868398bc04, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -229,6 +229,7 @@ MonoBehaviour:
     type: 3}
   activeShieldFx: {fileID: 0}
   isKing: 1
+  RootedTurns: 0
 --- !u!114 &2720038933027763304
 MonoBehaviour:
   m_ObjectHideFlags: 0

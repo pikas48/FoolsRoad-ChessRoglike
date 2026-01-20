@@ -4501,9 +4501,11 @@ public class GameController : MonoBehaviour
             return 3;
         else if (battleCount >= 10 && battleCount <= 14)
             return 3;
-        else if (battleCount >= 15 && battleCount <= 24)
+        else if (battleCount >= 15 && battleCount <= 19)
             return 4;
-            else if (battleCount >= 25 && battleCount <= 34)
+        else if (battleCount >= 20 && battleCount <= 24)
+            return 4;
+        else if (battleCount >= 25 && battleCount <= 34)
             return 5;
         else
             return 6;
@@ -4511,12 +4513,14 @@ public class GameController : MonoBehaviour
     int GetMateReward(int battleCount)
     {
         if (battleCount >= 0 && battleCount <= 4)
-            return 3;
+            return 2;
         else if (battleCount >= 5 && battleCount <= 9)
-            return 3;
+            return 2;
         else if (battleCount >= 10 && battleCount <= 14)
-            return 4;
-        else if (battleCount >= 15 && battleCount <= 24)
+            return 3;
+        else if (battleCount >= 15 && battleCount <= 19)
+            return 3;
+        else if (battleCount >= 20 && battleCount <= 24)
             return 4;
         else if (battleCount >= 25 && battleCount <= 34)
             return 5;
