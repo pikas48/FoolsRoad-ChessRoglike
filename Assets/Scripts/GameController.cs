@@ -3824,6 +3824,12 @@ public class GameController : MonoBehaviour
             DLog.EditorAndDev("[Forfeit] isHandlingCheckmate was already TRUE, coroutine not started");
         }
     }
+    void backtomenufromsequence()
+    {
+        SceneManager.LoadScene("Main x2 size");
+        ProgressTracker.ResetBattleCount();
+        ProgressTracker.Coins = 0;
+    }
     public void OnForfeitPressed()
     {
         if (!forfeitConfirmUI)
@@ -3836,8 +3842,7 @@ public class GameController : MonoBehaviour
             "are you sure you cant win?",
             yes: () =>
             {
-                isHandlingCheckmate = false;
-                HandleLose();
+                backtomenufromsequence();
             },
             no: () =>
             {

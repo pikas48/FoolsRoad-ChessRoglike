@@ -19,8 +19,12 @@ public class CursorOverlayGUI : MonoBehaviour
     void OnGUI()
     {
         if (!source || !source.cursorRenderer || !source.cursorRenderer.sprite) return;
-        if (onlyWhenAnyMenuOpen && !(GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked))
+
+        if (onlyWhenAnyMenuOpen && !(GameMenuOverlay.InputLocked 
+                            || AchievementsOverlayPaged.InputLocked
+                            || TutorialHelp.InputLocked))
         return;
+
 
         // Draw on top of other IMGUI
         GUI.depth = -10000;

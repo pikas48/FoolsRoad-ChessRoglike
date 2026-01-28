@@ -5,7 +5,8 @@ public class GameMenuOverlay : MonoBehaviour
 {
     #region -- Configurable in Inspector --
     [Header("Save / Load")]
-    public GameController gameController;   
+    public GameController gameController; 
+
     [Header("Helper Text")]
     public string helperText = "Game is auto saved after each set of \npieces get generated in shop";
 
@@ -18,6 +19,7 @@ public class GameMenuOverlay : MonoBehaviour
     [Range(8, 36)]
     [Tooltip("Font size of the helper text.")]
     public int helperTextFontSize = 14;
+
     [Header("Toggle & Behavior")]
     public bool showMenu = true;                
     public KeyCode toggleKey = KeyCode.Escape;   // toggle at runtime
@@ -25,14 +27,17 @@ public class GameMenuOverlay : MonoBehaviour
     public string mainMenuScene = "Scene1";      // scene to load
 
     public enum Anchor { TopLeft, TopRight, BottomLeft, BottomRight, Center }
+
     [Header("Placement (Screen Pixels)")]
     public Anchor anchor = Anchor.TopLeft;
     public Vector2 offset = new Vector2(10, 10); // margin from anchor
     public Vector2 size = new Vector2(220, 170);
-    public int guiDepth = 0;               
+    public int guiDepth = 0;     
+
     [Header("State")]
     public bool tutorialsEnabled = true;         // runtime toggle 
     const string TutorialsKey = "tutorials_enabled";
+
     [Header("Theming (Optional)")]
     public Font font;                            // IMGUI font
     [Range(10, 36)] public int fontSize = 16;
@@ -42,25 +47,41 @@ public class GameMenuOverlay : MonoBehaviour
     public Sprite buttonNormal;
     public Sprite buttonHover;
     public Sprite buttonActive;
+
     [Header("Text Colors")]
     public Color textColor = Color.black;
     public Color hoverColor = Color.gray;
     public Color activeColor = Color.black;
+
     [Header("Text Alignment")]
     public TextAnchor buttonTextAlignment = TextAnchor.MiddleCenter;
     public TextAnchor toggleTextAlignment = TextAnchor.MiddleLeft;
     public TextAnchor labelTextAlignment = TextAnchor.UpperCenter;
+
     [Header("Button Text Offset")]
     [Tooltip("Pixel offset applied to all button labels (X/Y). Use negative Y to move text up.")]
     public Vector2 buttonTextOffset = Vector2.zero;
     bool _inited;
+
     [Header("Close Button")]
     public bool showCloseButton = true;
     public Vector2 closeButtonSize = new Vector2(22, 22);
     public Vector2 closeButtonOffset = new Vector2(0, 0); // offset from panel's top-right corner
+    [Tooltip("Background sprite used for the close button only.")]
+    public Sprite closeButtonSprite;
+    public Color closeButtonTextColor = Color.black;
+    public Color closeButtonTint = Color.white;
+
+    [Tooltip("Pixel offset applied to the close button label (X/Y).")]
+    public Vector2 closeButtonTextOffset = Vector2.zero;
+
+    [Tooltip("Optional close glyph (e.g. \"×\" or \"X\").")]
+    public string closeButtonText = "×";
+
     #endregion
     // -------- Layout Controls ----------
     public enum LayoutMode { AutoVertical, Absolute }
+
     [Header("Layout")]
     public LayoutMode layout = LayoutMode.AutoVertical;
     [System.Serializable]
@@ -119,6 +140,7 @@ public class GameMenuOverlay : MonoBehaviour
         public Vector2 optFullscreenTogglePos = new Vector2(12, 44);
         [Tooltip("Size of the fullscreen checkbox.")]
         public Vector2 optFullscreenToggleSize = new Vector2(24, 24);
+
         [Header("Resolution stepper (Absolute)")]
         [Tooltip("Left arrow button position for the resolution stepper.")]
         public Vector2 optResLeftPos = new Vector2(12, 102);
@@ -134,6 +156,7 @@ public class GameMenuOverlay : MonoBehaviour
 
         [Tooltip("Width of the resolution label.")]
         public float optResLabelWidth = 220f;
+
         [Header("Volume sliders (Absolute)")]
         [Tooltip("Master label position.")]
         public Vector2 optMasterLabelPos = new Vector2(12, 250);
@@ -150,7 +173,9 @@ public class GameMenuOverlay : MonoBehaviour
         public Vector2 optMusicSliderSize = new Vector2(300, 18);
     }
     public AbsoluteLayout absolute = new AbsoluteLayout();
-    GUIStyle _panel, _button, _label, _toggle;
+
+    GUIStyle _panel, _button, _label, _toggle, _closeButton;
+
     [Tooltip("Panel size when Options page is open (tweak if items clip).")]
     public Vector2 optionsSize = new Vector2(360, 360);
     const string FullscreenKey = "opt_fullscreen";
@@ -225,6 +250,24 @@ public class GameMenuOverlay : MonoBehaviour
             _label.font = _toggle.font = _button.font = _panel.font = font;
             _label.fontSize = _toggle.fontSize = _button.fontSize = _panel.fontSize = fontSize;
         }
+        // Close button style: copy base button styling but allow overrides
+        _closeButton = new GUIStyle(_button);
+
+        // Optional: different background sprite just for close button
+        var cn = TexFromSprite(closeButtonSprite);
+        if (cn != null)
+        {
+            _closeButton.normal.background = cn;
+            _closeButton.hover.background = cn;
+            _closeButton.active.background = cn;
+            _closeButton.onNormal.background = cn;
+            _closeButton.onHover.background = cn;
+            _closeButton.onActive.background = cn;
+        }
+        // Text alignment + offset for the X
+        _closeButton.alignment = TextAnchor.MiddleCenter;
+        _closeButton.contentOffset = closeButtonTextOffset;
+
         // Panel background
         var panelTex = TexFromSprite(panelSprite);
         if (panelTex != null)
@@ -292,13 +335,19 @@ public class GameMenuOverlay : MonoBehaviour
                 closeButtonSize.x,
                 closeButtonSize.y
             );
+            Color prevGuiColor = GUI.color;               // affects button background (sprite tint)
+            Color prevContentColor = GUI.contentColor;    // affects text color ("X")
 
-            if (GUI.Button(closeRect, "×", _button))
+            GUI.color = closeButtonTint;                  // e.g. Color.white = no tint
+            GUI.contentColor = closeButtonTextColor;      // color of the "X"
+            if (GUI.Button(closeRect, closeButtonText, _closeButton))
             {
                 PlayClick();
                 showMenu = false;
                 _page = Page.Main;
             }
+            GUI.color = prevGuiColor;
+            GUI.contentColor = prevContentColor;
         }
         // Panel area (for background & clipping)
         GUILayout.BeginArea(r, GUIContent.none, _panel);

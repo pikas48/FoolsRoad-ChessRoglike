@@ -12,6 +12,8 @@ public class TutorialHelp : MonoBehaviour
     public enum PositionMode { Anchored, Custom }
     public enum IconTextLayout { IconOnly, IconLeftTextRight, TextLeftIconRight }
 
+    public static bool InputLocked;
+
     [Header("Toggle (Icon + Text, DevGUI-style)")]
     public bool showIcon = true;
     public PositionMode iconPositionMode = PositionMode.Anchored;
@@ -38,6 +40,7 @@ public class TutorialHelp : MonoBehaviour
     public Texture2D iconBlockBg;
     public int iconBlockBgLeft = 8, iconBlockBgRight = 8, iconBlockBgTop = 8, iconBlockBgBottom = 8;
     public KeyCode toggleKey = KeyCode.F1;
+
     [Header("Window")]
     public bool showHelp = false;
     public PositionMode windowPositionMode = PositionMode.Anchored;
@@ -46,6 +49,7 @@ public class TutorialHelp : MonoBehaviour
     public Rect windowRect = new Rect(120, 80, 460, 360);
     public bool allowDrag = true;
     public bool clampWindowToScreen = true;
+
     [Header("Body Only")]
     [TextArea(4, 12)]
     public string helpText =
@@ -58,21 +62,40 @@ public class TutorialHelp : MonoBehaviour
     public int bodyFontSize = 14;
     public Font bodyFont;
     public Color bodyColor = new Color(0.92f, 0.92f, 0.92f, 1f);
+
     [Header("Body Positioning")]
     [Tooltip("Extra pixels from the window's top padding to where the body starts.")]
     public float bodyTopOffset = 0f;
+
     [Header("Look & Feel")]
     public bool tintUI = true;
     public Color uiTint = new Color(1f, 1f, 1f, 0.95f);
+
     [Header("Window Background (9-slice)")]
     [Tooltip("Set a custom background for the window. Leave null to use default skin.")]
     public Texture2D windowBackground;
     public int windowBgLeft = 16, windowBgRight = 16, windowBgTop = 16, windowBgBottom = 16;
+
     [Header("Window Padding (inside content)")]
     public int windowPadLeft = 10, windowPadRight = 10, windowPadTop = 10, windowPadBottom = 10;
+
     [Header("Close Button")]
     public bool showCloseButton = true;
     public Vector2 closeButtonSize = new Vector2(22, 22);
+    [Tooltip("Glyph shown on the close button.")]
+    public string closeButtonText = "×";
+    public int closeButtonFontSize = 24;
+
+    [Tooltip("Offset the close button text in pixels (x,y).")]
+    public Vector2 closeButtonTextOffset = Vector2.zero;
+
+    [Tooltip("Optional custom background just for the close button.")]
+    public Texture2D closeButtonBackground;
+
+    [Header("Close Button Color")]
+    public Color closeButtonTint = Color.white;       // tints background/control
+    public Color closeButtonTextColor = Color.black;  // color of the X
+
     // Internals
     private int _winId;
     private Vector2 _scroll;
@@ -86,6 +109,7 @@ public class TutorialHelp : MonoBehaviour
     private RectOffset _windowPadding;
     private RectOffset _iconBlockBgBorder;
     private RectOffset _iconBlockPadding;
+
     [Header("Body Font Style")]
     public bool bodyBold = false;
     public bool bodyItalic = false;
@@ -96,6 +120,26 @@ public class TutorialHelp : MonoBehaviour
     {
         if (UIClickSfx.Instance != null)
             UIClickSfx.Instance.PlayImgui();
+    }
+    public void ToggleHelp()
+    {
+        showHelp = !showHelp;
+        InputLocked = showHelp;
+        PlayClick();
+    }
+
+    public void ShowHelp()
+    {
+        showHelp = true;
+        InputLocked = true;
+        PlayClick();
+    }
+
+    public void HideHelp()
+    {
+        showHelp = false;
+        InputLocked = false;
+        PlayClick();
     }
 
     void Awake()
@@ -111,9 +155,12 @@ public class TutorialHelp : MonoBehaviour
     {
         if (Input.GetKeyDown(toggleKey)) showHelp = !showHelp;
         if (showHelp && Input.GetKeyDown(KeyCode.Escape)) showHelp = false;
+        InputLocked = showHelp; 
     }
     void OnGUI()
     {
+        InputLocked = showHelp;
+        if (!showHelp) return;
         if (!_stylesReady)
         {
             BuildStylesSafe();
@@ -200,15 +247,25 @@ public class TutorialHelp : MonoBehaviour
         {
             var closeRect = new Rect
             (
-            windowRect.width - closeButtonSize.x + closeButtonOffset.x,
-            closeButtonOffset.y,
-            closeButtonSize.x, closeButtonSize.y
+                windowRect.width - closeButtonSize.x + closeButtonOffset.x,
+                closeButtonOffset.y,
+                closeButtonSize.x, closeButtonSize.y
             );
-            if (GUI.Button(closeRect, "×", _closeBtn))
+
+            // Only tint/color the CLOSE button
+            Color prevGuiColor = GUI.color;
+            Color prevContentColor = GUI.contentColor;
+
+            GUI.color = closeButtonTint;
+            GUI.contentColor = closeButtonTextColor;
+
+            if (GUI.Button(closeRect, closeButtonText, _closeBtn))
             {
-                PlayClick();
-                showHelp = false;
+                OnClosePressed(); // use local method (below)
             }
+
+            GUI.color = prevGuiColor;
+            GUI.contentColor = prevContentColor;
         }
         float topStart = _windowPadding.top + bodyTopOffset;
         GUILayout.BeginArea(new Rect(
@@ -222,6 +279,11 @@ public class TutorialHelp : MonoBehaviour
         GUILayout.EndArea();
         if (allowDrag)
             GUI.DragWindow(new Rect(0, 0, windowRect.width, 24)); // small drag strip
+    }
+    private void OnClosePressed()
+    {
+        PlayClick();
+        HideHelp(); // or showHelp = false;
     }
     void BuildStylesSafe()
     {
@@ -257,15 +319,28 @@ public class TutorialHelp : MonoBehaviour
             _bodyStyle.fontStyle = FontStyle.Italic;
         else
             _bodyStyle.fontStyle = FontStyle.Normal;
+
         _closeBtn = new GUIStyle(GUI.skin.button)
         {
             alignment = TextAnchor.MiddleCenter,
-            fontSize = 14,
+            fontSize = closeButtonFontSize,
             fontStyle = FontStyle.Bold,
             fixedWidth = closeButtonSize.x,
             fixedHeight = closeButtonSize.y,
             padding = new RectOffset(0, 0, 0, 0)
         };
+        _closeBtn.contentOffset = closeButtonTextOffset;
+        if (closeButtonBackground != null)
+        {
+            _closeBtn.normal.background = closeButtonBackground;
+            _closeBtn.hover.background = closeButtonBackground;
+            _closeBtn.active.background = closeButtonBackground;
+
+            _closeBtn.onNormal.background = closeButtonBackground;
+            _closeBtn.onHover.background = closeButtonBackground;
+            _closeBtn.onActive.background = closeButtonBackground;
+        }
+
         if (windowBackground != null)
         {
             _windowStyle = new GUIStyle(GUI.skin.window)
@@ -317,5 +392,9 @@ public class TutorialHelp : MonoBehaviour
         x += offset.x;
         y += offset.y;
         return new Rect(x, y, size.x, size.y);
+    }
+    void OnDisable()
+    {
+        InputLocked = false;
     }
 }
