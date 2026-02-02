@@ -1360,16 +1360,20 @@ public class PieceController : MonoBehaviour
                     }
                     encounteredEnemy = otherPiece;
                 }
-                else if (this.tag == "White" && oldPosition.y - 1 == newPosition.y)
+                else if (this.tag == "White"
+                && oldPosition.y - 1 == newPosition.y
+                && oldPosition.x == newPosition.x) 
                 {
                     GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
-                    // only capture if there's an enemy there
+
                     if (otherPiece != null && otherPiece.tag != this.tag)
                     {
                         if (excludeCheck || !IsInCheck(newPosition))
                             isValid = true;
                     }
-                    encounteredEnemy = otherPiece;
+
+                    // only mark capture target if valid capture
+                    if (isValid) encounteredEnemy = otherPiece;
                 }
             }
         }
