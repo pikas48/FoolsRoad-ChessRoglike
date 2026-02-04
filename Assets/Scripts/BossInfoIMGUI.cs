@@ -310,19 +310,19 @@ public class BossInfoIMGUI : MonoBehaviour
         switch (boss)
         {
             case GameController.BossBattleType.Bandits:
-                return "Every 3 turns Black spawns a random piece... Wonder where they come from....";
+                return "Every 5 turns Black spawns a random piece... Wonder where they come from....";
             case GameController.BossBattleType.Tempo:
                 return "Black has happy feet. Every 5th turn Black plays twice.";
             case GameController.BossBattleType.Deathrattle:
                 return "they wont go down alone. when you capture the capturer is also destroyed.";
             case GameController.BossBattleType.Disarm:
-                return "your soldiers feels dizzy. Every 3 turns one random piece gets disarmed.";
+                return "your soldiers feels dizzy. Every 3 turns one random piece loose it gear/special.";
             case GameController.BossBattleType.Durable:
                 return "they wont die easy. Captured pieces return to battle in 5 to 9 turns after being captured.";
             case GameController.BossBattleType.Morale:
                 return "Your soldiers are scared. If you loose a piece on 2 consecutive turns, 1 random piece flees from the field.";
             case GameController.BossBattleType.Zealots:
-                return "Black has 6 zealot bishops. Any piece captured by Black bishops converts into their ranks. Punish the heretics.";
+                return "Black has 6 zealot bishops. Any piece captured by Black bishops converts into their ranks.";
             case GameController.BossBattleType.Zerg:
                 return "their strenght comes from numbers, Black ranks filled with pawns.";
             default:
