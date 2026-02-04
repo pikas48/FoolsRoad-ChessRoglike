@@ -496,7 +496,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 010001010000
   unlockNames:
   - CommandKing
   - SurvKing
@@ -11463,7 +11463,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 7.4999976, y: -8.6}
+  m_AnchoredPosition: {x: 23.5, y: -8.6}
   m_SizeDelta: {x: 50, y: 25}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &641438226
@@ -11486,7 +11486,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SoonTm
+  m_text: Wip
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 37fe5578fb205be4f8d6c1f43387fab1, type: 2}
   m_sharedMaterial: {fileID: 9039843132879810013, guid: 37fe5578fb205be4f8d6c1f43387fab1,
@@ -21691,7 +21691,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 7.4999976, y: -8.6}
+  m_AnchoredPosition: {x: 23.500004, y: -8.6}
   m_SizeDelta: {x: 50, y: 25}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1163240298
@@ -21714,7 +21714,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SoonTm
+  m_text: Wip
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 37fe5578fb205be4f8d6c1f43387fab1, type: 2}
   m_sharedMaterial: {fileID: 9039843132879810013, guid: 37fe5578fb205be4f8d6c1f43387fab1,
@@ -23345,13 +23345,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 0.9
-  m_fontSizeBase: 0.9
+  m_fontSize: 0.8
+  m_fontSizeBase: 0.8
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 1
+  m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -24721,7 +24721,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 7.4999976, y: -7.2}
+  m_AnchoredPosition: {x: 23.500004, y: -7.2}
   m_SizeDelta: {x: 50, y: 25}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1310537306
@@ -24744,7 +24744,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SoonTm
+  m_text: Wip
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 37fe5578fb205be4f8d6c1f43387fab1, type: 2}
   m_sharedMaterial: {fileID: 9039843132879810013, guid: 37fe5578fb205be4f8d6c1f43387fab1,
@@ -27043,47 +27043,23 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
-    perKingWeights: []
-  - baseName: ArcherPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 2
-    perKingWeights: []
-  - baseName: ArcherPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
     requiredKing: 3
     perKingWeights: []
-  - baseName: ArcherPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 4
-    perKingWeights: []
-  - baseName: ArcherPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 10
-    perKingWeights: []
-  - baseName: ArcherPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: d37e51d6a38ff5649ab9043649912fe5,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 11
+    perKingWeights: []
+  - baseName: ArcherPawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: c0b545b1f3a4d494ba12ac21adb8c673,
@@ -27099,7 +27075,7 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 10
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 0948e0c2eedbeec40a13363e1c3873eb,
@@ -27107,31 +27083,23 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
-    perKingWeights: []
-  - baseName: SpearPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: dcf42ca182255b449b246a71ee9f4909,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
     requiredKing: 3
     perKingWeights: []
-  - baseName: SpearPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: dcf42ca182255b449b246a71ee9f4909,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 4
-    perKingWeights: []
-  - baseName: SpearPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: dcf42ca182255b449b246a71ee9f4909,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 0948e0c2eedbeec40a13363e1c3873eb,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 11
+    perKingWeights: []
+  - baseName: SpearPawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: dcf42ca182255b449b246a71ee9f4909,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: d9ae8dad3ceac584180ec883a4b5f786,
@@ -27141,13 +27109,13 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 4
     perKingWeights: []
-  - baseName: ShieldWPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 933bf73f55e1a5144a753bb55b478772,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: d9ae8dad3ceac584180ec883a4b5f786,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 4
+    requiredKing: 11
     perKingWeights: []
   - baseName: ShieldWPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 933bf73f55e1a5144a753bb55b478772,
@@ -27155,7 +27123,7 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 11
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 9cb06a3076d27b64b843ed8e606ee81f,
@@ -27163,23 +27131,23 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
+    requiredKing: 2
     perKingWeights: []
-  - baseName: ScavPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 5aebefefc3e33454da231ebe4047e4e6,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 4
-    perKingWeights: []
-  - baseName: ScavPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 5aebefefc3e33454da231ebe4047e4e6,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 9cb06a3076d27b64b843ed8e606ee81f,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 11
+    perKingWeights: []
+  - baseName: ScavPawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 5aebefefc3e33454da231ebe4047e4e6,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 6dbc464227d16734da420696b180a868,
@@ -27187,23 +27155,23 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
-    perKingWeights: []
-  - baseName: RoyalPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 436a57ff884c61f4d86efeff9e2fc880,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
     requiredKing: 4
     perKingWeights: []
-  - baseName: RoyalPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 436a57ff884c61f4d86efeff9e2fc880,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 6dbc464227d16734da420696b180a868,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 11
+    perKingWeights: []
+  - baseName: RoyalPawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 436a57ff884c61f4d86efeff9e2fc880,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 4045895c3a89a474f8de9406914d822b,
@@ -27211,31 +27179,23 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
-    perKingWeights: []
-  - baseName: AmbushPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 98809bea4e8737e45ba1d1050075cb87,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
     requiredKing: 2
     perKingWeights: []
-  - baseName: AmbushPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 98809bea4e8737e45ba1d1050075cb87,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 10
-    perKingWeights: []
-  - baseName: AmbushPawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 98809bea4e8737e45ba1d1050075cb87,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 4045895c3a89a474f8de9406914d822b,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 11
+    perKingWeights: []
+  - baseName: AmbushPawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 98809bea4e8737e45ba1d1050075cb87,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
     perKingWeights: []
   - baseName: White Pawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: b9ed02c92697aa04681c13b5d8d5fddb,
@@ -27243,31 +27203,23 @@ MonoBehaviour:
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
-    requiredKing: 0
-    perKingWeights: []
-  - baseName: Guardpawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: a469c9a7d8fa35a419439600d59cd449,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
     requiredKing: 3
     perKingWeights: []
-  - baseName: Guardpawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: a469c9a7d8fa35a419439600d59cd449,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 4
-    perKingWeights: []
-  - baseName: Guardpawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: a469c9a7d8fa35a419439600d59cd449,
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: b9ed02c92697aa04681c13b5d8d5fddb,
       type: 3}
     cost: 1
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 11
+    perKingWeights: []
+  - baseName: Guardpawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: a469c9a7d8fa35a419439600d59cd449,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
     perKingWeights: []
   forcedBattle4Pool:
   - baseName: White King
@@ -31941,7 +31893,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 7.4999976, y: -7}
+  m_AnchoredPosition: {x: 23.500004, y: -7}
   m_SizeDelta: {x: 50, y: 25}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1589575644
@@ -31964,7 +31916,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SoonTm
+  m_text: Wip
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 37fe5578fb205be4f8d6c1f43387fab1, type: 2}
   m_sharedMaterial: {fileID: 9039843132879810013, guid: 37fe5578fb205be4f8d6c1f43387fab1,
@@ -34415,7 +34367,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 010101010101
+  unlockToggles: 010001010000
   unlockNames:
   - CommandKing
   - SurvKing
@@ -40959,7 +40911,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 8, y: -6.9}
+  m_AnchoredPosition: {x: 24.000006, y: -6.9}
   m_SizeDelta: {x: 50, y: 25}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2106733965
@@ -40982,7 +40934,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SoonTm
+  m_text: Wip
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 37fe5578fb205be4f8d6c1f43387fab1, type: 2}
   m_sharedMaterial: {fileID: 9039843132879810013, guid: 37fe5578fb205be4f8d6c1f43387fab1,

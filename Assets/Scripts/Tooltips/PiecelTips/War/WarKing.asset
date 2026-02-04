@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: WarKing
   Sprite: {fileID: 0}
-  Description: Can move like a knight
+  Description: Can move like a knight. This move cannot put the enemy king in check
