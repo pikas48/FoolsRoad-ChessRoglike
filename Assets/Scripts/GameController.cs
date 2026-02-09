@@ -1063,6 +1063,22 @@ public class GameController : MonoBehaviour
         // Ensure coin UI uses the shop-style label
         UpdateCoinUI();
     }
+    [System.Serializable]
+    public class PiecePrefabEntry
+    {
+        public PieceKind kind;
+        public GameObject prefab; // THIS must be a prefab asset
+    }
+
+    public List<PiecePrefabEntry> whitePiecePrefabs;
+    private Dictionary<PieceKind, GameObject> prefabMap;
+
+    private void BuildPrefabMap()
+    {
+        prefabMap = new Dictionary<PieceKind, GameObject>();
+        foreach (var e in whitePiecePrefabs)
+            if (e.prefab != null) prefabMap[e.kind] = e.prefab;
+    }
     #endregion
     ///////////////
     #region //COMMAND KING//
@@ -1974,62 +1990,38 @@ public class GameController : MonoBehaviour
     public void OnVetHeal()
     {
         if (!HasAnyVetNow() || remainingVetHeals <= 0 || !WhiteTurn)
-        {
-            DLog.EditorAndDev("[VetQ] Heal not available right now.");
             return;
-        }
 
-        // Gather all INACTIVE white HdogPawn & Whorsenk
-        var reviveTargets = new List<Transform>();
-        foreach (Transform t in WhitePieces.transform)
-        {
-            string n = CleanName(t.name);
-            if (t.tag == "White" && !t.gameObject.activeSelf &&
-               (n == "HdogP" || n == "Hdog" || n == "HdogPawn" || n == "Whorsenk" || n == "WhorsenkUP"))
-            {
-                reviveTargets.Add(t);
-            }
-        }
-
-        if (reviveTargets.Count == 0)
-        {
-            DLog.EditorAndDev("[VetQ] Nothing to heal.");
-            OnVetCancel();
-            return;
-        }
-
-        // Simple spawn grid: white back two ranks (y = MinCoord and MinCoord+1), files 0..7
         int spawned = 0;
-        foreach (var t in reviveTargets)
+
+        while (VetReviveRegistry.Instance.TryPop(out PieceKind kind))
         {
-            if (TryGetNextVetSpawn(out Vector3 spawnWorld))
+            if (!prefabMap.TryGetValue(kind, out var prefab) || prefab == null)
             {
-                t.position = new Vector3(spawnWorld.x, spawnWorld.y, t.position.z);
-                t.gameObject.SetActive(true);
-
-                if (LandFXPrefab != null)
-                {
-                    var fx = Instantiate(LandFXPrefab, new Vector3(spawnWorld.x + LandFXOffset.x, spawnWorld.y + LandFXOffset.y, LandFXZ), Quaternion.identity);
-                    if (LandFXLifetime > 0f) Destroy(fx, LandFXLifetime);
-                }
-
-                spawned++;
+                DLog.EditorAndDev($"[VetQ] Missing prefab for {kind}");
+                continue;
             }
-            else
+
+            if (!TryGetNextVetSpawn(out Vector3 spawnWorld))
             {
-                DLog.EditorAndDev("[VetQ] No free spawn tiles remaining; some pieces could not be revived.");
+                // put it back if you want
+                VetReviveRegistry.Instance.RegisterCaptured(kind);
                 break;
             }
+
+            var go = Instantiate(prefab, WhitePieces.transform);
+            go.transform.position = new Vector3(spawnWorld.x, spawnWorld.y, go.transform.position.z);
+            go.SetActive(true);
+            ShowBanditPopupOnPiece(go, "!");
+            spawned++;
         }
 
-        DLog.EditorAndDev($"[VetQ] Healed {spawned}/{reviveTargets.Count} captured pieces.");
+        if (spawned == 0) { OnVetCancel(); return; }
 
-        // Consume use, close menu, end turn
         remainingVetHeals = Mathf.Max(remainingVetHeals - 1, 0);
         UpdateVetUI();
-
         isVetMenuOpen = false;
-        ShowFirstOrderHub(); // back to hub
+        ShowFirstOrderHub();
         EndTurn();
     }
     private int _vetSpawnCursor = 0;
@@ -2690,6 +2682,7 @@ public class GameController : MonoBehaviour
     void HandlePieceClick(GameObject clicked)
     {
         if (isHidingSpotMode) return;
+        if (ForfeitConfirmUI.InputLocked) return;
         if (attackChosenPawn != null || isAttackSelectingPawn)
         {
             if (attackChosenPawn == null && isAttackSelectingPawn)
@@ -2750,6 +2743,7 @@ public class GameController : MonoBehaviour
     }
     public void SelectPiece(GameObject piece)
     {
+        if (ForfeitConfirmUI.InputLocked) return;
         if (IsInShopPhase) return;
 
         bool blackPlayerTurn = !WhiteTurn && !BlackIsAI;
@@ -3849,6 +3843,8 @@ public class GameController : MonoBehaviour
                 
             }
         );
+        DeselectPiece();
+        ClearMoveHighlights();
     }
     IEnumerator PlayCheckmateThenLoad(string sceneName)
     {
@@ -4070,6 +4066,10 @@ public class GameController : MonoBehaviour
     bool ShouldInitialize()
     {
         return RandomizeWhitePieces || RandomizeBlackPieces || RandomizeBlackByValue || UseBattleValueBlack;
+    }
+    private void Awake()
+    {
+        BuildPrefabMap();
     }
     void Start()
     { 

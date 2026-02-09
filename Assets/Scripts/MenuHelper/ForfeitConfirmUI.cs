@@ -10,12 +10,44 @@ public class ForfeitConfirmUI : MonoBehaviour
     [SerializeField] private Button noButton;
 
     private Action onYes, onNo;
+    [Header("Optional UI Raycast Blocker")]
+    [SerializeField] private CanvasGroup inputBlocker;
+    private static bool _inputLocked;
+    public static bool InputLocked
+    {
+        get => _inputLocked;
+        private set
+        {
+            if (_inputLocked == value) return;
+            _inputLocked = value;
+            DLog.DevOnly("[ForfeitConfirmUI] InputLocked = " + value);
+        }
+    }
 
     void Awake()
     {
         gameObject.SetActive(false);
+        SetBlocker(false);
+        InputLocked = false;
+    }
+    private void OnEnable()
+    {
+        // Safety if enabled via inspector or animation
+        InputLocked = true;
+        SetBlocker(true);
     }
 
+    private void OnDisable()
+    {
+        InputLocked = false;
+        SetBlocker(false);
+    }
+
+    private void OnDestroy()
+    {
+        // Safety if destroyed while open
+        InputLocked = false;
+    }
     public void Show(string message, Action yes, Action no = null)
     {
         onYes = yes;
@@ -37,15 +69,35 @@ public class ForfeitConfirmUI : MonoBehaviour
         yesButton.onClick.AddListener(() =>
         {
             DLog.EditorAndDev("[ForfeitConfirmUI] YES clicked");
-            gameObject.SetActive(false);
+            Hide();
             onYes?.Invoke();
         });
 
         noButton.onClick.AddListener(() =>
         {
             DLog.EditorAndDev("[ForfeitConfirmUI] NO clicked");
-            gameObject.SetActive(false);
+            Hide();
             onNo?.Invoke();
         });
+        InputLocked = true;
+        SetBlocker(true);
+    }
+    private void Hide()
+    {
+        gameObject.SetActive(false);
+        InputLocked = false;
+        SetBlocker(false);
+    }
+    private void SetBlocker(bool on)
+    {
+        if (!inputBlocker) return;
+
+        inputBlocker.blocksRaycasts = on;
+        inputBlocker.interactable = on;
+
+        // If you want a dim background, keep alpha > 0 when on.
+        // If you want it invisible but still blocking clicks, set alpha to 0 even when on.
+        if (!on) inputBlocker.alpha = 0f;
+        else if (inputBlocker.alpha <= 0f) inputBlocker.alpha = 1f;
     }
 }

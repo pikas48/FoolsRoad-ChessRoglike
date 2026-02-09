@@ -1838,18 +1838,8 @@ public class PieceController : MonoBehaviour
     private void DeactivateAndDestroy(GameObject piece)
     {
         if (piece == null) return;
-        string n = CleanName(piece.name);
-        if (n == "HdogPawn" || n == "Whorsenk")
-        {
-            piece.SetActive(false);
-            piece.transform.position = new Vector3(999, 999, piece.transform.position.z);
-            return;
-        }
-        else
-        {
-            piece.SetActive(false);
-            Destroy(piece);
-        }
+        piece.SetActive(false);
+        Destroy(piece);
     }
     private string CleanName(string name)
     {

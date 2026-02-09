@@ -95,8 +95,10 @@ GameObject:
   - component: {fileID: 8026937025171944055}
   - component: {fileID: 8026937025171944052}
   - component: {fileID: 8026937025171944053}
+  - component: {fileID: 2322814656549300823}
   - component: {fileID: 8026937025171944050}
   - component: {fileID: 5145622113156273823}
+  - component: {fileID: 5511308103878582150}
   - component: {fileID: 2383353309682527903}
   m_Layer: 0
   m_Name: HdogPawn
@@ -199,6 +201,20 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 0.22866333, y: 0.23431614}
   m_EdgeRadius: 0
+--- !u!114 &2322814656549300823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8026937025171944054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a510fffc8d7ad944b2e48452741a265, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isWhite: 1
+  kind: 0
 --- !u!114 &8026937025171944050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -229,6 +245,7 @@ MonoBehaviour:
     type: 3}
   activeShieldFx: {fileID: 0}
   isKing: 0
+  RootedTurns: 0
 --- !u!114 &5145622113156273823
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -242,6 +259,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   TypeName: Pawn
+--- !u!114 &5511308103878582150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8026937025171944054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3368bc60046434dafe9dbd23ebe112, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &2383353309682527903
 MonoBehaviour:
   m_ObjectHideFlags: 0
