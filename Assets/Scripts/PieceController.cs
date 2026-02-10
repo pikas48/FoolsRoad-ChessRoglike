@@ -473,8 +473,8 @@ public class PieceController : MonoBehaviour
             encounteredEnemy = null;
             return false;
         }
-        // ——— Capture Immunity: MahoBUP only (blocks Bishops & Knights) ———
-        if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && encounteredEnemy.name.Contains("MahoBUP"))
+        // Capture Immunity: MahoBUP UPBulP (blocks Bishops & Knights) ———
+        if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && (encounteredEnemy.name.Contains("MahoBUP") || encounteredEnemy.name.Contains("UPBulP")))
         {
             // treat all knight-types (…Knight, CavalryK, KGuardK, etc.) as “knights”
             bool attackerIsKnight = this.name.Contains("Knight") || this.name.EndsWith("K");
@@ -536,7 +536,7 @@ public class PieceController : MonoBehaviour
                         }
                     }
                     // If an enemy piece is encountered
-                    if (otherPiece != null && otherPiece.tag != this.tag)
+                    if (otherPiece != null && otherPiece.tag != this.tag && !otherPiece.name.Contains("BulP"))
                     {
                         if (otherPiece.name.Contains("MahoB"))
                         {
@@ -1010,7 +1010,125 @@ public class PieceController : MonoBehaviour
             }
         }
         //customs pawns
-        if (this.name == ("ArcherP"))
+        if (this.name.Contains("BersP"))
+        {
+            int dir = (this.tag == "White") ? 1 : -1;
+
+            float dx = newPosition.x - oldPosition.x;
+            float dy = newPosition.y - oldPosition.y;
+
+            GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+            // 1 tile forward non-capture
+            if (Mathf.Approximately(dx, 0) && Mathf.Approximately(dy, dir) && otherPiece == null)
+            {
+                if (excludeCheck || !IsInCheck(newPosition))
+                    isValid = true;
+
+                encounteredEnemy = null;
+            }
+            // diagonal moves are NOT allowed at all (so no diagonal capture)
+            else if (Mathf.Abs(dx) == 1 && Mathf.Approximately(dy, dir))
+            {
+                isValid = false;
+                encounteredEnemy = null;
+            }
+            // 1 tile straight capture (only if occupied by enemy)
+            else if (Mathf.Approximately(dx, 0) && Mathf.Approximately(dy, dir) && otherPiece != null && otherPiece.tag != this.tag)
+            {
+                if (excludeCheck || !IsInCheck(newPosition))
+                    isValid = true;
+
+                encounteredEnemy = otherPiece;
+            }
+            // UPBersP: always can move 2 tiles straight, and capture 2 tiles straight if path clear
+            if (!isValid && this.name.Contains("UPBersP"))
+            {
+                if (Mathf.Approximately(dx, 0) && Mathf.Approximately(dy, dir * 2))
+                {
+                    Vector2 mid = new Vector2(oldPosition.x, oldPosition.y + dir);
+
+                    bool midEmpty = GetPieceOnPosition(mid.x, mid.y) == null;
+
+                    if (midEmpty)
+                    {
+                        // move 2 (destination empty)
+                        if (otherPiece == null)
+                        {
+                            if (excludeCheck || !IsInCheck(newPosition))
+                                isValid = true;
+
+                            encounteredEnemy = null;
+                        }
+                        // capture 2 (destination enemy)
+                        else if (otherPiece.tag != this.tag)
+                        {
+                            if (excludeCheck || !IsInCheck(newPosition))
+                                isValid = true;
+
+                            encounteredEnemy = otherPiece;
+                        }
+                    }
+                }
+            }
+        }
+        if (this.name.Contains("BulP"))
+        {
+            if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
+                (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck || !IsInCheck(newPosition))
+                        isValid = true;
+                }
+
+                encounteredEnemy = null;
+            }
+        }
+        if (this.name.Contains("SkirmP"))
+        {
+            if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
+                (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // forward
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck || !IsInCheck(newPosition))
+                        isValid = true;
+                }
+                // diagonal (capture OR empty)
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {
+                    if (otherPiece == null || otherPiece.tag != this.tag)
+                    {
+                        if (excludeCheck || !IsInCheck(newPosition))
+                            isValid = true;
+                    }
+                }
+
+                encounteredEnemy = (otherPiece != null && otherPiece.tag != this.tag) ? otherPiece : null;
+            }
+            // UPSkirmP horizontal move
+            if (this.name.Contains("UPSkirmP"))
+            {
+                if (oldPosition.y == newPosition.y &&
+                    (oldPosition.x + 1 == newPosition.x || oldPosition.x - 1 == newPosition.x))
+                {
+                    GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                    if (otherPiece == null && (excludeCheck || !IsInCheck(newPosition)))
+                        isValid = true;
+
+                    encounteredEnemy = null;
+                }
+            }
+        }
+        if (this.name == "ArcherP")
         {
             bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
             int oldFile = Mathf.RoundToInt(oldPosition.x - ChessUtils.MinCoord);
