@@ -51,6 +51,17 @@ public class BossInfoIMGUI : MonoBehaviour
 
     [SerializeField] private Vector2 bossInfoWindowPadding = new Vector2(16f, 50f);
     [SerializeField] private float bossInfoLineSpacing = 8f;
+
+    [Header("Close Button (Boss Info Window)")]
+    [SerializeField] private bool showCloseButton = true;
+    [SerializeField] private Vector2 closeButtonSize = new Vector2(28f, 28f);
+    [SerializeField] private Vector2 closeButtonOffset = new Vector2(-8f, 8f); // from top-right inside window
+    [SerializeField] private string closeButtonText = "×";
+    [SerializeField] private Color closeButtonTint = Color.white;
+    [SerializeField] private Color closeButtonTextColor = Color.black;
+    [SerializeField] private Sprite closeButtonSprite; 
+    private GUIStyle _closeBtnStyle;
+
     [Header("Anchors")]
     [SerializeField] private Vector2 bossWindowCenterOffset = Vector2.zero;  // offset from exact center
     [SerializeField] private Vector2 bossInfoButtonTopRightOffset = new Vector2(-14f, 140f); // from top-right
@@ -255,6 +266,34 @@ public class BossInfoIMGUI : MonoBehaviour
 
         DrawSprite(r, bossInfoWindowSprite);
 
+        // Close button (top-right of the boss info window)
+        if (showCloseButton)
+        {
+            EnsureCloseStyle();
+            var closeRect = new Rect(
+                r.x + r.width - closeButtonSize.x + closeButtonOffset.x,
+                r.y + closeButtonOffset.y,
+                closeButtonSize.x, closeButtonSize.y
+            );
+            
+            // Draw sprite background
+            var prevGuiColor = GUI.color;
+            GUI.color = closeButtonTint;
+            DrawSprite(closeRect, closeButtonSprite);
+            GUI.color = prevGuiColor;
+
+            // Invisible button for click
+            if (GUI.Button(closeRect, GUIContent.none, GUIStyle.none))
+                bossInfoWindowOpen = false;
+
+            // Draw the "×" text on top
+            var prevContentColor = GUI.contentColor;
+            GUI.contentColor = closeButtonTextColor;
+            GUI.Label(closeRect, closeButtonText, _closeBtnStyle);
+            GUI.contentColor = prevContentColor;
+
+        }
+
         // Content area
         Rect content = new Rect(
         r.x + bossInfoWindowPadding.x + bossInfoWindowTextOffset.x,
@@ -289,6 +328,18 @@ public class BossInfoIMGUI : MonoBehaviour
 
         GUI.DrawTextureWithTexCoords(rect, tex, uv, alphaBlend: true);
     }
+    private void EnsureCloseStyle()
+    {
+        if (_closeBtnStyle != null) return;
+        _closeBtnStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontStyle = FontStyle.Bold,
+            fontSize = 18,
+            padding = new RectOffset(0, 0, 0, 0),
+            margin = new RectOffset(0, 0, 0, 0)
+        };
+    }
     private GUIStyle MakeTextStyle(Font font, int size, FontStyle style, TextAnchor align, Color color)
     {
         var s = new GUIStyle(GUI.skin.label);
@@ -316,7 +367,7 @@ public class BossInfoIMGUI : MonoBehaviour
             case GameController.BossBattleType.Deathrattle:
                 return "they wont go down alone. when you capture the capturer is also destroyed.";
             case GameController.BossBattleType.Disarm:
-                return "your soldiers feels dizzy. Every 3 turns one random piece loose it gear/special.";
+                return "your soldiers feels dizzy. Every 3 turns one random piece loose its gear.";
             case GameController.BossBattleType.Durable:
                 return "they wont die easy. Captured pieces return to battle in 5 to 9 turns after being captured.";
             case GameController.BossBattleType.Morale:

@@ -95,8 +95,6 @@ public class ForfeitConfirmUI : MonoBehaviour
         inputBlocker.blocksRaycasts = on;
         inputBlocker.interactable = on;
 
-        // If you want a dim background, keep alpha > 0 when on.
-        // If you want it invisible but still blocking clicks, set alpha to 0 even when on.
         if (!on) inputBlocker.alpha = 0f;
         else if (inputBlocker.alpha <= 0f) inputBlocker.alpha = 1f;
     }
