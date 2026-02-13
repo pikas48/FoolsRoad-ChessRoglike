@@ -20,13 +20,16 @@ public class AchievementsOverlayPaged : MonoBehaviour
     [Header("Open / Close")]
     public bool show = false;
     public KeyCode toggleKey = KeyCode.F3;
+    
     [Header("Background")]
     public Sprite backgroundSprite;
     public Color backgroundColor = Color.white;
+    
     [Header("Panel")]
     public Vector2 size = new Vector2(420, 360);
     public Vector2 offset = new Vector2(16, 16); // top-left offset
     public int guiDepth = 0;
+    
     [Header("Grid (6 per page => 3x2)")]
     public int columns = 3;
     public int rows = 2;
@@ -34,26 +37,31 @@ public class AchievementsOverlayPaged : MonoBehaviour
     public Vector2 cellSpacing = new Vector2(12, 12);
     public Vector2 gridPadding = new Vector2(24, 24); // inside panel
     public Color lockedTint = new Color(1,1,1,0.35f);
+    
     [Header("Paging Bar")]
     public float pagingYFromBottom = 36f;   // distance from panel bottom
     public float pagingXFromLeft = 24f;
     public Vector2 arrowSize = new Vector2(28, 24);
     public Vector2 numberSize = new Vector2(28, 24);
     public int numberFontSize = 16;
+    
     [Header("Tooltip")]
     public float tooltipWidth = 260f;
     public Vector2 tooltipOffset = new Vector2(12, 12);
     public Color tooltipBg = new Color(0f, 0f, 0f, 0.75f);
     public Color tooltipText = Color.white;
+    
     [Header("Fonts — Grid titles (cell label when no icon)")]
     public Font gridTitleFont;
     [Range(8, 48)] public int gridTitleSize = 14;
     public Color gridTitleColor = Color.white;
+    
     [Header("Fonts — Page numbers")]
     public Font pageNumberFont;
     [Range(8, 48)] public int pageNumberSize = 16;
     public Color pageNumberColor = Color.white;      // for non-selected pages
     public Color pageNumberActiveColor = Color.yellow; // for current page label "<1>"
+    
     [Header("Fonts — Tooltip")]
     public Font tooltipTitleFont;
     [Range(8, 48)] public int tooltipTitleSize = 16;
@@ -62,13 +70,16 @@ public class AchievementsOverlayPaged : MonoBehaviour
     [Range(8, 48)] public int tooltipBodySize = 14;
     public Color tooltipBodyColor = Color.white;
     public bool centerPagingHorizontally = false;
+    
     [Header("Data")]
     public List<AchievementEntry> items = new List<AchievementEntry>();
+
     [Header("Cell visuals")]
     public Color unlockedTint = Color.white;
     public bool drawOutline   = true;
     GUIStyle _cellTitle, _pageNumberBtn, _pageNumberLbl, _tooltipTitle, _tooltipBody, _helperStyle;
     bool _stylesReady;
+
     [Header("Paging — Active page lift")]
     public float activeLift = 6f;          // how many pixels to raise the active page
     public float activeExtraHeight = 4f;   // extra height so it won’t clip
@@ -76,10 +87,29 @@ public class AchievementsOverlayPaged : MonoBehaviour
     int hoverIndex = -1;     // absolute index (in items)
     static bool _inputLocked;
     public static bool InputLocked { get; private set; }
+
     [Header("Close Button")]
     public bool showCloseButton = true;
     public Vector2 closeButtonSize = new Vector2(22, 22);
     public Vector2 closeButtonOffset = new Vector2(0, 0); // offset from top-right corner
+
+    [Tooltip("Glyph shown on the close button.")]
+    public string closeButtonText = "×";
+    public int closeButtonFontSize = 24;
+
+    [Tooltip("Offset the close button text in pixels (x,y).")]
+    public Vector2 closeButtonTextOffset = Vector2.zero;
+
+    [Tooltip("Optional custom background just for the close button.")]
+    public Texture2D closeButtonBackground;
+
+    [Header("Close Button Color")]
+    public Color closeButtonTint = Color.white;       // tints background/control
+    public Color closeButtonTextColor = Color.black;  // color of the X
+
+    // internal
+    GUIStyle _closeBtn;
+
     [Header("Helper Text")]
     public string helperText = "F3 to Toggle During game";
     [Tooltip("Position offset for helper text (pixels from panel origin).")]
@@ -91,6 +121,11 @@ public class AchievementsOverlayPaged : MonoBehaviour
     [Range(8, 36)]
     [Tooltip("Font size of the helper text.")]
     public int helperTextFontSize = 14;
+    GUIStyle _arrowBtn;
+    private void OnValidate()
+    {
+        _stylesReady = false;
+    }
     private void PlayClick()
     {
         if (UIClickSfx.Instance != null)
@@ -124,11 +159,21 @@ public class AchievementsOverlayPaged : MonoBehaviour
                 closeButtonSize.x,
                 closeButtonSize.y
             );
-            if (GUI.Button(closeRect, "×"))
+
+            // Only tint/color the CLOSE button
+            Color prevGuiColor = GUI.color;
+            Color prevContentColor = GUI.contentColor;
+
+            GUI.color = closeButtonTint;
+            GUI.contentColor = closeButtonTextColor;
+
+            if (GUI.Button(closeRect, closeButtonText, _closeBtn))
             {
-                PlayClick();
-                show = false; // hides the achievement window
+                OnClosePressed();
             }
+
+            GUI.color = prevGuiColor;
+            GUI.contentColor = prevContentColor;
         }
         // Draw helper text (simple, static color, adjustable size)
         if (!string.IsNullOrEmpty(helperText))
@@ -275,7 +320,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
 
         // Left arrow at editable X
         Rect left = new Rect(startX, y, arrowSize.x, arrowSize.y);
-        if (GUI.Button(left, "<")) 
+        if (GUI.Button(left, "<", _arrowBtn)) 
         { 
             PlayClick();
             page = Mathf.Max(0, page - 1); 
@@ -315,7 +360,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
 
         // Right arrow after the last number
         Rect right = new Rect(nx + 10f, y, arrowSize.x, arrowSize.y);
-        if (GUI.Button(right, ">")) 
+        if (GUI.Button(right, ">", _arrowBtn))
         { 
             PlayClick();
             page = Mathf.Min(pages - 1, page + 1); 
@@ -359,6 +404,23 @@ public class AchievementsOverlayPaged : MonoBehaviour
         if (_stylesReady) return;
         _stylesReady = true;
 
+        _closeBtn = new GUIStyle(GUI.skin.button)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = closeButtonFontSize,
+            padding = new RectOffset(0, 0, 0, 0),
+            margin  = new RectOffset(0, 0, 0, 0),
+            contentOffset = closeButtonTextOffset
+        };
+
+        if (closeButtonBackground != null)
+        {
+            _closeBtn.normal.background  = closeButtonBackground;
+            _closeBtn.hover.background   = closeButtonBackground;
+            _closeBtn.active.background  = closeButtonBackground;
+            _closeBtn.focused.background = closeButtonBackground;
+        }
+
         // Cell title 
         _cellTitle = new GUIStyle(GUI.skin.label)
         {
@@ -372,13 +434,24 @@ public class AchievementsOverlayPaged : MonoBehaviour
         _cellTitle.focused.textColor = gridTitleColor;
         if (gridTitleFont) _cellTitle.font = gridTitleFont;
 
-        // Page numbers (buttons for inactive pages)
-        _pageNumberBtn = new GUIStyle(GUI.skin.button)
+        // Page numbers - use LABEL style so there is never a button background
+        _pageNumberBtn = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,
-            fontSize = pageNumberSize
+            fontSize = pageNumberSize,
+            padding = new RectOffset(0,0,0,0),
+            margin  = new RectOffset(0,0,0,0),
         };
         if (pageNumberFont) _pageNumberBtn.font = pageNumberFont;
+
+        // force same text color for all states
+        _pageNumberBtn.normal.textColor  = pageNumberColor;
+        _pageNumberBtn.hover.textColor   = pageNumberColor;
+        _pageNumberBtn.active.textColor  = pageNumberColor;
+        _pageNumberBtn.focused.textColor = pageNumberColor;
+
+        // Arrows - same “text only” style
+        _arrowBtn = new GUIStyle(_pageNumberBtn);
 
         // Page number label (active page "<1>")
         _pageNumberLbl = new GUIStyle(GUI.skin.label)
@@ -407,6 +480,7 @@ public class AchievementsOverlayPaged : MonoBehaviour
         };
         _tooltipBody.normal.textColor = tooltipBodyColor;
         if (tooltipBodyFont) _tooltipBody.font = tooltipBodyFont;
+        
         // Helper text style (static color, no hover tint)
         _helperStyle = new GUIStyle(GUI.skin.label)
         {
@@ -423,6 +497,12 @@ public class AchievementsOverlayPaged : MonoBehaviour
         _helperStyle.active.textColor  = helperTextColor;
         _helperStyle.focused.textColor = helperTextColor;
     }
+    private void OnClosePressed()
+    {
+        PlayClick();
+        Close(); // uses your existing helper
+    }
+
     // Public helpers so your other menus can open/close
     public void Open()  { show = true; }
     public void Close() { show = false; }
