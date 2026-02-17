@@ -50,7 +50,26 @@ public class PieceController : MonoBehaviour
     public bool IsRooted => RootedTurns > 0;
     public void ApplyRoot(int turns = 1) { RootedTurns = Mathf.Max(RootedTurns, turns); }
     public void TickRoot() { if (RootedTurns > 0) RootedTurns--; }
+    public int AssaPMovesMade = 0;     // counts THIS pawn's own moves
+    public bool AssaPRevealed = false; // becomes true when it captures (or after 3 moves for base)
+    public bool IsAssaPUndetectable()
+    {
+        if (!name.Contains("AssaP")) return false;
+        if (AssaPRevealed) return false;
 
+        // Upgrade stays undetectable until it captures (promotion replaces it anyway)
+        if (name.Contains("UPAssaP")) return true;
+
+        // Base: first 3 moves only
+        return AssaPMovesMade < 3;
+    }
+    public bool ThiefPRewardedSixth = false;
+    private bool _thiefPromotionRewarded = false;
+    private int GetBoardRankY(Vector3 worldPos)
+    {
+        return Mathf.RoundToInt(worldPos.y - ChessUtils.MinCoord) + 1; // 1..8
+    }
+    public int UPAlphaP_InitialHdogCount = -1; // locked at spawn for UPAlphaP
     #endregion
     void Awake()
     {
@@ -78,7 +97,7 @@ public class PieceController : MonoBehaviour
     void Start()
     {
         if (GameController == null) GameController = FindObjectOfType<GameController>();
-        if (this.name.Contains("Knight")) MoveSpeed *= 2; 
+        if (this.name.Contains("Knight")) MoveSpeed *= 2;
     }
     void Update()
     {
@@ -126,6 +145,15 @@ public class PieceController : MonoBehaviour
         // validate move (or castle)…
         if (force || castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
         {
+            //Assassin Pawn stealth — enemy cannot capture while undetectable
+            if (encounteredEnemy != null && encounteredEnemy.tag != this.tag)
+            {
+                var victimPC = encounteredEnemy.GetComponent<PieceController>();
+                if (victimPC != null && victimPC.IsAssaPUndetectable())
+                {
+                    return false; // treat as illegal capture attempt
+                }
+            }
             if (force && encounteredEnemy == null)
             {
                 encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
@@ -160,12 +188,27 @@ public class PieceController : MonoBehaviour
                 string toSq = ChessUtils.PosToUCI(newPosition);
                 DLog.EditorAndDev($"[MovePiece] {name} from {fromSq} to {toSq}");
             }
+            // ThiefP rank-6 reward (+1 coin, once per piece)
+            if (name.Contains("ThiefP") && !ThiefPRewardedSixth)
+            {
+                int rank = GetBoardRankY(newPosition);
+                bool isWhite = (tag == "White") || name.Contains("White");
+                bool reachedThiefRank = (isWhite && rank == 6) || (!isWhite && rank == 3);
+
+                if (reachedThiefRank)
+                {
+                    ThiefPRewardedSixth = true;
+                    ProgressTracker.Coins += 1;
+                    if (GameController != null) GameController.UpdateCoinUI();
+                }
+            }
+            bool isPawnLikeForMoveFlags = name.Contains("ThiefP");
             // ——— Pawn double-step & promotion & castling ———
             if (name.Contains("Pawn") && Mathf.Abs(oldPosition.y - newPosition.y) == 2)
             {
                 DoubleStep = true;
             }
-            else if (name.Contains("Pawn") && (newPosition.y == HighestRankY || newPosition.y == LowestRankY))
+            else if ((name.Contains("Pawn") || isPawnLikeForMoveFlags) && (newPosition.y == HighestRankY || newPosition.y == LowestRankY))
             {
                 Promote(newPosition);
             }
@@ -187,6 +230,14 @@ public class PieceController : MonoBehaviour
             }
             // ——— Start the actual move animation ———
             moved = true;
+            //Assassin Pawn move counter (base reveals after 3 moves)
+            if (name.Contains("AssaP")) // ForceInstantMove moves shouldn't count as "real turns"
+            {
+                AssaPMovesMade++;
+
+                if (!name.Contains("UPAssaP") && AssaPMovesMade >= 3)
+                    AssaPRevealed = true;
+            }
             newPositionY = newPosition; newPositionY.x = transform.position.x;
             newPositionX = newPosition;
             MovingY = true;
@@ -376,6 +427,15 @@ public class PieceController : MonoBehaviour
                     if (candidates.Count > 0)
                         DeactivateAndDestroy(candidates[Random.Range(0, candidates.Count)]);
                 }
+                if (GameController != null && encounteredEnemy != null && encounteredEnemy.tag != this.tag)
+                {
+                    GameController.RegisterLastCapture(this.gameObject, encounteredEnemy);
+                }
+                //Assassin Pawn reveals when it captures anything
+                if (name.Contains("AssaP"))
+                {
+                    AssaPRevealed = true;
+                }
                 // any other capture
                 DeactivateAndDestroy(encounteredEnemy);
                 if (tag == "White") GameController.LastMoveCaptured = true;
@@ -503,6 +563,363 @@ public class PieceController : MonoBehaviour
         if (!AllowSynergyMove && ((oldPosition.x == newPosition.x && oldPosition.y == newPosition.y) || (encounteredEnemy != null && encounteredEnemy.tag == this.tag)))
         {
             return false;
+        }
+        if (this.name.Contains("OathP"))
+        {
+            bool isUp = this.name.Contains("UPOathP");
+            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
+
+            int dir = (this.tag == "White") ? 1 : -1;
+
+            float dx = newPosition.x - oldPosition.x;
+            float dy = newPosition.y - oldPosition.y;
+
+            GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+            if (otherPiece != null && otherPiece.tag != this.tag)
+            {
+                bool revengeOk = (GameController != null) &&
+                                GameController.IsOathPRevengeTargetFor(this.tag, otherPiece, isUp);
+
+                if (revengeOk)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                    {
+                        encounteredEnemy = otherPiece;
+                        isValid = true;
+                    }
+                    // important: don't also fall through into normal pawn checks
+                    return isValid;
+                }
+            }
+            // Standard pawn-like forward (1) and boosted forward (2) handling
+            if ((this.tag == "White" && (oldPosition.y + 1 == newPosition.y || (boosted && oldPosition.y + 2 == newPosition.y))) ||
+                (this.tag == "Black" && (oldPosition.y - 1 == newPosition.y || (boosted && oldPosition.y - 2 == newPosition.y))))
+            {
+                // Forward move (must be empty)
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+                // Diagonal capture (or en passant)
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {
+                    if (otherPiece != null && otherPiece.tag != this.tag)
+                    {
+                        // Normal pawn-style restrictions (mirror your Pawn rules)
+                        if (!otherPiece.name.Contains("BulP"))
+                        {
+                            if (otherPiece.name.Contains("MahoB"))
+                            {
+                                isValid = false;
+                            }
+                            else if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                            {
+                                encounteredEnemy = otherPiece;
+                                isValid = true;
+                            }
+                        }
+                    }
+                }
+            }
+            // Double-step (same as Pawn)
+            else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
+                    (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
+            {
+                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
+                    CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+            }
+        }
+        if (this.name.Contains("AssaP"))
+        {
+            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
+
+            // If the new position is on the rank above (White) or below (Black)
+            if ((this.tag == "White" && (oldPosition.y + 1 == newPosition.y || (boosted && oldPosition.y + 2 == newPosition.y))) ||
+                (this.tag == "Black" && (oldPosition.y - 1 == newPosition.y || (boosted && oldPosition.y - 2 == newPosition.y))))
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // Forward move (must be empty)
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+                // Diagonal capture (or en passant — same as your Pawn unless you remove it)
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {
+                    // Enemy piece encountered
+                    if (otherPiece != null && otherPiece.tag != this.tag && !otherPiece.name.Contains("BulP"))
+                    {
+                        if (otherPiece.name.Contains("MahoB"))
+                        {
+                            isValid = false;
+                        }
+                        else if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        {
+                            isValid = true;
+                        }
+                    }
+                }
+                encounteredEnemy = otherPiece;
+            }
+            // Double-step
+            else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
+                    (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
+            {
+                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
+                    CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+            }
+        }
+        if (this.name.Contains("ThiefP"))
+        {
+            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
+
+            if ((this.tag == "White" && (oldPosition.y + 1 == newPosition.y || (boosted && oldPosition.y + 2 == newPosition.y))) ||
+                (this.tag == "Black" && (oldPosition.y - 1 == newPosition.y || (boosted && oldPosition.y - 2 == newPosition.y))))
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // Forward move (must be empty)
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+                // Diagonal capture (keep same restrictions you use for Pawn)
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {
+                   if (otherPiece != null && otherPiece.tag != this.tag && !otherPiece.name.Contains("BulP"))
+                    {
+                        if (otherPiece.name.Contains("MahoB"))
+                        {
+                            isValid = false;
+                        }
+                        else if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        {
+                            isValid = true;
+                        }
+                    }
+                }
+
+                encounteredEnemy = otherPiece;
+            }
+            // Double-step
+            else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
+                    (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
+            {
+                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
+                    CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+            }
+        }
+        if (this.name.Contains("AlphaP"))
+        {
+            bool isUp = this.name.Contains("UPAlphaP");
+            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
+
+            if (GameController == null) GameController = FindObjectOfType<GameController>();
+            GameObject revengeTarget = GetPieceOnPosition(newPosition.x, newPosition.y);
+            if (revengeTarget != null && revengeTarget.tag != this.tag)
+            {
+                if (GameController != null && GameController.IsBaitPRevengeTargetFor(this.tag, this.name, revengeTarget))
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                    {
+                        encounteredEnemy = revengeTarget;
+                        return true; // don't fall through to normal pawn / alpha-range rules
+                    }
+                }
+            }
+
+            // First: normal pawn rules (same structure as your other custom pawns)
+            if ((this.tag == "White" && (oldPosition.y + 1 == newPosition.y || (boosted && oldPosition.y + 2 == newPosition.y))) ||
+                (this.tag == "Black" && (oldPosition.y - 1 == newPosition.y || (boosted && oldPosition.y - 2 == newPosition.y))))
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // Forward move (must be empty)
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+                // Diagonal capture
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {
+                    if (otherPiece != null && otherPiece.tag != this.tag && !otherPiece.name.Contains("BulP"))
+                    {
+                        if (otherPiece.name.Contains("MahoB"))
+                        {
+                            isValid = false;
+                        }
+                        else if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        {
+                            isValid = true;
+                        }
+                    }
+                }
+
+                encounteredEnemy = otherPiece;
+            }
+            // Double-step (same as pawn)
+            else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
+                    (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
+            {
+                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
+                    CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+            }
+
+            // Second: extra Alpha move (only if pawn move wasn't already valid)
+            if (!isValid)
+            {
+                if (GameController == null) GameController = FindObjectOfType<GameController>();
+
+                int range = 0;
+                if (GameController != null)
+                {
+                    if (isUp)
+                        range = GameController.GetUPAlphaRange(tag);          // floor = battle start, can grow above
+                    else
+                        range = GameController.GetActiveHdogCount(tag);       // purely current (can shrink)
+                }
+
+                range = Mathf.Max(0, range);
+
+                // No extra move if no Hdogs
+                if (range > 0)
+                {
+                    int dx = Mathf.RoundToInt(newPosition.x - oldPosition.x);
+                    int dy = Mathf.RoundToInt(newPosition.y - oldPosition.y);
+
+                    int adx = Mathf.Abs(dx);
+                    int ady = Mathf.Abs(dy);
+
+                    // must be one of 8 directions, up to 'range' tiles
+                    bool isStraight = (dx == 0 && dy != 0) || (dy == 0 && dx != 0);
+                    bool isDiagonal = (adx == ady && adx != 0);
+
+                    int steps = Mathf.Max(adx, ady);
+
+                    if ((isStraight || isDiagonal) && steps >= 1 && steps <= range)
+                    {
+                        int stepX = (dx == 0) ? 0 : (dx / adx);
+                        int stepY = (dy == 0) ? 0 : (dy / ady);
+
+                        // Path must be clear (no jumping)
+                        bool blocked = false;
+                        for (int i = 1; i < steps; i++)
+                        {
+                            float cx = oldPosition.x + stepX * i;
+                            float cy = oldPosition.y + stepY * i;
+                            if (GetPieceOnPosition(cx, cy) != null)
+                            {
+                                blocked = true;
+                                break;
+                            }
+                        }
+
+                        if (!blocked)
+                        {
+                            GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                            // Non-capture extra move: destination must be empty
+                            if (otherPiece == null)
+                            {
+                                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                                    isValid = true;
+                            }
+                            // Capture with extra move: only Pawns / Knights / Bishops
+                            else if (otherPiece.tag != this.tag && !otherPiece.name.Contains("BulP") && !otherPiece.name.Contains("King"))
+                            {
+                                if (!otherPiece.name.Contains("MahoB"))
+                                {
+                                    bool isPawnType =
+                                        otherPiece.name.Contains("Pawn") ||
+                                        otherPiece.name.Contains("Hdog") ||
+                                        otherPiece.name.Contains("OathP") ||
+                                        otherPiece.name.Contains("AssaP") ||
+                                        otherPiece.name.Contains("ThiefP") ||
+                                        otherPiece.name.Contains("AlphaP");
+
+                                    bool isKnightType = otherPiece.name.Contains("Knight") || otherPiece.name.EndsWith("K");
+                                    bool isBishopType = otherPiece.name.Contains("Bishop") || otherPiece.name.EndsWith("B");
+
+                                    if (isPawnType || isKnightType || isBishopType)
+                                    {
+                                        if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                                            isValid = true;
+                                    }
+                                }
+
+                                if (isValid)
+                                    encounteredEnemy = otherPiece;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (this.name.Contains("BaitP"))
+        {
+            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
+
+            if ((this.tag == "White" && (oldPosition.y + 1 == newPosition.y || (boosted && oldPosition.y + 2 == newPosition.y))) ||
+                (this.tag == "Black" && (oldPosition.y - 1 == newPosition.y || (boosted && oldPosition.y - 2 == newPosition.y))))
+            {
+                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+                // Forward move (must be empty)
+                if (oldPosition.x == newPosition.x && otherPiece == null)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+                // Diagonal capture (NO en passant, per your preference)
+                else if (oldPosition.x == newPosition.x - 1 || oldPosition.x == newPosition.x + 1)
+                {
+                    if (otherPiece != null && otherPiece.tag != this.tag && !otherPiece.name.Contains("BulP"))
+                    {
+                        if (otherPiece.name.Contains("MahoB"))
+                        {
+                            isValid = false;
+                        }
+                        else if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        {
+                            isValid = true;
+                        }
+                    }
+                }
+
+                encounteredEnemy = otherPiece;
+            }
+            // Double-step
+            else if ((!moved && this.tag == "White" && oldPosition.x == newPosition.x && oldPosition.y + 2 == newPosition.y) ||
+                    (!moved && this.tag == "Black" && oldPosition.x == newPosition.x && oldPosition.y - 2 == newPosition.y))
+            {
+                if (GetPieceOnPosition(newPosition.x, newPosition.y) == null &&
+                    CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        isValid = true;
+                }
+            }
         }
         if (this.name.Contains("Pawn") || this.name.Contains("Hdog"))
         {
@@ -662,6 +1079,141 @@ public class PieceController : MonoBehaviour
                     isValid = true;
                 }
             }
+        }
+        if (this.name.Contains("SurB"))
+        {
+            bool isUp = this.name.Contains("SurBUP");
+
+            int dx = Mathf.RoundToInt(newPosition.x - oldPosition.x);
+            int dy = Mathf.RoundToInt(newPosition.y - oldPosition.y);
+
+            int adx = Mathf.Abs(dx);
+            int ady = Mathf.Abs(dy);
+
+            // Must move diagonally
+            if (adx == ady && adx > 0)
+            {
+                int stepX = dx / adx;
+                int stepY = dy / ady;
+
+                GameObject destinationPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+                bool landingOnEnemy = destinationPiece != null && destinationPiece.tag != this.tag;
+
+                bool blocked = false;
+
+                // Scan path excluding destination
+                for (int i = 1; i < adx; i++)
+                {
+                    float cx = oldPosition.x + stepX * i;
+                    float cy = oldPosition.y + stepY * i;
+
+                    GameObject p = GetPieceOnPosition(cx, cy);
+                    if (p == null) continue;
+
+                    if (!isUp)
+                    {
+                        // Base SurB:
+                        // Friendly = ignore
+                        // Enemy = blocks
+                        if (p.tag != this.tag)
+                        {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        // SurBUP logic:
+                        if (landingOnEnemy)
+                        {
+                            // If trying to capture, enemies block normally
+                            if (p.tag != this.tag)
+                            {
+                                blocked = true;
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            // If landing on empty square:
+                            // Jump over EVERYTHING (friendly + enemy)
+                            continue;
+                        }
+                    }
+                }
+
+                if (!blocked)
+                {
+                    // Cannot land on friendly piece
+                    if (destinationPiece == null || destinationPiece.tag != this.tag)
+                    {
+                        // Capture case
+                        if (landingOnEnemy)
+                        {
+                            if (!destinationPiece.name.Contains("BulP") &&
+                                !destinationPiece.name.Contains("MahoB"))
+                            {
+                                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                                {
+                                    encounteredEnemy = destinationPiece;
+                                    isValid = true;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // Empty tile move
+                            if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                                isValid = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (this.name.Contains("HopB"))
+        {
+            // Only white can use this piece
+            if (this.tag != "White")
+                return false;
+
+            bool isUp = this.name.Contains("HopBUP");
+
+            int dx = Mathf.RoundToInt(newPosition.x - oldPosition.x);
+            int dy = Mathf.RoundToInt(newPosition.y - oldPosition.y);
+
+            // Special hop moves: NON-CAPTURE only (destination must be empty)
+            if (encounteredEnemy == null)
+            {
+                bool hopOk = false;
+
+                if (!isUp)
+                {
+                    // HopB: one step backward for White (y - 1)
+                    hopOk = (dx == 0 && dy == -1);
+                }
+                else
+                {
+                    // HopBUP: one step orthogonal in any direction
+                    hopOk = (Mathf.Abs(dx) + Mathf.Abs(dy) == 1);
+                }
+
+                if (hopOk)
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                        return true;
+                }
+            }
+
+            // Otherwise: regular bishop diagonal (like your Bishop/Queen diagonal block)
+            if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&
+                CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Diagonal) == 0)
+            {
+                if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                    return true;
+            }
+
+            // If neither hop nor diagonal, invalid
+            return false;
         }
         //custom kings
         if (this.name.Contains("WarKing"))
@@ -1717,9 +2269,22 @@ public class PieceController : MonoBehaviour
         }
         if (this.name.Contains("HdogP"))
         {
+            GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+            // BaitP revenge capture from anywhere (teleport)
+            if (otherPiece != null && otherPiece.tag != this.tag)
+            {
+                if (GameController != null && GameController.IsBaitPRevengeTargetFor(this.tag, this.name, otherPiece))
+                {
+                    if (excludeCheck == true || (excludeCheck == false && IsInCheck(newPosition) == false))
+                    {
+                        encounteredEnemy = otherPiece;
+                        return true; // don't fall through to normal movement
+                    }
+                }
+            }
             if (AllowSynergyMove)
             {
-                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
                 // ignore self
                 if (otherPiece == this.gameObject)
                     otherPiece = null;
@@ -1738,7 +2303,6 @@ public class PieceController : MonoBehaviour
             if ((this.tag == "White" && oldPosition.y + 1 == newPosition.y) ||
                 (this.tag == "Black" && oldPosition.y - 1 == newPosition.y))
             {
-                GameObject otherPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
                 // Forward move
                 if (oldPosition.x == newPosition.x && otherPiece == null)
                 {
@@ -2130,6 +2694,7 @@ public class PieceController : MonoBehaviour
         if (pt != null && pt.TypeName != "Pawn") return;
         if (pt == null && !name.Contains("Pawn")) return;
         if(name.Contains("TEMP")) return; // skip temporary pieces used in testing
+        if(name.Contains("Alpha")) return;
         // compute board rank (1..8). assumes MinCoord = world Y of rank 1
         int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
 
@@ -2140,6 +2705,13 @@ public class PieceController : MonoBehaviour
         // only promote if correct color reached its proper rank
         if ((isWhite && rank == 8) || (isBlack && rank == 1))
         {
+            if (name.Contains("UPThiefP") && !_thiefPromotionRewarded)
+            {
+                _thiefPromotionRewarded = true;
+                ProgressTracker.Coins += 2;
+                var gc = FindObjectOfType<GameController>();
+                if (gc != null) gc.UpdateCoinUI();
+            }
             if (name.Contains("Pawn")) name = name.Replace("Pawn", "Queen");
             var sr = GetComponent<SpriteRenderer>();
             if (sr != null && QueenSprite != null) sr.sprite = QueenSprite;

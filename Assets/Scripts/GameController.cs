@@ -1069,15 +1069,107 @@ public class GameController : MonoBehaviour
         public PieceKind kind;
         public GameObject prefab; // THIS must be a prefab asset
     }
-
     public List<PiecePrefabEntry> whitePiecePrefabs;
     private Dictionary<PieceKind, GameObject> prefabMap;
-
     private void BuildPrefabMap()
     {
         prefabMap = new Dictionary<PieceKind, GameObject>();
         foreach (var e in whitePiecePrefabs)
             if (e.prefab != null) prefabMap[e.kind] = e.prefab;
+    }
+    public static int TurnIndex { get; private set; } = 0;
+    public static GameObject LastCaptureCapturer { get; private set; } = null;
+    public static string LastCaptureVictimName { get; private set; } = null;
+    public static string LastCaptureVictimTag { get; private set; } = null;
+    public static int LastCaptureTurnIndex { get; private set; } = -999;
+    public void RegisterLastCapture(GameObject capturer, GameObject victim)
+    {
+        if (capturer == null || victim == null) return;
+
+        LastCaptureCapturer = capturer;
+        LastCaptureVictimName = victim.name;
+        LastCaptureVictimTag = victim.tag;
+        LastCaptureTurnIndex = TurnIndex;
+    }
+    public bool IsOathPRevengeTargetFor(string attackerTag, GameObject target, bool attackerIsUp)
+    {
+        if (target == null) return false;
+
+        // must be from the immediately previous ply
+        if (LastCaptureTurnIndex != TurnIndex - 1) return false;
+
+        // the captured piece must have been friendly to this attacker
+        if (LastCaptureVictimTag != attackerTag) return false;
+
+        // revenge only works if the captured friendly piece was also an OathP (includes UPOathP because it contains "OathP")
+        if (string.IsNullOrEmpty(LastCaptureVictimName) || !LastCaptureVictimName.Contains("OathP")) return false;
+
+        // must be capturing the actual capturer
+        if (LastCaptureCapturer == null) return false;
+        if (target != LastCaptureCapturer) return false;
+
+        // cannot revenge-capture a king
+        var tpc = target.GetComponent<PieceController>();
+        bool targetIsKing = (tpc != null && tpc.IsKing) || target.name.Contains("King");
+        if (targetIsKing) return false;
+
+        // UP: can revenge-capture any piece except king
+        if (attackerIsUp) return true;
+
+        // Base OathP: only if the capturer is a knight-type or pawn-type
+        bool targetIsKnight = target.name.Contains("Knight") || target.name.EndsWith("K");
+        bool targetIsPawn = target.name.Contains("Pawn") || target.name.Contains("Hdog");
+        return targetIsKnight || targetIsPawn;
+    }
+    public bool IsBaitPRevengeTargetFor(string attackerTag, string attackerName, GameObject target)
+    {
+        if (target == null) return false;
+
+        // only Hdogs and AlphaP can do this revenge
+        bool attackerAllowed =
+            attackerName.Contains("Hdog") || attackerName.Contains("AlphaP");
+        if (!attackerAllowed) return false;
+
+        // must be from immediately previous ply
+        if (LastCaptureTurnIndex != TurnIndex - 1) return false;
+
+        // captured piece must have been friendly to attacker
+        if (LastCaptureVictimTag != attackerTag) return false;
+
+        // captured piece must have been BaitP (or UPBaitP)
+        if (string.IsNullOrEmpty(LastCaptureVictimName) || !LastCaptureVictimName.Contains("BaitP"))
+            return false;
+
+        // must be capturing the actual capturer
+        if (LastCaptureCapturer == null) return false;
+        if (target != LastCaptureCapturer) return false;
+
+        // never allow capturing a king
+        var tpc = target.GetComponent<PieceController>();
+        bool targetIsKing = (tpc != null && tpc.IsKing) || target.name.Contains("King");
+        if (targetIsKing) return false;
+
+        // allowed target types depend on whether the captured bait was upgraded
+        bool baitWasUpgraded = LastCaptureVictimName.Contains("UPBaitP");
+
+        bool isPawnType =
+            target.name.Contains("Pawn") ||
+            target.name.Contains("Hdog") ||
+            target.name.Contains("OathP") ||
+            target.name.Contains("AssaP") ||
+            target.name.Contains("ThiefP") ||
+            target.name.Contains("AlphaP") ||
+            target.name.Contains("BaitP");
+
+        bool isKnightType = target.name.Contains("Knight") || target.name.EndsWith("K");
+        bool isBishopType = target.name.Contains("Bishop") || target.name.EndsWith("B");
+        bool isRookType   = target.name.Contains("Rook")   || target.name.EndsWith("R");
+        bool isQueenType  = target.name.Contains("Queen")  || target.name.EndsWith("Q");
+
+        if (isPawnType || isKnightType || isBishopType) return true;
+        if (baitWasUpgraded && (isRookType || isQueenType)) return true;
+
+        return false;
     }
     #endregion
     ///////////////
@@ -2676,6 +2768,35 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
+    public int GetActiveHdogCount(string tag)
+    {
+        int count = 0;
+        foreach (var pc in GameObject.FindObjectsOfType<PieceController>())
+        {
+            if (pc == null) continue;
+            if (!pc.gameObject.activeInHierarchy) continue;
+            if (pc.tag != tag) continue;
+
+            // Matches both Hdog and UPHdog naming
+            if (pc.name.Contains("Hdog"))
+                count++;
+        }
+        return count;
+    }
+    public int BattleStartHdogsWhite { get; private set; } = 0;
+    public int BattleStartHdogsBlack { get; private set; } = 0;
+    // Call this at the start of each battle AFTER the board/pieces are activated.
+    public void SnapshotBattleStartHdogs()
+    {
+        BattleStartHdogsWhite = GetActiveHdogCount("White");
+        BattleStartHdogsBlack = GetActiveHdogCount("Black");
+    }
+    public int GetUPAlphaRange(string tag)
+    {
+        int current = GetActiveHdogCount(tag);
+        int floor = (tag == "White") ? BattleStartHdogsWhite : BattleStartHdogsBlack;
+        return Mathf.Max(floor, current);
+    }
     #endregion
     ///////////////
     #region //CLICKS//
@@ -3447,6 +3568,7 @@ public class GameController : MonoBehaviour
         }
         if (IsBossBattleActive())
         OnTurnEnded(whiteJustMoved: WhiteTurn);
+        TurnIndex++;
         // Flip the active side
         WhiteTurn = !WhiteTurn;
         if (IsBossBattleActive())
@@ -4146,6 +4268,7 @@ public class GameController : MonoBehaviour
         if (UseBattleValueBlack)
         {
             SetupBlackByBattleValue();
+            SnapshotBattleStartHdogs();
         }
         else if (RandomizeBlackByValue)
         {
