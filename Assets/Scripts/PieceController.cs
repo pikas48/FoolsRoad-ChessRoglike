@@ -163,6 +163,35 @@ public class PieceController : MonoBehaviour
                 DLog.EditorAndDev($"[MovePiece] Rejecting forced move to own square: {name}");
                 return false;
             }
+            // ───── Shock Cavalry Knight capture (ShocK / ShocavKUP / ShocKUP) ─────
+            if (!force && !castling &&
+                encounteredEnemy != null && encounteredEnemy.tag != this.tag &&
+                (name.Contains("ShocK") || name.Contains("ShocavKUP") || name.Contains("ShocKUP")))
+            {
+                // Extra pawn captures on the "path" for UP version (does NOT change the bounce rule)
+                if (name.Contains("ShocavKUP") || name.Contains("ShocKUP"))
+                {
+                    CapturePawnsOnCavalryPath(oldPosition, newPosition);
+                }
+
+                // Do the actual main capture now
+                if (GameController != null)
+                {
+                    GameController.RegisterLastCapture(this.gameObject, encounteredEnemy);
+                }
+
+                DeactivateAndDestroy(encounteredEnemy);
+                if (tag == "White") GameController.LastMoveCaptured = true;
+
+                // Record the attempted capture square in history (even though we bounce back)
+                string uci = ChessUtils.PosToUCI(oldPosition) + ChessUtils.PosToUCI(newPosition);
+                GameController.AppendToHistory(uci);
+
+                // IMPORTANT: piece stays on oldPosition (bounce-back end state)
+                transform.position = oldPosition;
+
+                return true;
+            }
             // ───── KING-SAFETY GUARD ─────
             if (!force && !castling)
             {
@@ -175,6 +204,26 @@ public class PieceController : MonoBehaviour
                     GameController.GetComponent<AudioSource>().Play();
                     return false;
                 }
+            }
+            // ───── Savior Knight swap (SavK / SavKUP) ─────
+            if (!castling && !force && encounteredEnemy != null && encounteredEnemy.tag == this.tag && name.Contains("SavK"))
+            {
+                // swap positions instantly
+                Vector3 savFrom = oldPosition;                 // already set at top of MovePiece
+                Vector3 friendFrom = encounteredEnemy.transform.position;
+
+                // Move the friendly piece to savior's start square
+                encounteredEnemy.transform.position = new Vector3(savFrom.x, savFrom.y, encounteredEnemy.transform.position.z);
+
+                // Move savior to destination
+                transform.position = new Vector3(newPosition.x, newPosition.y, transform.position.z);
+
+                // history entry (same style you already do later)
+                string uci = ChessUtils.PosToUCI(oldPosition) + ChessUtils.PosToUCI(newPosition);
+                GameController.AppendToHistory(uci);
+
+                // end the move successfully (skip capture logic + animation)
+                return true;
             }
             // CavalryK special path capture
             if (this.name.Contains("CavalryK") || this.name.Contains("WHorsenKUP"))
@@ -203,6 +252,26 @@ public class PieceController : MonoBehaviour
                 }
             }
             bool isPawnLikeForMoveFlags = name.Contains("ThiefP");
+            // PilK / PilKUP: White-only coin reward for reaching 8th rank
+            if (tag == "White" && (name.Contains("PilK") || name.Contains("PilKUP")))
+            {
+                // You can use either rank check or HighestRankY check; this matches your existing rank helper usage.
+                int rank = GetBoardRankY(newPosition);
+                bool reached8th = (rank == 8); // "8th rank" for White
+
+                if (reached8th)
+                {
+                    int reward = 1;
+
+                    // UP version: +1 extra if this move to 8th was a capture
+                    bool isCapture = (encounteredEnemy != null && encounteredEnemy.tag != this.tag);
+                    if (name.Contains("PilKUP") && isCapture)
+                        reward += 1;
+
+                    ProgressTracker.Coins += reward;
+                    if (GameController != null) GameController.UpdateCoinUI();
+                }
+            }
             // ——— Pawn double-step & promotion & castling ———
             if (name.Contains("Pawn") && Mathf.Abs(oldPosition.y - newPosition.y) == 2)
             {
@@ -1359,6 +1428,22 @@ public class PieceController : MonoBehaviour
             }
         }
         //custom knights
+        if (name.Contains("SaKUP"))
+            return ValidateSaKUP(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("SavK"))
+            return ValidateSavK(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("EscKUP"))
+            return ValidateEscKUP(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("EscK"))
+            return ValidateEscK(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("ShocKUP"))
+            return ValidateShocKUP(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("ShocK"))
+            return ValidateShocK(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("PilKUP"))
+            return ValidatePilKUP(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
+        if (name.Contains("PilK"))
+            return ValidatePilK(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
         if (this.name == "KGuardK")
         {
             // Check for normal 2x1 move
@@ -2357,6 +2442,280 @@ public class PieceController : MonoBehaviour
             }
         }
         return isValid;
+    }
+    private bool IsSquareThreatenedByEnemy(Vector3 squareWorldPos, GameObject[] ignoreEnemyPieces = null)
+    {
+        var enemyRoot = (tag == "White" ? BlackPieces : WhitePieces)?.transform;
+        if (enemyRoot == null) return false;
+
+        foreach (Transform enemy in enemyRoot)
+        {
+            if (enemy == null || !enemy.gameObject.activeSelf) continue;
+            if (ignoreEnemyPieces != null && ignoreEnemyPieces.Contains(enemy.gameObject)) continue;
+
+            var epc = enemy.GetComponent<PieceController>();
+            if (epc == null) continue;
+
+            // "excludeCheck:true" avoids recursive king-safety constraints
+            if (epc.ValidateMovement(enemy.position, squareWorldPos, out _, true))
+                return true;
+        }
+        return false;
+    }
+    private bool IsKnightL(Vector3 oldPosition, Vector3 newPosition)
+    {
+        float dx = Mathf.Abs(oldPosition.x - newPosition.x);
+        float dy = Mathf.Abs(oldPosition.y - newPosition.y);
+        return (dx == 1f && dy == 2f) || (dx == 2f && dy == 1f);
+    }
+    private bool ValidateSavK(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        // Regular knight move
+        if (IsKnightL(oldPosition, newPosition))
+        {
+            if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+            if (!excludeCheck && IsInCheck(newPosition)) return false;
+            return true;
+        }
+
+        // Swap move (any distance) — must land on a FRIENDLY piece that is THREATENED
+        if (encounteredEnemy != null && encounteredEnemy.tag == tag)
+        {
+            // prevent swapping with your own king 
+            if (encounteredEnemy.name.Contains("King")) return false;
+
+            Vector3 friendPos = encounteredEnemy.transform.position;
+            bool threatened = IsSquareThreatenedByEnemy(friendPos);
+
+            if (!threatened) return false;
+
+            // King safety after the swap (board state changes because friend vacates its square)
+            if (!excludeCheck && WouldSaviorSwapLeaveKingInCheck(encounteredEnemy, newPosition))
+                return false;
+
+            return true;
+        }
+
+        return false;
+    }
+    private bool ValidateSaKUP(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        // Regular knight move
+        if (IsKnightL(oldPosition, newPosition))
+        {
+            if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+            if (!excludeCheck && IsInCheck(newPosition)) return false;
+            return true;
+        }
+
+        // Swap move (any distance) — can land on ANY friendly piece
+        if (encounteredEnemy != null && encounteredEnemy.tag == tag)
+        {
+            // prevent swapping with your own king 
+            if (encounteredEnemy.name.Contains("King")) return false;
+
+            if (!excludeCheck && WouldSaviorSwapLeaveKingInCheck(encounteredEnemy, newPosition))
+                return false;
+
+            return true;
+        }
+
+        return false;
+    }
+    private bool IsAdjacentToLastWhiteMovedPiece(Vector3 newPosition)
+    {
+        if (GameController == null) return false;
+        if (tag != "White") return false; // White-only piece rule
+
+        var last = GameController.LastWhiteMovedPiece;
+        if (last == null) return false;
+
+        Vector3 lp = last.transform.position;
+
+        float dx = Mathf.Abs(newPosition.x - lp.x);
+        float dy = Mathf.Abs(newPosition.y - lp.y);
+
+        // Adjacent 8-neighborhood, not the same square
+        return (dx <= 1f && dy <= 1f) && !(dx == 0f && dy == 0f);
+    }
+    private bool ValidateEscK(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        // Regular knight move (own validate)
+        if (IsKnightL(oldPosition, newPosition))
+        {
+            if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+            if (!excludeCheck && IsInCheck(newPosition)) return false;
+            return true;
+        }
+
+        // Escort move: must land adjacent to last moved white piece; NON-capture only
+        if (IsAdjacentToLastWhiteMovedPiece(newPosition))
+        {
+            if (encounteredEnemy != null) return false; // must be empty
+            if (!excludeCheck && IsInCheck(newPosition)) return false;
+            return true;
+        }
+
+        return false;
+    }
+    private bool ValidateEscKUP(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        // Regular knight move (own validate)
+        if (IsKnightL(oldPosition, newPosition))
+        {
+            if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+            if (!excludeCheck && IsInCheck(newPosition)) return false;
+            return true;
+        }
+
+        // Escort move: adjacent to last moved white piece; CAN capture (but not friendlies)
+        if (IsAdjacentToLastWhiteMovedPiece(newPosition))
+        {
+            if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+            if (!excludeCheck && IsInCheck(newPosition)) return false;
+            return true;
+        }
+
+        return false;
+    }
+    private bool WouldSaviorSwapLeaveKingInCheck(GameObject friendlyPieceOnTarget, Vector3 targetSquare)
+    {
+        Vector3 savFrom = transform.position;
+        Vector3 friendFrom = friendlyPieceOnTarget.transform.position;
+
+        // perform temporary swap
+        transform.position = new Vector3(targetSquare.x, targetSquare.y, savFrom.z);
+        friendlyPieceOnTarget.transform.position = new Vector3(savFrom.x, savFrom.y, friendFrom.z);
+
+        // check king safety on the swapped board
+        bool inCheck = IsInCheck(transform.position);
+
+        // revert
+        friendlyPieceOnTarget.transform.position = friendFrom;
+        transform.position = savFrom;
+
+        return inCheck;
+    }
+    private bool TryExecuteSaviorSwapIfNeeded(GameObject encounteredOnTarget, Vector3 newPosition)
+    {
+        if (encounteredOnTarget == null) return false;
+        if (encounteredOnTarget.tag != tag) return false;
+
+        // only our Savior Knights do this
+        if (!name.Contains("SavK")) return false; // matches SavK and SavKUP
+        if (!name.Contains("SaKUP")) return false;
+        // swap positions instantly (works with your current move system without needing the other piece to animate)
+        Vector3 savFrom = oldPosition; // oldPosition is already set in your MovePiece()
+        Vector3 friendFrom = encounteredOnTarget.transform.position;
+
+        // Move the friendly piece to savior's starting square
+        encounteredOnTarget.transform.position = new Vector3(savFrom.x, savFrom.y, encounteredOnTarget.transform.position.z);
+
+        // Place savior on the target square
+        transform.position = new Vector3(newPosition.x, newPosition.y, transform.position.z);
+
+        return true;
+    }
+    private bool ShockCaptureLeavesKingSafe(GameObject targetToBeCaptured)
+    {
+        // Final board: THIS piece stays at oldPosition (doesn't vacate),
+        // but the captured enemy is gone. We test check in that final state.
+        if (targetToBeCaptured == null) return true;
+
+        bool wasActive = targetToBeCaptured.activeSelf;
+        if (wasActive) targetToBeCaptured.SetActive(false);
+
+        bool inCheck = IsInCheck(oldPosition); // keep this piece on its original square
+
+        if (wasActive) targetToBeCaptured.SetActive(true);
+
+        return !inCheck;
+    }
+    private bool ValidateShocK(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        // Must be a knight L move
+        if (!IsKnightL(oldPosition, newPosition))
+            return false;
+
+        // Can't land on friendly piece
+        if (encounteredEnemy != null && encounteredEnemy.tag == tag)
+            return false;
+
+        if (!excludeCheck)
+        {
+            // If it's a capture, king safety should be checked in the "bounce-back" final state.
+            if (encounteredEnemy != null && encounteredEnemy.tag != tag)
+            {
+                if (!ShockCaptureLeavesKingSafe(encounteredEnemy))
+                    return false;
+            }
+            else
+            {
+                // Non-capture behaves like a normal knight move (ends on newPosition)
+                if (IsInCheck(newPosition))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+    private bool ValidateShocKUP(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        // Must be a knight L move
+        if (!IsKnightL(oldPosition, newPosition))
+            return false;
+
+        // Can't land on friendly piece
+        if (encounteredEnemy != null && encounteredEnemy.tag == tag)
+            return false;
+
+        if (!excludeCheck)
+        {
+            if (encounteredEnemy != null && encounteredEnemy.tag != tag)
+            {
+                if (!ShockCaptureLeavesKingSafe(encounteredEnemy))
+                    return false;
+            }
+            else
+            {
+                if (IsInCheck(newPosition))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+    private bool ValidatePilK(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        if (!IsKnightL(oldPosition, newPosition)) return false;
+        if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+
+        if (!excludeCheck && IsInCheck(newPosition)) return false;
+        return true;
+    }
+    private bool ValidatePilKUP(Vector3 oldPosition, Vector3 newPosition, out GameObject encounteredEnemy, bool excludeCheck)
+    {
+        encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+        if (!IsKnightL(oldPosition, newPosition)) return false;
+        if (encounteredEnemy != null && encounteredEnemy.tag == tag) return false;
+
+        if (!excludeCheck && IsInCheck(newPosition)) return false;
+        return true;
     }
     public bool IsInBush()
     {
