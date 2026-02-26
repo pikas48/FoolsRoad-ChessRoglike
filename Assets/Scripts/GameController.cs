@@ -3164,6 +3164,14 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("AmbushP")) return 2;
         if (go.name.Contains("WolfP")) return 2;
         if (go.name.Contains("HdogP")) return 2;
+        if (go.name.Contains("AlphaP")) return 2;
+        if (go.name.Contains("AssaP")) return 2;
+        if (go.name.Contains("BaitP")) return 2;
+        if (go.name.Contains("BerP")) return 2;
+        if (go.name.Contains("BulP")) return 2;
+        if (go.name.Contains("OathP")) return 2;
+        if (go.name.Contains("SkirmP")) return 2;
+        if (go.name.Contains("ThiefP")) return 2;
         //knights
         if (go.name == "CavalryK") return 4;
         if (go.name.Contains("CavalryKUP")) return 6;
@@ -3179,6 +3187,14 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("CentK")) return 5;
         if (go.name == "WHorsenK") return 4;
         if (go.name.Contains("WHorsenKUP")) return 9;
+        if (go.name.Contains("EscKUP")) return 8;
+        if (go.name.Contains("EscK")) return 4;
+        if (go.name.Contains("PilKUP")) return 8;
+        if (go.name.Contains("PilK")) return 4;
+        if (go.name.Contains("SaKUP")) return 8;
+        if (go.name.Contains("SavK")) return 4;
+        if (go.name.Contains("ShocKUP")) return 8;
+        if (go.name.Contains("ShocK")) return 4;
         //bishops
         if (go.name.Contains("ElepB")) return 4;
         if (go.name == "MahoB") return 4;
@@ -3190,8 +3206,12 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("ThundMB")) return 5;
         if (go.name.Contains("NecroB")) return 5;
         if (go.name.Contains("ArcbB")) return 5;
-        if (go.name == "HunterB") return 4;
-        if (go.name.Contains("HunterBUP")) return 7;
+        if (go.name.Contains("HopBUP")) return 6;
+        if (go.name.Contains("HopB")) return 4;
+        if (go.name.Contains("SurBUP")) return 6;
+        if (go.name.Contains("SurB")) return 4;
+        if (go.name.Contains("HunterBUP")) return 6;
+        if (go.name.Contains("HunterB")) return 4;
         //rooks
         if (go.name.Contains("WallR")) return 6;
         if (go.name.Contains("WTowR")) return 6;

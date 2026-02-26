@@ -145,7 +145,7 @@ public class PieceController : MonoBehaviour
         // validate move (or castle)…
         if (force || castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
         {
-            //Assassin Pawn stealth — enemy cannot capture while undetectable
+            //   Assassin Pawn stealth — enemy cannot capture while undetectable
             if (encounteredEnemy != null && encounteredEnemy.tag != this.tag)
             {
                 var victimPC = encounteredEnemy.GetComponent<PieceController>();
@@ -1285,6 +1285,37 @@ public class PieceController : MonoBehaviour
             return false;
         }
         //custom kings
+        if (this.name.Contains("UPWarKing"))
+        {
+            int dx = Mathf.Abs(Mathf.RoundToInt(oldPosition.x - newPosition.x));
+            int dy = Mathf.Abs(Mathf.RoundToInt(oldPosition.y - newPosition.y));
+
+            bool kingStep = dx <= 1 && dy <= 1 && !(dx == 0 && dy == 0);
+            bool l2x1 = (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
+            bool l3x1 = (dx == 3 && dy == 1) || (dx == 1 && dy == 3);
+
+            if (!(kingStep || l2x1 || l3x1))
+                return false;
+
+            // what's on target?
+            encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+            // never land on own team
+            if (encounteredEnemy != null && encounteredEnemy.tag == this.tag)
+                return false;
+
+            // for ANY L-move (2×1 or 3×1), cannot capture an enemy King
+            if ((l2x1 || l3x1) &&
+                encounteredEnemy != null &&
+                encounteredEnemy.tag != this.tag &&
+                encounteredEnemy.name.Contains("King"))
+                return false;
+
+            if (excludeCheck || !IsInCheck(newPosition))
+                return true;
+
+            return false;
+        }
         if (this.name.Contains("WarKing"))
         {
             bool isKingStep = Mathf.Abs(oldPosition.x - newPosition.x) <= 1 && Mathf.Abs(oldPosition.y - newPosition.y) <= 1;
@@ -1332,37 +1363,6 @@ public class PieceController : MonoBehaviour
                     }
                 }
             }
-        }
-        if (this.name == "UPWarKing")
-        {
-            int dx = Mathf.Abs(Mathf.RoundToInt(oldPosition.x - newPosition.x));
-            int dy = Mathf.Abs(Mathf.RoundToInt(oldPosition.y - newPosition.y));
-
-            bool kingStep = dx <= 1 && dy <= 1 && !(dx == 0 && dy == 0);
-            bool l2x1 = (dx == 2 && dy == 1) || (dx == 1 && dy == 2);
-            bool l3x1 = (dx == 3 && dy == 1) || (dx == 1 && dy == 3);
-
-            if (!(kingStep || l2x1 || l3x1))
-                return false;
-
-            // what's on target?
-            encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
-
-            // never land on own team
-            if (encounteredEnemy != null && encounteredEnemy.tag == this.tag)
-                return false;
-
-            // for ANY L-move (2×1 or 3×1), cannot capture an enemy King
-            if ((l2x1 || l3x1) &&
-                encounteredEnemy != null &&
-                encounteredEnemy.tag != this.tag &&
-                encounteredEnemy.name.Contains("King"))
-                return false;
-
-            if (excludeCheck || !IsInCheck(newPosition))
-                return true;
-
-            return false;
         }
         if (this.name.Contains("BmKing"))
         {
@@ -1444,7 +1444,34 @@ public class PieceController : MonoBehaviour
             return ValidatePilKUP(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
         if (name.Contains("PilK"))
             return ValidatePilK(oldPosition, newPosition, out encounteredEnemy, excludeCheck);
-        if (this.name == "KGuardK")
+        if (this.name.Contains("KGuardKUP"))
+        {
+            int dx = Mathf.Abs(Mathf.RoundToInt(oldPosition.x - newPosition.x));
+            int dy = Mathf.Abs(Mathf.RoundToInt(oldPosition.y - newPosition.y));
+
+            bool normalL = (dx == 1 && dy == 2) || (dx == 2 && dy == 1); // 2×1
+            bool extendedL = (dx == 3 && dy == 2) || (dx == 2 && dy == 3); // 3×2
+            bool between = (dx == 3 && dy == 1) || (dx == 1 && dy == 3)  // 3×1
+                          || (dx == 2 && dy == 2);                         // 2×2
+
+            if (!(normalL || extendedL || between))
+                return false;
+
+            // what's on target?
+            GameObject targetPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+
+            // never land on own team
+            if (targetPiece != null && targetPiece.tag == this.tag)
+                return false;
+
+            // keep KGuardK rule: any move beyond 2×1 cannot capture enemy King (applies to 3×2 and in-betweens)
+            if (!normalL && targetPiece != null && targetPiece.tag != this.tag && targetPiece.name.Contains("King"))
+                return false;
+
+            if (excludeCheck || !IsInCheck(newPosition))
+                isValid = true;
+        }
+        if (this.name.Contains("KGuardK"))
         {
             // Check for normal 2x1 move
             bool normalL =
@@ -1485,34 +1512,44 @@ public class PieceController : MonoBehaviour
                 isValid = true;
             }
         }
-        if (this.name.Contains("KGuardKUP"))
+        if (this.name.Contains("KEmmisKUP"))
         {
-            int dx = Mathf.Abs(Mathf.RoundToInt(oldPosition.x - newPosition.x));
-            int dy = Mathf.Abs(Mathf.RoundToInt(oldPosition.y - newPosition.y));
+            // 1) normal knight L
+            bool normalL =
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 2) ||
+                (Mathf.Abs(oldPosition.x - newPosition.x) == 2 && Mathf.Abs(oldPosition.y - newPosition.y) == 1);
 
-            bool normalL = (dx == 1 && dy == 2) || (dx == 2 && dy == 1); // 2×1
-            bool extendedL = (dx == 3 && dy == 2) || (dx == 2 && dy == 3); // 3×2
-            bool between = (dx == 3 && dy == 1) || (dx == 1 && dy == 3)  // 3×1
-                          || (dx == 2 && dy == 2);                         // 2×2
+            if (normalL)
+            {
+                if (excludeCheck || !IsInCheck(newPosition))
+                    return true;
+            }
 
-            if (!(normalL || extendedL || between))
-                return false;
+            // 2) king-adjacent special (both colors)
+            Transform myKing = GetKingTransform(); // friendly king
+            if (myKing != null && myKing.tag == this.tag)
+            {
+                int kFile = Mathf.RoundToInt(myKing.position.x - ChessUtils.MinCoord);
+                int kRank = Mathf.RoundToInt(myKing.position.y - ChessUtils.MinCoord);
+                int tFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+                int tRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
 
-            // what's on target?
-            GameObject targetPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+                int dx = Mathf.Abs(tFile - kFile);
+                int dy = Mathf.Abs(tRank - kRank);
+                bool adjacent = (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0);
 
-            // never land on own team
-            if (targetPiece != null && targetPiece.tag == this.tag)
-                return false;
-
-            // keep KGuardK rule: any move beyond 2×1 cannot capture enemy King (applies to 3×2 and in-betweens)
-            if (!normalL && targetPiece != null && targetPiece.tag != this.tag && targetPiece.name.Contains("King"))
-                return false;
-
-            if (excludeCheck || !IsInCheck(newPosition))
-                isValid = true;
+                if (adjacent)
+                {
+                    GameObject targetPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
+                    if (targetPiece == null) // no capture on adjacency
+                    {
+                        if (excludeCheck || !IsInCheck(newPosition))
+                            return true;
+                    }
+                }
+            }
         }
-        if (this.name == "KEmmisK")
+        if (this.name.Contains("KEmmisK"))
         {
             bool normalL =
                 (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 2) ||
@@ -1557,44 +1594,26 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name == "KEmmisKUP")
+        if (this.name.Contains("CavalryKUP"))
         {
-            // 1) normal knight L
-            bool normalL =
-                (Mathf.Abs(oldPosition.x - newPosition.x) == 1 && Mathf.Abs(oldPosition.y - newPosition.y) == 2) ||
-                (Mathf.Abs(oldPosition.x - newPosition.x) == 2 && Mathf.Abs(oldPosition.y - newPosition.y) == 1);
+            // convert world -> board to avoid float equality issues
+            Vector2Int from = ChessUtils.WorldToCoord(oldPosition);
+            Vector2Int to = ChessUtils.WorldToCoord(newPosition);
 
-            if (normalL)
+            int dx = Mathf.Abs(to.x - from.x);
+            int dy = Mathf.Abs(to.y - from.y);
+
+            bool patternOK = (dx == 1 && dy == 3) || (dx == 3 && dy == 1); // use OR, not XOR
+
+            if (patternOK)
             {
-                if (excludeCheck || !IsInCheck(newPosition))
-                    return true;
-            }
-
-            // 2) king-adjacent special (both colors)
-            Transform myKing = GetKingTransform(); // friendly king
-            if (myKing != null && myKing.tag == this.tag)
-            {
-                int kFile = Mathf.RoundToInt(myKing.position.x - ChessUtils.MinCoord);
-                int kRank = Mathf.RoundToInt(myKing.position.y - ChessUtils.MinCoord);
-                int tFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-                int tRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
-
-                int dx = Mathf.Abs(tFile - kFile);
-                int dy = Mathf.Abs(tRank - kRank);
-                bool adjacent = (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0);
-
-                if (adjacent)
+                if (excludeCheck || (!excludeCheck && IsInCheck(newPosition) == false))
                 {
-                    GameObject targetPiece = GetPieceOnPosition(newPosition.x, newPosition.y);
-                    if (targetPiece == null) // no capture on adjacency
-                    {
-                        if (excludeCheck || !IsInCheck(newPosition))
-                            return true;
-                    }
+                    isValid = true;
                 }
             }
         }
-        if (this.name == "CavalryK")
+        if (this.name.Contains("CavalryK"))
         {
             // Standard knight move only
             bool normalL =
@@ -1610,25 +1629,6 @@ public class PieceController : MonoBehaviour
                     isValid = false;
                 }
                 else if (excludeCheck || !IsInCheck(newPosition))
-                {
-                    isValid = true;
-                }
-            }
-        }
-        if (this.name.Contains("CavalryKUP"))
-        {
-            // convert world -> board to avoid float equality issues
-            Vector2Int from = ChessUtils.WorldToCoord(oldPosition);
-            Vector2Int to = ChessUtils.WorldToCoord(newPosition);
-
-            int dx = Mathf.Abs(to.x - from.x);
-            int dy = Mathf.Abs(to.y - from.y);
-
-            bool patternOK = (dx == 1 && dy == 3) || (dx == 3 && dy == 1); // use OR, not XOR
-
-            if (patternOK)
-            {
-                if (excludeCheck || (!excludeCheck && IsInCheck(newPosition) == false))
                 {
                     isValid = true;
                 }
@@ -1765,63 +1765,6 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name == "ArcherP")
-        {
-            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
-            int oldFile = Mathf.RoundToInt(oldPosition.x - ChessUtils.MinCoord);
-            int oldRank = Mathf.RoundToInt(oldPosition.y - ChessUtils.MinCoord);
-            int newFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
-            int newRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
-            GameObject target = GetPieceOnPosition(newPosition.x, newPosition.y);
-            encounteredEnemy = null; // set only on real capture
-            // forward move(s): like a pawn (no capture)
-            if (oldFile == newFile && target == null)
-            {
-                // 1-step forward
-                bool oneStep = (this.tag == "White" && newRank == oldRank + 1) ||
-                               (this.tag == "Black" && newRank == oldRank - 1);
-                // boosted 2-step forward (must have clear intermediate square)
-                bool twoStep = false;
-                if (boosted)
-                {
-                    // compute intermediate square world pos
-                    int midRank = (this.tag == "White") ? oldRank + 1 : oldRank - 1;
-                    Vector3 midWorld = ChessUtils.CoordToWorld(new Vector2Int(oldFile, midRank), oldPosition.z);
-                    bool midEmpty = GetPieceOnPosition(midWorld.x, midWorld.y) == null;
-                    twoStep = midEmpty &&
-                        ((this.tag == "White" && newRank == oldRank + 2) ||
-                         (this.tag == "Black" && newRank == oldRank - 2));
-                }
-                if (oneStep || twoStep)
-                {
-                    if (excludeCheck || !IsInCheck(newPosition))
-                        return true;
-                }
-            }
-            // captures: 1-diagonal or 2-diagonal only if an enemy is on the landing square
-            else if (target != null && target.tag != this.tag)
-            {
-                bool oneDiag =
-                    Mathf.Abs(newFile - oldFile) == 1 &&
-                    ((this.tag == "White" && newRank == oldRank + 1) ||
-                     (this.tag == "Black" && newRank == oldRank - 1));
-
-                bool twoDiag =
-                    Mathf.Abs(newFile - oldFile) == 2 &&
-                    ((this.tag == "White" && newRank == oldRank + 2) ||
-                     (this.tag == "Black" && newRank == oldRank - 2)) &&
-                    !target.name.Contains("King");  // can't snipe kings
-                if (oneDiag || twoDiag)
-                {
-                    if (excludeCheck || !IsInCheck(newPosition))
-                    {
-                        encounteredEnemy = target;  // actually a capture
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
         if (this.name.Contains("UPArcherP"))
         {
             bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
@@ -1874,6 +1817,63 @@ public class PieceController : MonoBehaviour
                      (this.tag == "Black" && newRank == oldRank - 3)) &&
                     !target.name.Contains("King");  // can't snipe kings
                 if (oneDiag || twoDiag || threeDiag)
+                {
+                    if (excludeCheck || !IsInCheck(newPosition))
+                    {
+                        encounteredEnemy = target;  // actually a capture
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        if (this.name.Contains("ArcherP"))
+        {
+            bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
+            int oldFile = Mathf.RoundToInt(oldPosition.x - ChessUtils.MinCoord);
+            int oldRank = Mathf.RoundToInt(oldPosition.y - ChessUtils.MinCoord);
+            int newFile = Mathf.RoundToInt(newPosition.x - ChessUtils.MinCoord);
+            int newRank = Mathf.RoundToInt(newPosition.y - ChessUtils.MinCoord);
+            GameObject target = GetPieceOnPosition(newPosition.x, newPosition.y);
+            encounteredEnemy = null; // set only on real capture
+            // forward move(s): like a pawn (no capture)
+            if (oldFile == newFile && target == null)
+            {
+                // 1-step forward
+                bool oneStep = (this.tag == "White" && newRank == oldRank + 1) ||
+                               (this.tag == "Black" && newRank == oldRank - 1);
+                // boosted 2-step forward (must have clear intermediate square)
+                bool twoStep = false;
+                if (boosted)
+                {
+                    // compute intermediate square world pos
+                    int midRank = (this.tag == "White") ? oldRank + 1 : oldRank - 1;
+                    Vector3 midWorld = ChessUtils.CoordToWorld(new Vector2Int(oldFile, midRank), oldPosition.z);
+                    bool midEmpty = GetPieceOnPosition(midWorld.x, midWorld.y) == null;
+                    twoStep = midEmpty &&
+                        ((this.tag == "White" && newRank == oldRank + 2) ||
+                         (this.tag == "Black" && newRank == oldRank - 2));
+                }
+                if (oneStep || twoStep)
+                {
+                    if (excludeCheck || !IsInCheck(newPosition))
+                        return true;
+                }
+            }
+            // captures: 1-diagonal or 2-diagonal only if an enemy is on the landing square
+            else if (target != null && target.tag != this.tag)
+            {
+                bool oneDiag =
+                    Mathf.Abs(newFile - oldFile) == 1 &&
+                    ((this.tag == "White" && newRank == oldRank + 1) ||
+                     (this.tag == "Black" && newRank == oldRank - 1));
+
+                bool twoDiag =
+                    Mathf.Abs(newFile - oldFile) == 2 &&
+                    ((this.tag == "White" && newRank == oldRank + 2) ||
+                     (this.tag == "Black" && newRank == oldRank - 2)) &&
+                    !target.name.Contains("King");  // can't snipe kings
+                if (oneDiag || twoDiag)
                 {
                     if (excludeCheck || !IsInCheck(newPosition))
                     {
