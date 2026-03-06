@@ -281,6 +281,7 @@ public class PieceController : MonoBehaviour
             {
                 Promote(newPosition);
             }
+            //
             else if (this.name == "King" && Mathf.Abs(oldPosition.x - newPosition.x) == 2)
             {
                 // queenside

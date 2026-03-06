@@ -1386,6 +1386,7 @@ public class GameController : MonoBehaviour
                 {
                     chosenPawn = pc;
                     attackChosenPawn = pc;
+                    PlaySfx(PickRandom(sfxSelectFriendlyClips));
 
                     SelectedPiece = null;
                     var sr = attackChosenPawn.GetComponent<SpriteRenderer>();
@@ -1489,6 +1490,7 @@ public class GameController : MonoBehaviour
             DLog.EditorAndDev($">>> Moving pawn {chosenPawn.name} to capture {targetEnemy.name}");
 
             chosenPawn.MovePiece(targetEnemy.transform.position, force: true);
+            PlayCommandAttackSfx();
             if (isAttackPointReserved)
             {
                 CommandPoints--;
@@ -1594,7 +1596,7 @@ public class GameController : MonoBehaviour
             DLog.EditorAndDev("Enemy in check detected: " + checkingEnemy.name);
         }
 
-        // 3) Let player pick a pawn (same as before)
+        // 3) Let player pick a pawn 
         while (defendChosenPawn == null && !isCancellingCommandMode)
         {
             yield return new WaitUntil(() => SelectedPiece != null || isCancellingCommandMode);
@@ -1604,6 +1606,7 @@ public class GameController : MonoBehaviour
             if (pc != null && pc.tag == "White" && IsPawn(pc))
             {
                 defendChosenPawn = pc;
+                PlaySfx(PickRandom(sfxSelectFriendlyClips));
                 SelectedPiece = null;
                 DLog.EditorAndDev("Pawn selected for defense: " + pc.name);
             }
@@ -1751,6 +1754,7 @@ public class GameController : MonoBehaviour
         // 8) Perform the actual move (no teleport!)
         defendChosenPawn.ForceInstantMove = false;
         defendChosenPawn.MovePiece(snappedTarget, force: true);
+        PlayCommandDefendSfx();
 
         if (isDefendPointReserved)
         {
@@ -1947,6 +1951,27 @@ public class GameController : MonoBehaviour
         }
     }
    #endregion
+    ///////////////
+    #region //SFX//
+    public void PlayPlayerMoveSfx()
+    {
+        PlaySfx(PickRandom(sfxMoveToEmptyClips));
+    }
+    public void PlayPlayerCaptureSfx()
+    {
+        PlaySfx(PickRandom(sfxCaptureEnemyClips));
+    }
+    public void PlayCommandAttackSfx()
+    {
+        // reuse your normal player capture sound
+        PlayPlayerCaptureSfx();
+    }
+    public void PlayCommandDefendSfx()
+    {
+        // reuse your normal player move sound
+        PlayPlayerMoveSfx();
+    }
+    #endregion
     ///////////////
     #region //BMKING//
     private Coroutine _releaseCR;
@@ -2823,6 +2848,24 @@ public class GameController : MonoBehaviour
                 }
             }
             return;
+        }
+        if (defendChosenPawn != null)
+        {
+            var pc = clicked.GetComponent<PieceController>();
+
+            // allow switching to a different white pawn during defend mode
+            if (pc != null && pc.tag == "White" && IsPawn(pc))
+            {
+                if (defendChosenPawn != pc)
+                {
+                    defendChosenPawn = pc;
+                    PlaySfx(PickRandom(sfxSelectFriendlyClips));
+                    DLog.EditorAndDev("Defend pawn changed to: " + pc.name);
+                }
+
+                SelectedPiece = null;
+                return;
+            }
         }
         if (isDefendSelectingPawn)
         {
@@ -4334,17 +4377,21 @@ public class GameController : MonoBehaviour
                 Destroy(child.gameObject);
             }
         }
+        
         int battleCount = ProgressTracker.BattleCount;
         SelectBossBattleIfNeeded(battleCount);
         int targetValue = GetTargetValue(battleCount);
+
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
         var rank8 = allSquares.Where(p => Mathf.Approximately(p.y, min + 7)).ToList();
         var rank7 = allSquares.Where(p => Mathf.Approximately(p.y, min + 6)).ToList();
         var rank6 = allSquares.Where(p => Mathf.Approximately(p.y, min + 5)).ToList();
         var rank5 = allSquares.Where(p => Mathf.Approximately(p.y, min + 4)).ToList();
-       Vector3 kingHome = ChooseSafeBlackKingHome(rank8, rank7, WhitePieces.transform);
+
+        Vector3 kingHome = ChooseSafeBlackKingHome(rank8, rank7, WhitePieces.transform);
         rank8.RemoveAll(p => Mathf.Approximately(p.x, kingHome.x) && Mathf.Approximately(p.y, kingHome.y));
+        
         var blackKing = BlackPieces.transform.Find("Black King");
         if (blackKing != null)
         {
@@ -4384,6 +4431,7 @@ public class GameController : MonoBehaviour
         var guardMatches = rank7.Where(p => Mathf.Approximately(p.x, kingHome.x)).ToList();
         bool hasGuardSquare = guardMatches.Count > 0;
         Vector3 guardSquare = hasGuardSquare ? guardMatches[0] : Vector3.zero;
+
         if (hasGuardSquare)
         {
             blackSquares.RemoveAll(p =>
@@ -4400,18 +4448,25 @@ public class GameController : MonoBehaviour
         int minVal = nonKingPrefabs
             .Select(p => Mathf.Max(1, GetPieceValue(p))) // guard against 0/negative
             .Min();
+        
         const int MAX_ATTEMPTS = 200;
         System.Random rnd = new System.Random();
+
         List<GameObject> bestCombo = null;
         int bestSumSoFar = 0;
+
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
         {
             var shuffled = nonKingPrefabs.OrderBy(_ => rnd.Next()).ToList();
             List<GameObject> pool = new List<GameObject>();
+
             int theoreticalMinNeeded = Mathf.CeilToInt(targetValue / (float)minVal);
             int repeats = Mathf.Clamp(theoreticalMinNeeded, 8, maxPieces + 8);
-            const int PAWN_WEIGHT = 3; // 2 = mild, 4 = pawn-heavy, 6+ = very pawn-heavy
-            const float QUEEN_EARLY_CHANCE = 0.15f;
+
+            const int PAWN_WEIGHT = 4; // 2 = mild, 4 = pawn-heavy, 6+ = very pawn-heavy
+            const float QUEEN_EARLY_CHANCE = 0.1f;
+            const float ROOK_EARLY_CHANCE = 0.1f;
+
             bool IsPawnPrefab(GameObject prefab)
             {
                 var pt = prefab.GetComponent<PieceType>();
@@ -4422,6 +4477,12 @@ public class GameController : MonoBehaviour
                 var pt = prefab.GetComponent<PieceType>();
                 return pt != null && pt.TypeName.Equals("Queen", System.StringComparison.OrdinalIgnoreCase);
             }
+            bool IsRookPrefab(GameObject prefab)
+            {
+                var pt = prefab.GetComponent<PieceType>();
+                return pt != null && pt.TypeName.Equals("Rook", System.StringComparison.OrdinalIgnoreCase);
+            }
+
             for (int i = 0; i < repeats; i++)
             {
                 foreach (var prefab in shuffled)
@@ -4431,11 +4492,16 @@ public class GameController : MonoBehaviour
                     {
                         if (rnd.NextDouble() > QUEEN_EARLY_CHANCE) continue; 
                     }
+                    if (battleCount < 15 && IsRookPrefab(prefab))
+                    {
+                        if (rnd.NextDouble() > ROOK_EARLY_CHANCE) continue;
+                    }
                     int copies = IsPawnPrefab(prefab) ? PAWN_WEIGHT : 1;
                     for (int c = 0; c < copies; c++)
                         pool.Add(prefab);
                 }
             }
+
             var poolShuffled = pool.OrderBy(_ => rnd.Next()).ToList();
             var temp = new List<GameObject>();
             int sum = 0;
