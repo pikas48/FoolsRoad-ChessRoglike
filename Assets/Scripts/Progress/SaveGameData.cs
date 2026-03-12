@@ -20,5 +20,6 @@ public class SaveGameData
 public class ShopStateData
 {
     public bool isInShopPhase;
+    public int shopMode; // 0 = Store, 1 = Upgrade
     public List<string> storeSlotPrefabNames = new List<string>();
 }

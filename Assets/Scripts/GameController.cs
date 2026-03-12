@@ -109,6 +109,7 @@ public class GameController : MonoBehaviour
 
     public enum ShopMode { Store, Upgrade } // Enum for shop modes
     [SerializeField] private ShopMode currentShopMode = ShopMode.Store; // Current shop mode
+    private bool _pendingUpgradeShopRestore = false; // true when loaded in Upgrade mode, waiting for pieces to spawn
 
     [Header("Shop Tabs")] // Inspector header
     [SerializeField] private UnityEngine.UI.Button shopTabButton; // Button for store tab
@@ -968,6 +969,7 @@ public class GameController : MonoBehaviour
     {
         var state = new ShopStateData();
         state.isInShopPhase = IsInShopPhase;
+        state.shopMode = (int)currentShopMode;
 
         // If we are not in shop, nothing more to do
         if (!IsInShopPhase || shopSlots == null || shopSlots.Count == 0)
@@ -1009,6 +1011,14 @@ public class GameController : MonoBehaviour
 
         // We ARE in shop according to the save show shop area
         if (shopAreaVisual) shopAreaVisual.SetActive(true);
+
+        // Restore mode — if Upgrade, defer until InstantiateWhitePieces_Co finishes
+        if ((ShopMode)state.shopMode == ShopMode.Upgrade)
+        {
+            currentShopMode = ShopMode.Upgrade;
+            _pendingUpgradeShopRestore = true;
+            return;
+        }
 
         // Clear existing slots/UI
         ClearShopSlotsUI();
@@ -4894,6 +4904,12 @@ public class GameController : MonoBehaviour
         }
 
         DLog.DevOnly($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
+
+        if (_pendingUpgradeShopRestore)
+        {
+            _pendingUpgradeShopRestore = false;
+            SwitchShopMode(ShopMode.Upgrade);
+        }
     }
     void EnsurePieceControllerRefsAssigned()
     {
