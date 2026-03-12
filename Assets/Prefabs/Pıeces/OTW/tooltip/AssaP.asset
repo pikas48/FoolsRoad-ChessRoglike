@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: AssaP
   Sprite: {fileID: 0}
-  Description: 
+  Description: Stealth until capturing or moving 3 times
