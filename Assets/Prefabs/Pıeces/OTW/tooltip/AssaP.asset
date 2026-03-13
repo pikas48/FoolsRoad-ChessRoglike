@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: AssaP
   Sprite: {fileID: 0}
-  Description: Stealth until capturing or moving 3 times
+  Description: '<size=1>Assasin pawn</size>
+
+
+    Stealth until capturing or moving
+    3 times'

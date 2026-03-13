@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: SurB
   m_EditorClassIdentifier: 
-  Keyword: 
+  Keyword: SurB
   Sprite: {fileID: 0}
-  Description: 
+  Description: '<size=1>Surveyor Bishop</size>
+
+
+    Can jump over friendlies'

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: PilKUP
   m_EditorClassIdentifier: 
-  Keyword: 
+  Keyword: PilKUP
   Sprite: {fileID: 0}
-  Description: 
+  Description: "<size=1>Pillager Knight +</size>\n\nGa\u0131n +1 spoils when moved
+    into enemy first line, if its a capture gain additional spoils"

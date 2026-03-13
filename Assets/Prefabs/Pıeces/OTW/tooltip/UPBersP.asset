@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: UPBersP
   m_EditorClassIdentifier: 
-  Keyword: 
+  Keyword: UPBersP
   Sprite: {fileID: 0}
-  Description: 
+  Description: Moves only forward

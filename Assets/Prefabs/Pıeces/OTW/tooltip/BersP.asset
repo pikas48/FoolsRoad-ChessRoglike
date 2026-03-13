@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: BersP
   Sprite: {fileID: 0}
-  Description: 
+  Description: '<size=1>Berserker Pawn</size>
+
+
+    Moves only forward'

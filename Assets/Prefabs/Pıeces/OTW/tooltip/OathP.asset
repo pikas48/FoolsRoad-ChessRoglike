@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: OathP
   m_EditorClassIdentifier: 
-  Keyword: 
+  Keyword: OathP
   Sprite: {fileID: 0}
-  Description: 
+  Description: "<size=1>Oath Pawn</size>\n\ncan revenge capture other oath pawns
+    regardles of position if captured by a pawn kn\u0131ght or b\u0131shop"

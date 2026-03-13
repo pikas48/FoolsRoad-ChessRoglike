@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: AlphaP
   Sprite: {fileID: 0}
-  Description: Moves +1 for each alive doggo
+  Description: '<size=1>alpha pawn</size>
+
+
+    Moves +1 for each alive doggo'

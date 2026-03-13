@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: BulP
   Sprite: {fileID: 0}
-  Description: 
+  Description: '<size=1>Bulwark Pawn</size>
+
+
+    Cant capture or be captured by
+    pawns'

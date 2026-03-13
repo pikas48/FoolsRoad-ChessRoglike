@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: HopBUP
   m_EditorClassIdentifier: 
-  Keyword: 
+  Keyword: HopBUP
   Sprite: {fileID: 0}
-  Description: 
+  Description: '<size=1>Hopper Bishop +</size>
+
+
+    Can move 1 tile in any direction'

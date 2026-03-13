@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: UPOathP
   m_EditorClassIdentifier: 
-  Keyword: 
+  Keyword: UPOathP
   Sprite: {fileID: 0}
-  Description: 
+  Description: can revenge capture other oath pawns regardles of position

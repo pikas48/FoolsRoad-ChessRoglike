@@ -14,5 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: CommandKing
   Sprite: {fileID: 0}
-  Description: Cant capture, order actions attack-select pawn to capture, defend-select
-    pawn to block check both works adjacent tiles of king
+  Description: '<size=1>Commander</size>
+
+
+    Cant capture, order actions attack-select
+    pawn to capture, defend-select pawn to block check both works adjacent tiles
+    of king'
