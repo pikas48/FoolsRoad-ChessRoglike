@@ -6299,10 +6299,11 @@ public class GameController : MonoBehaviour
 
         // 1) Build candidate list from upgradePool, gated by requiredKing and by presence of a matching piece on board
         var candidates = new List<(UpgradePieceEntry entry, List<GameObject> targets)>();
+        bool isJesterUpgrade = (king == ShopPieceEntry.RequiredKingType.JesterKing);
         foreach (var e in upgradePool)
         {
             if (e == null || e.upgradedPrefab == null) continue;
-            if (e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
+            if (!isJesterUpgrade && e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
 
             // Find all matching pieces on board that can upgrade FROM (by clean name)
             string baseClean = CleanName(e.baseName);
@@ -6607,10 +6608,11 @@ public class GameController : MonoBehaviour
                                               (e.requiredKing == ShopPieceEntry.RequiredKingType.Any || e.requiredKing == king));
 
         // Normal weighted upgrade round: require a matching base piece on the board
+        bool isJesterUpgrade = (king == ShopPieceEntry.RequiredKingType.JesterKing);
         foreach (var e in upgradePool)
         {
             if (e == null || e.upgradedPrefab == null) continue;
-            if (e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
+            if (!isJesterUpgrade && e.requiredKing != ShopPieceEntry.RequiredKingType.Any && e.requiredKing != king) continue;
 
             string baseClean = CleanName(e.baseName);
             bool anyTarget = WhitePieces.transform.Cast<Transform>()

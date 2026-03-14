@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: HunterB
   Sprite: {fileID: 0}
-  Description: Gives abilty to set rooting traps causing the enemy that moved into
-    it unable to move for 1 turn
+  Description: '<size=1>hunter bishop</size>
+
+
+    Gives abilty to set rooting traps
+    causing the enemy that moved into it unable to move for 1 turn'

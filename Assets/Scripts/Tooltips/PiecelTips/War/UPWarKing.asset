@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPWarKing
   Sprite: {fileID: 0}
-  Description: Can move like a giga knight. This move cannot put the enemy king in
-    check
+  Description: '<size=1>Warrior +</size>
+
+
+    Can move like a giga knight. This
+    move cannot put the enemy king in check'

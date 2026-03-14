@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: CamoufR
   Sprite: {fileID: 0}
-  Description: 'Carries 1 bush '
+  Description: '<size=1>camouflage rook</size>
+
+
+    Carries 1 bush '

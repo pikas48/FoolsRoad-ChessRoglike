@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPGuardPawn
   Sprite: {fileID: 0}
-  Description: move to any tile to block checks or sacrifice by capturing the checking
-    piece
+  Description: '<size=1>guard pawn +</size>
+
+
+    move to any tile to block checks
+    or sacrifice by capturing the checking piece'

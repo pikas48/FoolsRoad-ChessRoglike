@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPSurvKing
   Sprite: {fileID: 0}
-  Description: sets bushes across the board, friendly pieces are hidden to enemy
-    while inside
+  Description: '<size=1>survival +</size>
+
+
+    sets bushes across the board, friendly
+    pieces are hidden to enemy while inside'

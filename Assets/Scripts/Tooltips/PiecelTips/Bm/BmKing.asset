@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: BmKing
   Sprite: {fileID: 0}
-  Description: After moving random dog follows to any empty adjacent tile
+  Description: '<size=1>Beast Master</size>
+
+
+    After moving random dog follows
+    to any empty adjacent tile'

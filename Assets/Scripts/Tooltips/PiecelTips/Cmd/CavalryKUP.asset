@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: CavalryKUP
   Sprite: {fileID: 0}
-  Description: Capture pawns on path when moving and moves 1 tile longer
+  Description: '<size=1>cavalry knight +</size>
+
+
+    Capture pawns on path when
+    moving and moves 1 tile longer'

@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: ScavPawn
   Sprite: {fileID: 0}
-  Description: If a piece was captured last round move extra
+  Description: '<size=1>Scav pawn</size>
+
+
+    If a piece was captured last round
+    move extra'

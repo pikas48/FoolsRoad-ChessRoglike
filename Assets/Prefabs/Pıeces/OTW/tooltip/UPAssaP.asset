@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPAssaP
   Sprite: {fileID: 0}
-  Description: Stealth until capturing an enemy
+  Description: '<size=1>Assasin Pawn + </size>
+
+
+    Stealth until capturing an enemy'

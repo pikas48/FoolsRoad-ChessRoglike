@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPRoyalPawn
   Sprite: {fileID: 0}
-  Description: Can move giga when behind the kings rank
+  Description: '<size=1>royal pawn +</size>
+
+
+    Can move giga when behind the kings
+    rank'

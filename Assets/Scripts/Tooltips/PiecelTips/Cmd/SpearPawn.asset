@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: SpearPawn
   Sprite: {fileID: 0}
-  Description: destroy the capturer when captured by a knight or bishop
+  Description: '<size=1>Spear pawn</size>
+
+
+    destroy the capturer when captured
+    by a knight or bishop'

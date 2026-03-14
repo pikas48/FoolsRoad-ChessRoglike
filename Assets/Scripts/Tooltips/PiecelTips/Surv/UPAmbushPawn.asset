@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPAmbushPawn
   Sprite: {fileID: 0}
-  Description: Can capture backwards inlcuding straight down
+  Description: '<size=1>Ambusher pawn +</size>
+
+
+    Can capture backwards inlcuding
+    straight down'

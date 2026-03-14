@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: RoyalPawn
   Sprite: {fileID: 0}
-  Description: Can move extra when behind the kings rank
+  Description: '<size=1>royal pawn</size>
+
+
+    Can move extra when behind the kings
+    rank'

@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPSpearPawn
   Sprite: {fileID: 0}
-  Description: destroy the capturer when captured
+  Description: '<size=1>spear pawn +</size>
+
+
+    destroy the capturer when captured'

@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: White Bishop
   Sprite: {fileID: 0}
-  Description: Dioganal movement
+  Description: '<size=1>bishop</size>
+
+
+    Dioganal movement'

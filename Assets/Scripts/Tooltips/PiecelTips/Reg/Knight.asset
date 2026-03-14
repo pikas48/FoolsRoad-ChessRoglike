@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: White Knight
   Sprite: {fileID: 0}
-  Description: 2x1 L shape movement any direction
+  Description: '<size=1>knight</size>
+
+
+    2x1 L shape movement any direction'

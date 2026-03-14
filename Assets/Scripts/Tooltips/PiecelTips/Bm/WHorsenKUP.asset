@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: WHorsenKUP
   Sprite: {fileID: 0}
-  Description: Combines the knight and rook, also captures the pawns when moving
-    as knight
+  Description: '<size=1>horsen knight +</size>
+
+
+    Combines the knight and rook,
+    also captures the pawns when moving as knight'

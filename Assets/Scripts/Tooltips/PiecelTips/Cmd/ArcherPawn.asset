@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: ArcherPawn
   Sprite: {fileID: 0}
-  Description: 'Capture 2 tiles away '
+  Description: '<size=1>archer pawn</size>
+
+
+    Capture 2 tiles away '

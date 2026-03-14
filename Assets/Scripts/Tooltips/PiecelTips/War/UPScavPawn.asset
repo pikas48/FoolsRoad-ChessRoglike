@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPScavPawn
   Sprite: {fileID: 0}
-  Description: If a piece was captured last round can move extra to collect fallen
-    spoils
+  Description: '<size=1>scav pawn +</size>
+
+
+    If a piece was captured last round
+    can move extra to collect fallen spoils'

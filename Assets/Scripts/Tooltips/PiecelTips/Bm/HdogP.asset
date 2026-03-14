@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: HdogP
   Sprite: {fileID: 0}
-  Description: 'follows their master '
+  Description: '<size=1>Doggo pawn</size>
+
+
+    follows their master '

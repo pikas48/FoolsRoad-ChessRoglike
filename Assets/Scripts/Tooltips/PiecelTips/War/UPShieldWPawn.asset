@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPShieldWPawn
   Sprite: {fileID: 0}
-  Description: When adjacent friendly pawn gets captured destroy the enemy without
-    using a turn
+  Description: '<size=1>shieldwall pawn +</size>
+
+
+    When adjacent friendly pawn
+    gets captured destroy the enemy without using a turn'

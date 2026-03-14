@@ -26388,11 +26388,11 @@ MonoBehaviour:
     body: Ambush gang
     icon: {fileID: 0}
   - key: WarKing
-    title: KnightKing
+    title: Warrior
     body: Take the Sword
     icon: {fileID: 0}
   - key: SurvKing
-    title: StealthyBoi
+    title: Survival
     body: sneak into their backlines
     icon: {fileID: 0}
   - key: CommandKing
@@ -26401,27 +26401,27 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: ArcherPawn
     title: Archer
-    body: Ranged pawn
+    body: ranged pawn
     icon: {fileID: 0}
   - key: GuardPawn
     title: Guard
-    body: Guards the King
+    body: get down mr president
     icon: {fileID: 0}
   - key: HdogPawn
     title: Doggy
-    body: You like dogs? sus.....
+    body: good boi
     icon: {fileID: 0}
   - key: RoyalPawn
     title: Royal
-    body: gets hyped when he sees the king
+    body: gets hyped by the king
     icon: {fileID: 0}
   - key: ScavPawn
     title: Scav
-    body: bit useless on battle... better than nothin
+    body: dont mind if I roll need
     icon: {fileID: 0}
   - key: ShieldWPawn
     title: ShieldWall
-    body: its Fav movie is 300
+    body: best defence is defence
     icon: {fileID: 0}
   - key: SlavePawn
     title: SlaveryPog
@@ -26429,7 +26429,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: SpearPawn
     title: Spear
-    body: one of those guys in mw2 lobbies
+    body: dont go down alone
     icon: {fileID: 0}
   - key: MahoB
     title: Mahout
@@ -26441,11 +26441,11 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: KEmmisK
     title: Emmisary
-    body: likes you a bit... maybe too much
+    body: likes the king a bit... maybe too much
     icon: {fileID: 0}
   - key: KGuardK
     title: KingsGuard
-    body: Feel like need to nerf this
+    body: 'more options '
     icon: {fileID: 0}
   - key: WardKnight
     title: Ward
@@ -26504,16 +26504,16 @@ MonoBehaviour:
     body: Keep playing like a CHAD
     icon: {fileID: 0}
   - key: BmKing
-    title: BeastMaster
+    title: Beast Master
     body: Maybe the road was the friends we made along the way...
     icon: {fileID: 0}
-  - key: BeastMaster+
-    title: Gain Coins
+  - key: BmKingUP
+    title: Beast Master+
     body: Use your friends... for glory
     icon: {fileID: 0}
   - key: WHorsenK
     title: Horsen
-    body: Cheats? I love cheats
+    body: more than a knight
     icon: {fileID: 0}
   - key: WHorsenKUP
     title: Horsen+
@@ -26525,15 +26525,15 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: HunterBUP
     title: Hunter+
-    body: More options...
+    body: More traps...
     icon: {fileID: 0}
   - key: CageR
     title: Cage
-    body: who let the dogs out?
+    body: let the dogs out
     icon: {fileID: 0}
   - key: CageRUP
     title: Cage+
-    body: who?
+    body: unlimited dog works
     icon: {fileID: 0}
   - key: VetQ
     title: Veterinarian
@@ -26545,11 +26545,11 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: UPAmbushPawn
     title: Ambusher+
-    body: Ambussy
+    body: Ambushy
     icon: {fileID: 0}
   - key: UPGuardPawn
     title: Guard+
-    body: Guards the King.... Dramatically....
+    body: noble sacrifice
     icon: {fileID: 0}
   - key: UPArcherPawn
     title: Archer+
@@ -26557,7 +26557,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: UPHdogPawn
     title: Doggy+
-    body: You like dogs? this also likes dogs
+    body: best boi
     icon: {fileID: 0}
   - key: UPRoyalPawn
     title: Royal+
@@ -26569,7 +26569,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: UPShieldWPawn
     title: ShieldWall+
-    body: doesnt like the sequel
+    body: defend without limits
     icon: {fileID: 0}
   - key: UPSpearPawn
     title: Spear+
@@ -26760,14 +26760,6 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 3
     perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: d37e51d6a38ff5649ab9043649912fe5,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
-    perKingWeights: []
   - baseName: ArcherPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 36ed3a9cdb8f710479c7c9ba8c7dd8e6,
       type: 3}
@@ -26800,14 +26792,6 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 3
     perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 0948e0c2eedbeec40a13363e1c3873eb,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
-    perKingWeights: []
   - baseName: SpearPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: dcf42ca182255b449b246a71ee9f4909,
       type: 3}
@@ -26823,14 +26807,6 @@ MonoBehaviour:
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
-    perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: d9ae8dad3ceac584180ec883a4b5f786,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
     perKingWeights: []
   - baseName: ShieldWPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 933bf73f55e1a5144a753bb55b478772,
@@ -26848,14 +26824,6 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 2
     perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 9cb06a3076d27b64b843ed8e606ee81f,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
-    perKingWeights: []
   - baseName: ScavPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 5aebefefc3e33454da231ebe4047e4e6,
       type: 3}
@@ -26871,14 +26839,6 @@ MonoBehaviour:
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 4
-    perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 6dbc464227d16734da420696b180a868,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
     perKingWeights: []
   - baseName: RoyalPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 436a57ff884c61f4d86efeff9e2fc880,
@@ -26896,14 +26856,6 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 2
     perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: 4045895c3a89a474f8de9406914d822b,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
-    perKingWeights: []
   - baseName: AmbushPawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: 98809bea4e8737e45ba1d1050075cb87,
       type: 3}
@@ -26920,18 +26872,170 @@ MonoBehaviour:
     defaultWeight: 1
     requiredKing: 3
     perKingWeights: []
-  - baseName: White Pawn
-    upgradedPrefab: {fileID: 8026937025171944054, guid: b9ed02c92697aa04681c13b5d8d5fddb,
-      type: 3}
-    cost: 1
-    rewardCoins: 0
-    defaultWeight: 1
-    requiredKing: 11
-    perKingWeights: []
   - baseName: Guardpawn
     upgradedPrefab: {fileID: 8026937025171944054, guid: a469c9a7d8fa35a419439600d59cd449,
       type: 3}
     cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 08cc64bed9747c044ad5656936b54105,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 10
+    perKingWeights: []
+  - baseName: AlphaP
+    upgradedPrefab: {fileID: 8026937025171944054, guid: cec9385d0c4473643ae643a7a2565e96,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 690ebcc5421b5794ba559922461b8bec,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: AssaP
+    upgradedPrefab: {fileID: 8026937025171944054, guid: c670af0dc03d4b04288c916104638d9d,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 267fd325d9773bd4cb6918c30ec5a455,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 4
+    perKingWeights: []
+  - baseName: BersP
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 13c6d137094769a4eaee6ee6f0d10a42,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: b43e05591d830ea45838077f236f60ce,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 3
+    perKingWeights: []
+  - baseName: BulP
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 9af0f5249f221e84492707e2374d2b7e,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 6639c70da553d80469f2e415c7817482,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: ThiefP
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 45ff728be6544ac44b3d06ba07932478,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Pawn
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 2e6ac5ffabe904d44a9e911ef0131b90,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 3
+    perKingWeights: []
+  - baseName: SkirmP
+    upgradedPrefab: {fileID: 8026937025171944054, guid: 827b0c48abbd5d64ca93b9d9facb5fbc,
+      type: 3}
+    cost: 1
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Knight
+    upgradedPrefab: {fileID: 3685996481153642055, guid: 440a8986850277a468ca68547e0ef9ff,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 3
+    perKingWeights: []
+  - baseName: EscK
+    upgradedPrefab: {fileID: 3685996481153642055, guid: 4a4c77cff980f6b449e38536df011ac2,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Knight
+    upgradedPrefab: {fileID: 3685996481153642055, guid: 64bccf063b568ff45a914840b980cc4b,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: PilK
+    upgradedPrefab: {fileID: 3685996481153642055, guid: c47121f07d2238b4288537b881e9a263,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Bishop
+    upgradedPrefab: {fileID: 7557281055795393770, guid: e7405878d4438584691a53f63be156b5,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: HopB
+    upgradedPrefab: {fileID: 7557281055795393770, guid: 79052639bede2424a9899c05c48cafd1,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 0
+    perKingWeights: []
+  - baseName: White Bishop
+    upgradedPrefab: {fileID: 7557281055795393770, guid: 3892f18ef4cda4d45a1178eaa797d577,
+      type: 3}
+    cost: 2
+    rewardCoins: 0
+    defaultWeight: 1
+    requiredKing: 2
+    perKingWeights: []
+  - baseName: SurB
+    upgradedPrefab: {fileID: 7557281055795393770, guid: d913a6c96ed5a6244b8655ebbbe4fa63,
+      type: 3}
+    cost: 2
     rewardCoins: 0
     defaultWeight: 1
     requiredKing: 0

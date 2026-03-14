@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: CavalryK
   Sprite: {fileID: 0}
-  Description: Capture pawns on path when moving
+  Description: '<size=1>Cavalry knight</size>
+
+
+    Capture pawns on path when moving'

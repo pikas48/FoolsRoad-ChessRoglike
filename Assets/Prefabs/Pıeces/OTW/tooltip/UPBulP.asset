@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPBulP
   Sprite: {fileID: 0}
-  Description: Cant capture or be captured
+  Description: '<size=1>Bulwark Pawn +</size>
+
+
+    Cant capture or be captured'

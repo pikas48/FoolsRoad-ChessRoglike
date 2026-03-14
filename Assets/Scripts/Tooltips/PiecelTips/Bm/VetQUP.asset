@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: VetQUP
   Sprite: {fileID: 0}
-  Description: revive all dead animals twice  in bottom rank
+  Description: '<size=1>veterinerian queen +</size>
+
+
+    revive all dead animals
+    twice  in bottom rank'

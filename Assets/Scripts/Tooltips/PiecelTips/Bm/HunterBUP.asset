@@ -14,5 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: HunterBUP
   Sprite: {fileID: 0}
-  Description: Gives abilty to set rooting traps causing the enemy that moved into
-    it unable to move for 1 turn and setting log traps which destroys the enemies
+  Description: '<size=1>Hunter bishop +</size>
+
+
+    Gives abilty to set rooting
+    traps causing the enemy that moved into it unable to move for 1 turn and setting
+    log traps which destroys the enemies'

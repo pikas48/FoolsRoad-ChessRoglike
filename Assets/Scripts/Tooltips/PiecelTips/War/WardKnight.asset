@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: WardKnight
   Sprite: {fileID: 0}
-  Description: Shileds adjacent knights on the tile it lands preventing them from
-    getting captured for 1 turn
+  Description: '<size=1>ward knight</size>
+
+
+    Shileds adjacent knights on the
+    tile it lands preventing them from getting captured for 1 turn'

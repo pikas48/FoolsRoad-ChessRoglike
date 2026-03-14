@@ -14,4 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: GuardPawn
   Sprite: {fileID: 0}
-  Description: move to any tile to block checks
+  Description: '<size=1>Guard Pawn</size>
+
+
+    move to any tile to block checks'

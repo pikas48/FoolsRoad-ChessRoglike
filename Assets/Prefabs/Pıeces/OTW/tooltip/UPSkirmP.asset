@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPSkirmP
   Sprite: {fileID: 0}
-  Description: Can move dioganal and horizantal non capture
+  Description: '<size=1>Skirmisher Pawn +</size>
+
+
+    Can move dioganal and horizantal
+    non capture'

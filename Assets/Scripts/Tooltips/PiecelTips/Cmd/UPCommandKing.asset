@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPCommandKing
   Sprite: {fileID: 0}
-  Description: Cant capture, order actions attack-select a pawn capture adjacent,
-    defend-select a pawn move to any adjacent
+  Description: '<size=1>commander +</size>
+
+
+    Cant capture, order actions attack-select
+    a pawn capture adjacent, defend-select a pawn move to any adjacent'

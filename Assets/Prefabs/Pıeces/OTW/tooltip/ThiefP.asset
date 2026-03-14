@@ -14,4 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: ThiefP
   Sprite: {fileID: 0}
-  Description: 'Gain spoils when you reach into 6th rank '
+  Description: '<size=1>Thief Pawn</size>
+
+
+    Gain spoils when you reach into 6th
+    rank '
