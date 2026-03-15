@@ -3406,9 +3406,25 @@ public class GameController : MonoBehaviour
             }
             if (!moved)
             {
-                DLog.EditorAndDev($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Aborting turn.");
-                EndTurn(); 
-                yield break;
+                DLog.EditorAndDev($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Retrying with next best move.");
+                allowed.Remove(best);
+                string nextBest = allowed.Count > 0 ? StockfishAI.GetBestMove("", StartingFEN, allowed) : null;
+                if (!string.IsNullOrEmpty(nextBest) && nextBest != "(none)")
+                {
+                    best = nextBest;
+                    yield return null;
+                    continue;
+                }
+                aiRetries++;
+                DLog.EditorAndDev($"[DoAIMove] No valid fallback after MovePiece failure, retry #{aiRetries}.");
+                if (aiRetries >= MAX_AI_RETRIES)
+                {
+                    DLog.EditorAndDev($"[DoAIMove] Too many MovePiece failures — ending turn.");
+                    EndTurn();
+                    yield break;
+                }
+                yield return null;
+                continue;
             }
             if (EnableAIFX)
             {
@@ -4341,7 +4357,6 @@ public class GameController : MonoBehaviour
         if (UseBattleValueBlack)
         {
             SetupBlackByBattleValue();
-            SnapshotBattleStartHdogs();
         }
         else if (RandomizeBlackByValue)
         {
@@ -4351,6 +4366,7 @@ public class GameController : MonoBehaviour
         {
             CountBasedBlack();
         }
+        SnapshotBattleStartHdogs();
         var whiteKing = WhitePieces.transform.Find("White King");
         if (whiteKing != null)
         {
