@@ -26575,6 +26575,94 @@ MonoBehaviour:
     title: Spear+
     body: more efffective
     icon: {fileID: 0}
+  - key: AlphaP
+    title: 'Alpha '
+    body: leader of the pack
+    icon: {fileID: 0}
+  - key: AssaP
+    title: Assasin
+    body: must have been the wind
+    icon: {fileID: 0}
+  - key: BersP
+    title: Berserker
+    body: ooga booga
+    icon: {fileID: 0}
+  - key: BulP
+    title: Bulwark
+    body: pacifist
+    icon: {fileID: 0}
+  - key: EscK
+    title: Escort
+    body: 'not that kind '
+    icon: {fileID: 0}
+  - key: EscKUP
+    title: Escort+
+    body: more aggresive
+    icon: {fileID: 0}
+  - key: HopB
+    title: Hopper
+    body: see more colors
+    icon: {fileID: 0}
+  - key: HopBUP
+    title: Hopper+
+    body: one way isnt enough
+    icon: {fileID: 0}
+  - key: OathP
+    title: Oath
+    body: brothership
+    icon: {fileID: 0}
+  - key: PilK
+    title: Pillager
+    body: 'sack '
+    icon: {fileID: 0}
+  - key: PilKUP
+    title: Pillager+
+    body: sack and raze
+    icon: {fileID: 0}
+  - key: SkirmP
+    title: Skirmisher
+    body: agile
+    icon: {fileID: 0}
+  - key: SurB
+    title: Surveyor
+    body: wonder whats over there
+    icon: {fileID: 0}
+  - key: SurBUP
+    title: Surveyor+
+    body: dont mind me just passing by
+    icon: {fileID: 0}
+  - key: ThiefP
+    title: Thief
+    body: pickpocket 100
+    icon: {fileID: 0}
+  - key: UPAlphaP
+    title: Alpha+
+    body: family never dies
+    icon: {fileID: 0}
+  - key: UPAssaP
+    title: Assasin+
+    body: I was never here to begin with
+    icon: {fileID: 0}
+  - key: UPBersP
+    title: berserker+
+    body: you oogad your last boonga
+    icon: {fileID: 0}
+  - key: UPBulP
+    title: bulwark+
+    body: Desmond Doss
+    icon: {fileID: 0}
+  - key: UPOathP
+    title: Oath+
+    body: rookie mistake
+    icon: {fileID: 0}
+  - key: UPSkirmP
+    title: Skirmisher+
+    body: chase the fight
+    icon: {fileID: 0}
+  - key: UPThiefP
+    title: Thief+
+    body: risk it for the biscuit
+    icon: {fileID: 0}
   upgradePool:
   - baseName: White Bishop
     upgradedPrefab: {fileID: 7557281055795393770, guid: d726f4d2995ba56469edd59219184914,
