@@ -234,12 +234,11 @@ public class OpeningSequenceController : MonoBehaviour
 
         gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);
 
+        boardObject.SetActive(true); // Show board first so pieces are activeInHierarchy for the snapshot
         gameController.InitializeRandomSetup();
 
         startBattleButton.interactable = false; // Disable start battle button
         startBattleButton.gameObject.SetActive(false); // Hide start battle button
-
-        boardObject.SetActive(true); // Show board
         PlayStartBattleSfx();
         fadeEffectAnimator.gameObject.SetActive(true); // Show fade effect
         fadeEffectAnimator.SetTrigger("Fade"); // Play fade animation

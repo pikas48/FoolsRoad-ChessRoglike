@@ -2327,6 +2327,10 @@ public class GameController : MonoBehaviour
     {
         var g = Instantiate(prefab);
 
+        // PieceController.Awake auto-parents to WhitePieces/BlackPieces — undo that so
+        // the ghost stays at scene root and is invisible to GetPieceOnPosition.
+        g.transform.SetParent(null, worldPositionStays: true);
+
         // park off-screen; consistent Z for previews
         g.transform.position = new Vector3(9999, 9999, dogGhostZ);
 
@@ -2427,7 +2431,7 @@ public class GameController : MonoBehaviour
             // Preview validity (UI is not considered here—only for click gate)
             bool ghostValidNoUI =
                 onBoard &&
-                GetPieceOnPosition(coord.x, coord.y) == null &&
+                GetPieceOnPosition(snap.x, snap.y) == null &&
                 IsAdjacentToAnyCager(coord);
 
             // Move ghost when grid cell changes
