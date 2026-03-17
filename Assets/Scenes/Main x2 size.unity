@@ -11295,14 +11295,13 @@ MonoBehaviour:
     height: 700
   allowDrag: 1
   clampWindowToScreen: 1
-  helpText: "                                  --GAMEPLAY--\n   \n    \u2022 -!!!GAME
-    AUTO SAVES AFTER PIECES ARE GENERATED IN SHOP PHASE!!!    \n    \u2022 -WIN by
-    checkmate or capturing all enemy pieces.(same applies to you)\n    \u2022 -Winning
-    with Checkmate gives extra reward \n    \u2022 -Info button will appear during
-    challange battles, click to see details                                       
-    \n                                         --SHOP--\n\n    \u2022 -only At the
-    end of act I and II you get king upgrades\n    \u2022 -Drag pieces from board
-    to shop area to sell and buy pieces\n    \u2022 -3rd rank unlocks on ch.IV"
+  helpText: "\n\n\n                                  --GAMEPLAY--\n   \n    \u2022
+    -!GAME AUTO SAVES AFTER PIECES ARE GENERATED IN SHOP PHASE \n  \n    \u2022 -WIN
+    by checkmate or capturing all enemy pieces.(same applies to you)\n    \u2022
+    -Winning with Checkmate gives extra reward       \n                    \n                                        
+    --SHOP--\n\n    \u2022 -only At the end of act I and II you get king upgrades\n   
+    \u2022 -Drag pieces from board to shop area to sell and buy pieces\n    \u2022
+    -3rd rank placement unlocks on ch.IV"
   bodyRichText: 1
   bodyFontSize: 16
   bodyFont: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}

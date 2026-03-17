@@ -39,15 +39,22 @@ public class CamoufRController : MonoBehaviour
     {
         if (pc.IsMoving()) return;
         Vector2Int rookCoord = ChessUtils.WorldToCoord(transform.position);
-        Vector2Int rightCoord = new Vector2Int(rookCoord.x + 1, rookCoord.y);
-        Vector3 rightPos = ChessUtils.CoordToWorld(rightCoord, -0.5f);
+
         if (attachedBush != null)
-            attachedBush.transform.position = rightPos;
+        {
+            Vector2Int rightCoord = new(rookCoord.x + 1, rookCoord.y);
+            bool rightOnBoard = rightCoord.x <= 7;
+            attachedBush.SetActive(rightOnBoard);
+            if (rightOnBoard)
+                attachedBush.transform.position = ChessUtils.CoordToWorld(rightCoord, -0.5f);
+        }
         if (attachedBushLeft != null)
         {
             Vector2Int leftCoord = new Vector2Int(rookCoord.x - 1, rookCoord.y);
-            Vector3 leftPos = ChessUtils.CoordToWorld(leftCoord, -0.5f);
-            attachedBushLeft.transform.position = leftPos;
+            bool leftOnBoard = leftCoord.x >= 0;
+            attachedBushLeft.SetActive(leftOnBoard);
+            if (leftOnBoard)
+                attachedBushLeft.transform.position = ChessUtils.CoordToWorld(leftCoord, -0.5f);
         }
     }
     void OnDestroy()
