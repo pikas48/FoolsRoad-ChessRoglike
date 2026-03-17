@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: PilK
   Sprite: {fileID: 0}
-  Description: "<size=1>Pillager Knight</size>\n\nGa\u0131n +1 spoils when moved
-    into enemy first line"
+  Description: '<size=1>Pillager Knight</size>
+
+
+    Gain 1 spoils when moved into
+    enemy first line'

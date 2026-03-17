@@ -28653,6 +28653,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 12ce2b5460e6f5344b2f31602c7e08a3, type: 2}
   - {fileID: 11400000, guid: 5402a2f31e0883e49b29e1bf3e9b3987, type: 2}
   - {fileID: 11400000, guid: 96f7707b77d60ab439bd3bfd323e01da, type: 2}
+  - {fileID: 11400000, guid: 612a8a8b74472f049a430c353f4c07b7, type: 2}
   TrapOrderButton: {fileID: 2098773481}
   TrapRootButton: {fileID: 737462131}
   TrapKillButton: {fileID: 1718313899}
@@ -31808,7 +31809,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -6.6721, y: -0.4152}
+  m_AnchoredPosition: {x: -6.89, y: -0.4152}
   m_SizeDelta: {x: 233.8515, y: 120.1262}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1541782345

@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: PilKUP
   Sprite: {fileID: 0}
-  Description: "<size=1>Pillager Knight +</size>\n\nGa\u0131n +1 spoils when moved
-    into enemy first line, if its a capture gain additional spoils"
+  Description: '<size=1>Pillager Knight +</size>
+
+
+    Gain 1 spoils when moved into
+    enemy first line, if its a capture gain additional'

@@ -3297,8 +3297,9 @@ public class GameController : MonoBehaviour
     }
     IEnumerator DoAIMove()
     {
-        const int MAX_AI_RETRIES = 3;
+        const int MAX_AI_RETRIES = 10;
         int aiRetries = 0;
+        var bannedMoves = new HashSet<string>(); // persists across retries so we never re-pick a failed move
         skipNextAICallToEndTurn = false;
         yield return new WaitUntil(() => !AnyPiecesMoving());
         while (true)
@@ -3311,7 +3312,7 @@ public class GameController : MonoBehaviour
             if (allowed.Count == 0)
             {
                 DLog.EditorAndDev("Black has no legal replies—game over.");
-                Checkmate(); // or stalemate 
+                Checkmate(); // or stalemate
                 yield break;
             }
             allowed = StockfishAI.FilterMovesEngineLegal(StartingFEN, allowed);
@@ -3319,6 +3320,14 @@ public class GameController : MonoBehaviour
             {
                 DLog.EditorAndDev("No engine-legal replies from this FEN—game over.");
                 Checkmate(); // or stalemate
+                yield break;
+            }
+            // Strip any moves that failed in a previous iteration (e.g. stealth captures)
+            allowed.RemoveAll(m => bannedMoves.Contains(m));
+            if (allowed.Count == 0)
+            {
+                DLog.EditorAndDev("[DoAIMove] All available moves were banned — ending turn.");
+                EndTurn();
                 yield break;
             }
             // 3) Ask Stockfish (restricted search)
@@ -3348,8 +3357,9 @@ public class GameController : MonoBehaviour
             if (fromT == null)
             {
                 aiRetries++;
-            DLog.EditorAndDev($"[DoAIMove] Engine said {fromSq}->{toSq} but no Black piece on {fromSq}; retry #{aiRetries}");
-            if (aiRetries >= MAX_AI_RETRIES)
+                bannedMoves.Add(best);
+                DLog.EditorAndDev($"[DoAIMove] Engine said {fromSq}->{toSq} but no Black piece on {fromSq}; banning move, retry #{aiRetries}");
+                if (aiRetries >= MAX_AI_RETRIES)
                 {
                     DLog.EditorAndDev($"[DoAIMove] Too many failures on FEN {StartingFEN}");
                     EndTurn();
@@ -3366,22 +3376,8 @@ public class GameController : MonoBehaviour
             bool kingSafe = !LeavesOwnKingInCheck(fromT, target);
             if (!pseudoLegal || !kingSafe)
             {
-                allowed.Remove(best);
-                string newBest = StockfishAI.GetBestMove("", StartingFEN, allowed);
-                if (!string.IsNullOrEmpty(newBest) && newBest != "(none)")
-                {
-                    best = newBest;
-                    yield return null;
-                    continue; // go back up and validate new candidate
-                }
-                aiRetries++;
-                DLog.EditorAndDev($"Engine returned illegal/unsafe move {best}, retry #{aiRetries}; trying again…");
-                if (aiRetries >= MAX_AI_RETRIES)
-                {
-                    DLog.EditorAndDev($"[DoAIMove] Invalid after {aiRetries} retries — FEN {StartingFEN}");
-                    EndTurn();
-                    yield break;
-                }
+                DLog.EditorAndDev($"[DoAIMove] Engine returned illegal/unsafe move {best}, banning and retrying…");
+                bannedMoves.Add(best);
                 yield return null;
                 continue;
             }
@@ -3410,23 +3406,8 @@ public class GameController : MonoBehaviour
             }
             if (!moved)
             {
-                DLog.EditorAndDev($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Retrying with next best move.");
-                allowed.Remove(best);
-                string nextBest = allowed.Count > 0 ? StockfishAI.GetBestMove("", StartingFEN, allowed) : null;
-                if (!string.IsNullOrEmpty(nextBest) && nextBest != "(none)")
-                {
-                    best = nextBest;
-                    yield return null;
-                    continue;
-                }
-                aiRetries++;
-                DLog.EditorAndDev($"[DoAIMove] No valid fallback after MovePiece failure, retry #{aiRetries}.");
-                if (aiRetries >= MAX_AI_RETRIES)
-                {
-                    DLog.EditorAndDev($"[DoAIMove] Too many MovePiece failures — ending turn.");
-                    EndTurn();
-                    yield break;
-                }
+                DLog.EditorAndDev($"[DoAIMove] MovePiece failed for {fromSq}->{toSq} ({fromT.name}). Banning move and retrying.");
+                bannedMoves.Add(best);
                 yield return null;
                 continue;
             }

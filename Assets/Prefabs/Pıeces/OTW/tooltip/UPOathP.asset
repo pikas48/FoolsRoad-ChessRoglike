@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Keyword: UPOathP
   Sprite: {fileID: 0}
-  Description: '<size=1>Oath Pawn +</size>
+  Description: '<size=1>Oath Pawn</size>
 
 
     can revenge capture other oath pawns
