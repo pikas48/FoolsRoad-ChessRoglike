@@ -5252,6 +5252,10 @@ public class GameController : MonoBehaviour
         if (mr != null) mr.sortingOrder = 1000;
         StartCoroutine(AnimateAndDestroyPopup(go.transform, bossPopupLifetime, bossPopupRiseSpeed));
     }
+    public void ShowCoinPopupOnPiece(GameObject piece, int coins)
+    {
+        ShowBanditPopupOnPiece(piece, "+" + coins);
+    }
     private void ShowBanditPopupOnPiece(GameObject piece, string text = "!")
     {
         if (piece == null) return;
@@ -5904,6 +5908,11 @@ public class GameController : MonoBehaviour
         bool f4 = (ProgressTracker.BattleCount == 4) && forcedBattle4Pool != null && forcedBattle4Pool.Count > 0;
         bool f9 = (ProgressTracker.BattleCount == 9) && forcedBattle9Pool != null && forcedBattle9Pool.Count > 0;
         return f4 || f9;
+    }
+    public void ResetPerBattlePieceTrackers()
+    {
+        foreach (var pc in WhitePieces.GetComponentsInChildren<PieceController>(includeInactive: true))
+            pc.PilKRankRewardCount = 0;
     }
     public void UpdateCoinUI()
     {

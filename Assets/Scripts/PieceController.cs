@@ -65,6 +65,7 @@ public class PieceController : MonoBehaviour
     }
     public bool ThiefPRewardedSixth = false;
     private bool _thiefPromotionRewarded = false;
+    public int PilKRankRewardCount = 0; // tracks 8th-rank base rewards; capped at 3
     private int GetBoardRankY(Vector3 worldPos)
     {
         return Mathf.RoundToInt(worldPos.y - ChessUtils.MinCoord) + 1; // 1..8
@@ -249,9 +250,11 @@ public class PieceController : MonoBehaviour
                     ThiefPRewardedSixth = true;
                     ProgressTracker.Coins += 1;
                     if (GameController != null) GameController.UpdateCoinUI();
+                    if (GameController != null) GameController.ShowCoinPopupOnPiece(gameObject, 1);
                 }
             }
-            bool isPawnLikeForMoveFlags = name.Contains("ThiefP");
+            bool isPawnLikeForMoveFlags = name.Contains("ThiefP") || name.Contains("AssaP") || name.Contains("BersP")
+                                       || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP");
             // PilK / PilKUP: White-only coin reward for reaching 8th rank
             if (tag == "White" && (name.Contains("PilK") || name.Contains("PilKUP")))
             {
@@ -261,15 +264,25 @@ public class PieceController : MonoBehaviour
 
                 if (reached8th)
                 {
-                    int reward = 1;
+                    int reward = 0;
 
-                    // UP version: +1 extra if this move to 8th was a capture
+                    if (PilKRankRewardCount < 3)
+                    {
+                        reward += 1;
+                        PilKRankRewardCount++;
+                    }
+
+                    // UP version: +1 extra if this move to 8th was a capture (no cap)
                     bool isCapture = (encounteredEnemy != null && encounteredEnemy.tag != this.tag);
                     if (name.Contains("PilKUP") && isCapture)
                         reward += 1;
 
-                    ProgressTracker.Coins += reward;
-                    if (GameController != null) GameController.UpdateCoinUI();
+                    if (reward > 0)
+                    {
+                        ProgressTracker.Coins += reward;
+                        if (GameController != null) GameController.UpdateCoinUI();
+                        if (GameController != null) GameController.ShowCoinPopupOnPiece(gameObject, reward);
+                    }
                 }
             }
             // ——— Pawn double-step & promotion & castling ———
@@ -2288,6 +2301,7 @@ public class PieceController : MonoBehaviour
                 if (this.name.Contains("UP"))
                 {
                     ProgressTracker.Coins += 1;
+                    if (GameController != null) GameController.ShowCoinPopupOnPiece(gameObject, 1);
                 }
             }
         }
@@ -3051,10 +3065,12 @@ public class PieceController : MonoBehaviour
     {
         // only pawns promote
         var pt = GetComponent<PieceType>();
-        if (pt != null && pt.TypeName != "Pawn") return;
-        if (pt == null && !name.Contains("Pawn")) return;
-        if(name.Contains("TEMP")) return; // skip temporary pieces used in testing
-        if(name.Contains("Alpha")) return;
+        bool isNamedPawnLike = name.Contains("Pawn") || name.Contains("AssaP") || name.Contains("BersP")
+                             || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP")
+                             || name.Contains("ThiefP");
+        if (!isNamedPawnLike) return;
+        if (name.Contains("TEMP")) return; // skip temporary pieces used in testing
+        if (name.Contains("Alpha")) return;
         // compute board rank (1..8). assumes MinCoord = world Y of rank 1
         int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
 
@@ -3071,8 +3087,9 @@ public class PieceController : MonoBehaviour
                 ProgressTracker.Coins += 2;
                 var gc = FindObjectOfType<GameController>();
                 if (gc != null) gc.UpdateCoinUI();
+                if (gc != null) gc.ShowCoinPopupOnPiece(gameObject, 2);
             }
-            if (name.Contains("Pawn")) name = name.Replace("Pawn", "Queen");
+            name = isWhite ? "White Queen" : "Black Queen";
             var sr = GetComponent<SpriteRenderer>();
             if (sr != null && QueenSprite != null) sr.sprite = QueenSprite;
             if (pt != null) pt.TypeName = "Queen";

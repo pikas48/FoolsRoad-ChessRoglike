@@ -280,6 +280,7 @@ public class OpeningSequenceController : MonoBehaviour
         gameController.IsInShopPhase = false;
         gameController.HideUpgradeTooltip(); // Hide upgrade tooltip
         gameController.ResetCommandPointsToBase();
+        gameController.ResetPerBattlePieceTrackers();
         gameController.UpdateCoinUI();
         ProgressTracker.IncrementBattle();
         if (ProgressTracker.BattleCount >= 20) ProgressTracker.UnlockClass(5);
