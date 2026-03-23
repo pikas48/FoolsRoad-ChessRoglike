@@ -43058,7 +43058,7 @@ PrefabInstance:
     - target: {fileID: 4787305989413332693, guid: df14290ec285a5541827783016712656,
         type: 3}
       propertyPath: m_RootOrder
-      value: 31
+      value: 29
       objectReference: {fileID: 0}
     - target: {fileID: 4787305989413332693, guid: df14290ec285a5541827783016712656,
         type: 3}
