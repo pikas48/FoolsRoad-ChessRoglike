@@ -26,7 +26,7 @@ public class SmokeFloatFade : MonoBehaviour
         transform.localPosition = startPosition + new Vector3(xOffset, 0f, 0f);
 
         // Fade in and out
-        float alpha = Mathf.Lerp(minAlpha, 1f, (Mathf.Sin(Time.time * fadeSpeed) + 1f) / 2f);
+        float alpha = Mathf.Lerp(minAlpha, 0.5f, (Mathf.Sin(Time.time * fadeSpeed) + 1f) / 2f);
         Color color = spriteRenderer.color;
         color.a = alpha;
         spriteRenderer.color = color;

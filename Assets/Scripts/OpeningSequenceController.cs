@@ -99,7 +99,7 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("SFX - Page Flip")]
     [SerializeField] private AudioClip[] pageFlipClips;
     [Header("SFX - Start Battle")]
-    [SerializeField] private AudioClip startBattleClip;
+    [SerializeField] private AudioClip[] startBattleClips;
 
     private bool classSelectionLocked = false;
     private Coroutine classSelectFlow;
@@ -655,14 +655,15 @@ public class OpeningSequenceController : MonoBehaviour
     }
     private void PlayStartBattleSfx()
     {
-        if (startBattleClip == null)
+        if (startBattleClips == null || startBattleClips.Length == 0)
             return;
 
         if (UIClickSfx.Instance != null)
         {
             var src = UIClickSfx.Instance.GetComponent<AudioSource>();
             if (src != null)
-                src.PlayOneShot(startBattleClip);
+                foreach (var clip in startBattleClips)
+                    if (clip != null) src.PlayOneShot(clip);
         }
     }
 }
