@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>hunter bishop</size>
 
 
-    Gives abilty to set rooting traps
-    causing the enemy that moved into it unable to move for 1 turn'
+    Gives abilty to set root traps
+    enemy that move on it are unable to move for 1 turn'
