@@ -63,7 +63,7 @@ public class UpgradeChoiceCard : MonoBehaviour
         int cost = isFree ? 0 : Mathf.Max(0, def.cost);
         string msg = cost == 0
             ? $"Upgrade for free?"
-            : $"Train for {cost}";
+            : $"Train for -{cost}";
         if (confirmUI != null)
         {
             confirmUI.Show(

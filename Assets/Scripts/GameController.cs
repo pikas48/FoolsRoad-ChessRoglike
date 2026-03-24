@@ -175,6 +175,7 @@ public class GameController : MonoBehaviour
     #region COMMAND KING - CommandKing ability state
     [Header("CommandKing")] // Inspector header for CommandKing UI
     public int CommandPoints = 3; // Available command points for CommandKing abilities
+    private int maxCommandPoints = 3; // Max command points this turn (base 3 + vizier bonuses)
     public Button OrderButton; // Button to show command options
     public Button AttackButton; // Button for attack command
     public Button DefendButton; // Button for defend command
@@ -1208,7 +1209,8 @@ public class GameController : MonoBehaviour
             else if (n == "VizierUP") vizierUp++;  // upgraded vizier
         }
 
-        CommandPoints = 3 + vizierBase * 2 + vizierUp * 4;
+        maxCommandPoints = 3 + vizierBase * 2 + vizierUp * 4;
+        CommandPoints = maxCommandPoints;
 
         // Clear command-mode flags for a fresh round
         hasUsedCommandThisTurn = false;
@@ -1227,7 +1229,7 @@ public class GameController : MonoBehaviour
         CommandPointsText.gameObject.SetActive(hasCommandKing); // Show/hide UI
 
         if (hasCommandKing)
-            CommandPointsText.text = $"Command: {CommandPoints}";
+            CommandPointsText.text = $"Commands {CommandPoints} /{maxCommandPoints}";
     }
     // Show command order UI and reset command state
     public void ShowOrder()
@@ -1828,7 +1830,7 @@ public class GameController : MonoBehaviour
         {
             BushUsesText.gameObject.SetActive(hasSurv);
             if (hasSurv)
-                BushUsesText.text = $"Bushes: {remainingBushUses}/{maxBushUses}";
+                BushUsesText.text = $"Bushes {remainingBushUses} /{maxBushUses}";
         }
 
         if (SetHidingSpotButton != null)

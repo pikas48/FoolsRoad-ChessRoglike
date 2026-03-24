@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71c1514a6bd24e1e882cebbe1904ce04, type: 3}
   m_Name: ka1 SDF 1
   m_EditorClassIdentifier: 
-  hashCode: -562375766
+  hashCode: 1753113147
   material: {fileID: 9039843132879810013}
-  materialHashCode: -497402038
+  materialHashCode: 1294412603
   m_Version: 1.1.0
   m_SourceFontFileGUID: c7aafe91420f8e946b31df5becaf03ec
   m_SourceFontFile_EditorRef: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec,
     type: 3}
-  m_SourceFontFile: {fileID: 12800000, guid: c7aafe91420f8e946b31df5becaf03ec, type: 3}
-  m_AtlasPopulationMode: 1
+  m_SourceFontFile: {fileID: 0}
+  m_AtlasPopulationMode: 0
   m_FaceInfo:
     m_FaceIndex: 0
     m_FamilyName: Karmatic Arcade
@@ -1699,7 +1699,8 @@ MonoBehaviour:
   m_FontFeatureTable:
     m_GlyphPairAdjustmentRecords: []
   fallbackFontAssets: []
-  m_FallbackFontAssetTable: []
+  m_FallbackFontAssetTable:
+  - {fileID: 11400000, guid: 1a33a93d0d9f1f94abcd30a0e91895a6, type: 2}
   m_CreationSettings:
     sourceFontFileName: 
     sourceFontFileGUID: c7aafe91420f8e946b31df5becaf03ec
@@ -1765,7 +1766,7 @@ Texture2D:
   m_MipsStripped: 0
   m_TextureFormat: 1
   m_MipCount: 1
-  m_IsReadable: 1
+  m_IsReadable: 0
   m_IsPreProcessed: 0
   m_IgnoreMasterTextureLimit: 0
   m_StreamingMipmaps: 0
