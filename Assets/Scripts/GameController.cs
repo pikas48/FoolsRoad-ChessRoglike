@@ -159,6 +159,9 @@ public class GameController : MonoBehaviour
     public TMP_Text TrapUsesText;
     public GameObject RootTrapPrefab;      // small tile marker prefab
     public GameObject KillTrapPrefab;
+    public GameObject DeathrattleMarkerPrefab; // X marker shown on deathrattle-tagged pieces
+    [SerializeField] private float deathrattleMarkerOffsetY = 0.3f;
+    private readonly HashSet<int> deathrattlePieceIds = new HashSet<int>();
     private int remainingTrapUses = 0;
     private int maxTrapUses = 0;
     private bool isTrapPlacementMode = false;
@@ -1085,6 +1088,7 @@ public class GameController : MonoBehaviour
     private void BuildPrefabMap()
     {
         prefabMap = new Dictionary<PieceKind, GameObject>();
+        if (whitePiecePrefabs == null) return;
         foreach (var e in whitePiecePrefabs)
             if (e.prefab != null) prefabMap[e.kind] = e.prefab;
     }
@@ -2917,7 +2921,7 @@ public class GameController : MonoBehaviour
         {
             PlaySfx(PickRandom(sfxCaptureEnemyClips));
             StartCoroutine(PlayLandFXNearArrival(mover, dest));
-            TryQueueDeathrattleOnWhiteCapture(dest, blackBefore, blackAfter);
+            TryQueueDeathrattleOnWhiteCapture(dest, blackBefore, blackAfter, captured);
             QueueDurableRespawnForCapturedBlack(captured);
         }
     }
@@ -4354,6 +4358,7 @@ public class GameController : MonoBehaviour
             CountBasedBlack();
         }
         SnapshotBattleStartHdogs();
+        InitDeathrattlePieces();
         var whiteKing = WhitePieces.transform.Find("White King");
         if (whiteKing != null)
         {
@@ -5132,11 +5137,44 @@ public class GameController : MonoBehaviour
     private bool IsDisarmBattleActive() => HasBoss(BossBattleType.Disarm) && !IsInShopPhase;
     private bool IsMoraleBattleActive() => HasBoss(BossBattleType.Morale) && !IsInShopPhase;
     private bool IsZealotsBattleActive() => HasBoss(BossBattleType.Zealots) && !IsInShopPhase;
-    private void TryQueueDeathrattleOnWhiteCapture(Vector3 destinationWorld, int blackBefore, int blackAfter)
+    private void InitDeathrattlePieces()
+    {
+        deathrattlePieceIds.Clear();
+        if (!IsDeathrattleBattleActive()) return;
+
+        var candidates = BlackPieces.GetComponentsInChildren<PieceController>()
+            .Where(pc => pc.gameObject.activeSelf && !pc.IsKing && !pc.gameObject.name.Contains("King"))
+            .Select(pc => pc.gameObject)
+            .ToList();
+
+        // Fisher-Yates shuffle then pick up to 3
+        for (int i = candidates.Count - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            var tmp = candidates[i];
+            candidates[i] = candidates[j];
+            candidates[j] = tmp;
+        }
+
+        int count = Mathf.Min(3, candidates.Count);
+        for (int i = 0; i < count; i++)
+        {
+            deathrattlePieceIds.Add(candidates[i].GetInstanceID());
+            if (DeathrattleMarkerPrefab != null)
+            {
+                var marker = Instantiate(DeathrattleMarkerPrefab, candidates[i].transform);
+                marker.transform.localPosition = new Vector3(0f, deathrattleMarkerOffsetY, 0f);
+            }
+            DLog.EditorAndDev($"[Deathrattle] Marked piece: {candidates[i].name}");
+        }
+    }
+    private void TryQueueDeathrattleOnWhiteCapture(Vector3 destinationWorld, int blackBefore, int blackAfter, GameObject capturedPiece)
     {
         if (!IsDeathrattleBattleActive()) return;
         bool didCaptureBlack = blackAfter < blackBefore;
         if (!didCaptureBlack) return;
+        if (capturedPiece == null) return;
+        if (!deathrattlePieceIds.Contains(capturedPiece.GetInstanceID())) return;
         StartCoroutine(DeathrattleKillCapturer_Co(destinationWorld));
     }
     private IEnumerator DeathrattleKillCapturer_Co(Vector3 destinationWorld)
@@ -6094,6 +6132,7 @@ public class GameController : MonoBehaviour
         RecomputeVetUses(true);
         RecomputeReleaseUses(refill: true);
         ShowFirstOrderHub();
+        deathrattlePieceIds.Clear();
         IsInShopPhase = false;
         if (shopAreaVisual) shopAreaVisual.SetActive(false);
         if (shopTabButton) shopTabButton.gameObject.SetActive(false);

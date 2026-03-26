@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets/Scenes/tests -type f -name *.cs)",
+      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir -type f -name *Test*.cs -o -name *test*.cs)",
+      "Bash(sed \"s/.*Contains\\(\"\"//\")",
+      "Bash(sed 's/\"\"\"\"\\).*//')",
+      "Bash(grep -E \"\\\\.cs$|^d\")",
+      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets/Prefabs -type f -name *.prefab)"
+    ]
+  }
+}

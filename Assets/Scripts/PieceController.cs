@@ -611,7 +611,7 @@ public class PieceController : MonoBehaviour
     {
         bool isValid = false;
         encounteredEnemy = GetPieceOnPosition(newPosition.x, newPosition.y);
-        if (IsRooted)
+        if (IsRooted && !IsKing)
         {
             encounteredEnemy = null;
             return false;
