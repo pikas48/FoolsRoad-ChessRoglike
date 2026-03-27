@@ -1,4 +1,4 @@
-/*// Movement rule tests for FoolsRoad (Unity chess roguelike).
+// Movement rule tests for FoolsRoad (Unity chess roguelike).
 // These are EditMode tests: no Play-mode lifecycle, no UI, no audio, no AI.
 // ValidateMovement is called directly on PieceController instances.
 //
@@ -33,15 +33,27 @@ public class MovementTests
         new Vector3(file + ChessUtils.MinCoord, rank + ChessUtils.MinCoord, 0f);
 
     /// <summary>
-    /// Creates a piece GameObject, tags it, positions it on the board, then
-    /// adds PieceController (which parents it to the correct container via Awake).
+    /// Creates a piece GameObject, tags it, positions it, and manually wires
+    /// all PieceController fields. Awake() does NOT fire in EditMode tests,
+    /// so every required reference must be set explicitly here.
     /// </summary>
     GameObject MakePiece(string pieceName, string tag, int file, int rank)
     {
         var go = new GameObject(pieceName);
         go.tag = tag;
         go.transform.position = Sq(file, rank);
-        go.AddComponent<PieceController>(); // Awake parents it to White/BlackPieces
+
+        var pc = go.AddComponent<PieceController>();
+        // Awake() does not run in EditMode — wire refs manually.
+        pc.GameController = _gc;
+        pc.WhitePieces    = _whitePiecesGO;
+        pc.BlackPieces    = _blackPiecesGO;
+
+        // Parent into the correct container so GetPieceOnPosition can find it.
+        go.transform.SetParent(
+            (tag == "White" ? _whitePiecesGO : _blackPiecesGO).transform,
+            worldPositionStays: true);
+
         return go;
     }
 
@@ -70,11 +82,10 @@ public class MovementTests
     [SetUp]
     public void SetUp()
     {
-        // 1. GameController must exist before any PieceController.Awake() runs
         _gcGO = new GameObject("GameController");
         _gc = _gcGO.AddComponent<GameController>();
 
-        // 2. Create piece containers and wire them up
+        // Create piece containers and wire them up.
         _whitePiecesGO = new GameObject("WhitePieces");
         _blackPiecesGO = new GameObject("BlackPieces");
         _gc.WhitePieces = _whitePiecesGO;
@@ -932,4 +943,3 @@ public class MovementTests
             "Castling requires a Rook at the corner, not just any piece");
     }
 }
-*/

@@ -1,0 +1,19 @@
+{
+    "name": "FoolsRoad.Game",
+    "references": [
+        "Unity.TextMeshPro",
+        "Cinemachine",
+        "UnityEngine.Purchasing",
+        "UnityEngine.UI",
+        "UnityEngine.Advertisements"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
