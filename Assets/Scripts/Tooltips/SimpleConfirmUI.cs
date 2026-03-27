@@ -19,6 +19,8 @@ public class SimpleConfirmUI : MonoBehaviour
         onYes = yes; onNo = no;
         if (messageText) messageText.text = message;
         gameObject.SetActive(true);
+        if (!gameObject.activeSelf)   // Awake() may deactivate on first call
+            gameObject.SetActive(true);
 
         yesButton.onClick.RemoveAllListeners();
         noButton.onClick.RemoveAllListeners();
