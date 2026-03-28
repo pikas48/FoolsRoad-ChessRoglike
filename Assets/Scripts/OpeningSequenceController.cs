@@ -20,7 +20,8 @@ public class OpeningSequenceController : MonoBehaviour
     public float camBlendDuration = 2f; // Camera blend duration
 
     [Header("Roadmap Display")]
-    public float roadmapDisplayTime = 2.3f; // How long roadmap is shown
+    public float roadmapDisplayTime = 2.3f; // How long roadmap is shown (middle chapters)
+    public float roadmapDisplayTimeLong = 4f; // How long roadmap is shown (first & last chapter of each act)
     public TextMeshProUGUI roadmapText; // Roadmap text UI
     public GameObject roadMapObject; // Roadmap UI object
 
@@ -419,9 +420,14 @@ public class OpeningSequenceController : MonoBehaviour
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend        
     }
+    float GetRoadmapDisplayTime()
+    {
+        int pos = ProgressTracker.BattleCount % 5; // 0 = first, 4 = last of act
+        return (pos == 0 || pos == 4) ? roadmapDisplayTimeLong : roadmapDisplayTime;
+    }
     IEnumerator BackToFlip()
     {
-        yield return new WaitForSeconds(camBlendDuration); // Wait for camera blend
+        yield return new WaitForSeconds(GetRoadmapDisplayTime()); // Wait for roadmap display
         revburn2Animator.gameObject.SetActive(true);
         revburn2Animator.SetTrigger("reverseBurn2");
         yield return new WaitForSeconds(0.5f);
@@ -448,7 +454,7 @@ public class OpeningSequenceController : MonoBehaviour
         gameController.SyncEngineNow();
         stampAnimator.gameObject.SetActive(false); // Hide stamp animator
 
-        yield return new WaitForSeconds(roadmapDisplayTime); // Wait for roadmap display
+        yield return new WaitForSeconds(GetRoadmapDisplayTime()); // Wait for roadmap display
         bookAnimator.SetTrigger("Flip"); // Play book flip animation
         PlayPageFlipSfx();
 
@@ -508,7 +514,7 @@ public class OpeningSequenceController : MonoBehaviour
         fadeOverlay.color = color; // Apply color
         fadeOverlay.gameObject.SetActive(false); // Hide overlay
     }
-    static readonly string Marker = "~~~";
+    static readonly string Marker = "~";
     void HighlightRoadmapRow()
     {
         int bc = ProgressTracker.BattleCount; // 0-based

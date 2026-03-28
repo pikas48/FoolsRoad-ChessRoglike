@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8d539fd88ae076408dded70c5a8bf29, type: 3}
   m_Name: UPHdogP
   m_EditorClassIdentifier: 
-  Keyword: UPHdogP
+  Keyword: UPHdogPawn
   Sprite: {fileID: 0}
   Description: '<size=1>Doggo Pawn +</size>
 

@@ -7,7 +7,6 @@ using UnityEngine.UI; // For UI components
 using System.Text; // For StringBuilder and text operations
 using TMPro; // For TextMeshPro UI components
 using static UnityEngine.GraphicsBuffer; // Static import for GraphicsBuffer
-using UnityEngine.Purchasing; // For in-app purchases (if used)
 using System.Runtime.Serialization.Formatters;
 using System.Net.NetworkInformation; // For serialization
 
@@ -5018,6 +5017,10 @@ public class GameController : MonoBehaviour
         Zealots
     }
     [SerializeField] private bool enableBossBattles = true;
+    [Tooltip("Background sprite prefab instantiated as a child of each zealot bishop during the Zealots boss battle")]
+    [SerializeField] private GameObject zealotBishopBackgroundPrefab;
+    [Tooltip("Local Y offset of the background prefab relative to the bishop (positive = above)")]
+    [SerializeField] private float zealotBishopBackgroundOffsetY = 0f;
     private readonly List<BossBattleType> activeBossBattles = new List<BossBattleType>();
     private bool HasBoss(BossBattleType boss) => activeBossBattles.Contains(boss);
     private bool AnyBossActive() => activeBossBattles.Count > 0 && !IsInShopPhase;
@@ -5728,12 +5731,13 @@ public class GameController : MonoBehaviour
             go.tag = "Black";
             go.name = bishopPrefab.name; // keep it "regular bishop" name
             go.SetActive(true);
+            AttachZealotBishopBackground(go);
             placedBishops++;
         }
         int valueUsedByBishops = placedBishops * bishopValue;
         int remainingValue = Mathf.Max(0, totalTarget - valueUsedByBishops);
         EnsurePieceControllerRefsAssigned();
-        FillBlackPiecesToValue(remainingValue, excludeTypeName: null);
+        FillBlackPiecesToValue(remainingValue, excludeTypeName: "Bishop");
         EnsurePieceControllerRefsAssigned();
         DLog.EditorAndDev($"[Zealots] Setup: {placedBishops} bishops + filled to target {totalTarget} (remaining {remainingValue}).");
     }
@@ -5851,6 +5855,12 @@ public class GameController : MonoBehaviour
         var r6 = GetEmptySquaresOnRank(6);
         if (r6.Count > 0) { square = r6[Random.Range(0, r6.Count)]; return true; }
         return false;
+    }
+    private void AttachZealotBishopBackground(GameObject bishop)
+    {
+        if (zealotBishopBackgroundPrefab == null || bishop == null) return;
+        var bg = Instantiate(zealotBishopBackgroundPrefab, bishop.transform.position, Quaternion.identity, bishop.transform);
+        bg.transform.localPosition = new Vector3(0f, zealotBishopBackgroundOffsetY, 0f);
     }
     #endregion
     ///////////////

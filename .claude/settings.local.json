@@ -6,7 +6,8 @@
       "Bash(sed \"s/.*Contains\\(\"\"//\")",
       "Bash(sed 's/\"\"\"\"\\).*//')",
       "Bash(grep -E \"\\\\.cs$|^d\")",
-      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets/Prefabs -type f -name *.prefab)"
+      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets/Prefabs -type f -name *.prefab)",
+      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets -type f -name *.cs)"
     ]
   }
 }
