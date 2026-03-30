@@ -1786,7 +1786,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -3
   m_Sprite: {fileID: 21300000, guid: 9a0e416acb19adf4fa48da0e25928723, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.07450981}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.13725491}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -4760,7 +4760,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -3
   m_Sprite: {fileID: 21300000, guid: 2181749252bd7084fba171a95c9d5ff7, type: 3}
-  m_Color: {r: 1, g: 0.85706836, b: 0.5415094, a: 0.09019608}
+  m_Color: {r: 1, g: 0.85706836, b: 0.5415094, a: 0.18431373}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -18118,8 +18118,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4288659923
-  m_fontColor: {r: 0.82641506, g: 0.7557207, b: 0.6221502, a: 1}
+    rgba: 4285894556
+  m_fontColor: {r: 0.6132076, g: 0.56014156, b: 0.45990568, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -41560,9 +41560,9 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -2
   m_Sprite: {fileID: 21300000, guid: 9b992d45edfcd8a42a6a9226ed248752, type: 3}
-  m_Color: {r: 1, g: 0.7355565, b: 0.3226415, a: 0.05490196}
+  m_Color: {r: 1, g: 0.7355565, b: 0.3226415, a: 0.14901961}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -44505,7 +44505,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: -2
   m_Sprite: {fileID: 21300000, guid: 6bc9962334225bb4592675633e939f94, type: 3}
-  m_Color: {r: 1, g: 0.85513073, b: 0.435849, a: 0.07450981}
+  m_Color: {r: 1, g: 0.9411765, b: 0.7764706, a: 0.14117648}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
