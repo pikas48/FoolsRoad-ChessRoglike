@@ -4034,7 +4034,7 @@ public class GameController : MonoBehaviour
         }
 
         forfeitConfirmUI.Show(
-            "are you sure you cant win?",
+            "Want to forfeit?",
             yes: () =>
             {
                 backtomenufromsequence();
@@ -5978,12 +5978,12 @@ public class GameController : MonoBehaviour
               // color: green for gain, red for insufficient cost, otherwise normal
             coinText.color = (_coinPreviewDelta > 0)
             ? gainCoinColor
-            : (_coinPreviewInsufficient ? insufficientCoinColor : Color.white);
+            : (_coinPreviewInsufficient ? insufficientCoinColor : Color.black);
         }
         else
         {
             coinText.text = current.ToString();
-            coinText.color = Color.white;
+            coinText.color = Color.black;
         }
 
         if (!IsInShopPhase)
@@ -5999,12 +5999,12 @@ public class GameController : MonoBehaviour
             coinText.text = $"Spoils {ProgressTracker.Coins} ({sign}{_coinPreviewDelta})";
             coinText.color = (_coinPreviewDelta > 0)
             ? gainCoinColor
-            : (_coinPreviewInsufficient ? insufficientCoinColor : Color.white);
+            : (_coinPreviewInsufficient ? insufficientCoinColor : Color.black);
         }
         else
         {
             coinText.text = $"Spoils {ProgressTracker.Coins}";
-            coinText.color = Color.white;
+            coinText.color = Color.black;
         }
     }
     public void ShowCoinPreview(int delta, bool insufficient = false)
@@ -6219,7 +6219,9 @@ public class GameController : MonoBehaviour
         }
         _shopBusy = false;
         if (rerollButton) rerollButton.interactable = true;
-        SaveSystem.SaveGame(this);
+        int bc = ProgressTracker.BattleCount;
+        if (bc == 4 || bc == 9 || bc == 14 || bc == 19 || bc == 29)
+            SaveSystem.SaveGame(this);
     }
     ShopPieceEntry GetRandomShopPiece()
     {        
