@@ -98,7 +98,7 @@ public class Cat : MonoBehaviour
     private static readonly int AnimAngry = Animator.StringToHash("CatAngry");
     private static readonly int AnimHeld  = Animator.StringToHash("CatHeld");
 
-    void Start()
+    void Awake()
     {
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
@@ -407,7 +407,7 @@ public class Cat : MonoBehaviour
     void EnterFallingSprite()
     {
         if (risingSprite == null && fallingSprite == null) return;
-        animator.enabled = false;
+        if (animator != null) animator.enabled = false;
     }
 
     void ExitFallingSprite()
@@ -416,7 +416,7 @@ public class Cat : MonoBehaviour
         Vector3 euler = transform.eulerAngles;
         euler.z = 0f;
         transform.eulerAngles = euler;
-        animator.enabled = true;
+        if (animator != null) animator.enabled = true;
     }
 
     void ApplyScale()

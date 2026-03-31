@@ -21386,7 +21386,7 @@ MonoBehaviour:
   petCooldown: 0.3
   repositionSpeed: 8
   holdOffsetX: 0
-  holdOffsetY: 0.25
+  holdOffsetY: -0.25
   risingSprite: {fileID: 2126062679, guid: 917eb289c01c7c44c94bd4d5df3cac6e, type: 3}
   fallingSprite: {fileID: 1340468724, guid: 917eb289c01c7c44c94bd4d5df3cac6e, type: 3}
   riseRotationSpeed: 500
