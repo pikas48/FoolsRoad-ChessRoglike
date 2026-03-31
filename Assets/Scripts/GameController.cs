@@ -361,10 +361,11 @@ public class GameController : MonoBehaviour
     }
     private bool ShouldShowTurnCounter()
     {
+        if (IsDurableBattleActive()) return false;
         return ProgressTracker.BattleCount == 4 ||
             ProgressTracker.BattleCount == 9 ||
-            ProgressTracker.BattleCount == 19 ||
-            ProgressTracker.BattleCount == 29;
+            ProgressTracker.BattleCount == 14 ||
+            ProgressTracker.BattleCount == 19;
     }
     #endregion
     ///////////////
@@ -3929,11 +3930,11 @@ public class GameController : MonoBehaviour
         ProgressTracker.Coins += MateReward;
         if (!WhiteTurn)
         {
-            if (ProgressTracker.BattleCount < 29)
+            if (ProgressTracker.BattleCount < 19)
             {
-                openingSequenceController.OnGoToShopClicked();                
+                openingSequenceController.OnGoToShopClicked();
             }
-            if (ProgressTracker.BattleCount >= 29)
+            if (ProgressTracker.BattleCount >= 19)
             {
                 if (WinBanner != null) WinBanner.SetActive(true);
                 musicDirector?.EnterWin();
@@ -3955,11 +3956,11 @@ public class GameController : MonoBehaviour
 
         if (whiteWins)
         {
-            if (ProgressTracker.BattleCount < 29)
+            if (ProgressTracker.BattleCount < 19)
             {
-                openingSequenceController.OnGoToShopClicked();                
+                openingSequenceController.OnGoToShopClicked();
             }
-            if(ProgressTracker.BattleCount >= 29)
+            if(ProgressTracker.BattleCount >= 19)
             {
                 if (WinBanner != null) WinBanner.SetActive(true);
                 musicDirector?.EnterWin();
@@ -3979,11 +3980,11 @@ public class GameController : MonoBehaviour
     {
         if (WhiteTurn)
         {
-            if (ProgressTracker.BattleCount < 29)
+            if (ProgressTracker.BattleCount < 19)
             {
-                openingSequenceController.OnGoToShopClicked();                
+                openingSequenceController.OnGoToShopClicked();
             }
-            if(ProgressTracker.BattleCount >= 29)
+            if(ProgressTracker.BattleCount >= 19)
             {
                 if (WinBanner != null) WinBanner.SetActive(true);
                 musicDirector?.EnterWin();
@@ -4098,6 +4099,8 @@ public class GameController : MonoBehaviour
         TryUnlockWinAchievements();
         IsInShopPhase = true;
         activeBossBattles.Clear();
+        durableQueue.Clear();
+        RefreshDurableBench();
         if(ProgressTracker.BattleCount == 15)
         {
             ShowThirdRankUnlockedPopup();
@@ -5003,6 +5006,8 @@ public class GameController : MonoBehaviour
     [SerializeField] private Vector3 bossPopupOffset = new Vector3(0f, 0.5f, -0.5f);
     [SerializeField] private float bossPopupLifetime = 2f;
     [SerializeField] private float bossPopupRiseSpeed = 0.45f;
+    [Tooltip("World-space bench UI that displays queued Durable pieces and their comeback countdowns")]
+    [SerializeField] private DurableBenchUI durableBenchUI;
     private int aiMovesRemainingThisBlackTurn = 0;
     public enum BossBattleType
     {
@@ -5082,7 +5087,7 @@ public class GameController : MonoBehaviour
 
             return;
         }
-        int picksNeeded = (battleCount == 29) ? 2 : 1;
+        int picksNeeded = (battleCount == 19) ? 2 : 1;
         picksNeeded = Mathf.Clamp(picksNeeded, 1, pool.Count);
 
         // pick distinct bosses
@@ -5113,12 +5118,12 @@ public class GameController : MonoBehaviour
                 return new List<BossBattleType> { BossBattleType.Bandits, BossBattleType.Tempo, BossBattleType.Deathrattle };
 
             case 9:
-                return new List<BossBattleType> { BossBattleType.Disarm, BossBattleType.Zerg, BossBattleType.Durable };
+                return new List<BossBattleType> { /*BossBattleType.Disarm, BossBattleType.Zerg,*/ BossBattleType.Durable };
 
-            case 19:
+            case 14:
                 return new List<BossBattleType> { BossBattleType.Morale, BossBattleType.Zealots };
 
-            case 29:
+            case 19:
                 return new List<BossBattleType>
                 {
                     BossBattleType.Bandits,
@@ -5204,8 +5209,8 @@ public class GameController : MonoBehaviour
     {
         if (!IsBanditsBattleActive()) return;
         if (WhiteTurn) return;
-        if (turnCounter < 5) return;
-        if (turnCounter % 5 != 0) return;
+        if (turnCounter < 8) return;
+        if (turnCounter % 8 != 0) return;
         bool spawned = SpawnBanditPieceRank7Or8_NoCheckOnWhiteKing();
         if (spawned)
         {
@@ -5429,6 +5434,7 @@ public class GameController : MonoBehaviour
         public GameObject pieceRef;   // if the captured object still exists (likely SetActive(false))
         public string prefabKey;      // fallback key if pieceRef is destroyed later
         public int dueWhiteTurn;      // turnCounter value when it should return
+        public Sprite cachedSprite;   // captured at queue time; pieceRef may be destroyed later
     }
     private readonly List<DurableRespawnEntry> durableQueue = new List<DurableRespawnEntry>();
     private void QueueDurableRespawnForCapturedBlack(GameObject capturedBlackPiece)
@@ -5440,15 +5446,17 @@ public class GameController : MonoBehaviour
         bool isKing = (pc != null && pc.IsKing) || capturedBlackPiece.name.Contains("King");
         if (isKing) return;
         int delay = Random.Range(5, 10); // 5..9 inclusive
-        int due = turnCounter + delay;   
+        int due = turnCounter + delay;
         ShowBossPopupText($"{delay}", capturedBlackPiece.transform.position, Board.transform);
         durableQueue.Add(new DurableRespawnEntry
         {
             pieceRef = capturedBlackPiece,
             prefabKey = CleanName(capturedBlackPiece.name),
-            dueWhiteTurn = due
+            dueWhiteTurn = due,
+            cachedSprite = capturedBlackPiece.GetComponent<SpriteRenderer>()?.sprite
         });
         DLog.EditorAndDev($"[Durable] Queued {capturedBlackPiece.name} to return on white turn {due} (delay {delay}).");
+        RefreshDurableBench();
     }
     private void ProcessDurableRespawnsIfAny()
     {
@@ -5474,6 +5482,28 @@ public class GameController : MonoBehaviour
                 DLog.EditorAndDev($"[Durable] No space to respawn {e.prefabKey}. Delaying to white turn {e.dueWhiteTurn}.");
             }
         }
+        RefreshDurableBench();
+    }
+    private void RefreshDurableBench()
+    {
+        if (durableBenchUI == null) return;
+        if (!IsDurableBattleActive())
+        {
+            durableBenchUI.Refresh(null);
+            return;
+        }
+        var slots = new List<DurableBenchUI.SlotData>();
+        foreach (var e in durableQueue)
+        {
+            if (e == null) continue;
+            Sprite spr = e.cachedSprite;
+            slots.Add(new DurableBenchUI.SlotData
+            {
+                sprite = spr,
+                turnsLeft = Mathf.Max(0, e.dueWhiteTurn - turnCounter)
+            });
+        }
+        durableBenchUI.Refresh(slots);
     }
     private bool TryRespawnDurableEntry(DurableRespawnEntry e)
     {
@@ -6220,7 +6250,7 @@ public class GameController : MonoBehaviour
         _shopBusy = false;
         if (rerollButton) rerollButton.interactable = true;
         int bc = ProgressTracker.BattleCount;
-        if (bc == 4 || bc == 9 || bc == 14 || bc == 19 || bc == 29)
+        if (bc == 4 || bc == 9 || bc == 14 || bc == 19)
             SaveSystem.SaveGame(this);
     }
     ShopPieceEntry GetRandomShopPiece()
