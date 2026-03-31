@@ -63,6 +63,7 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("Battle Start")]
     public Button startBattleButton; // Start battle button
     public GameObject boardObject; // Board sprite object
+    public Cat cat;
 
     [Header("Burn Anim")]
     public Animator fadeEffectAnimator; // Animator for fade effect
@@ -230,6 +231,7 @@ public class OpeningSequenceController : MonoBehaviour
     public void OnStartBattleClicked()
     {
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
+        cat?.ShowAtBattleY();
         GameController gc = FindObjectOfType<GameController>();
         if (gc != null) gc.SyncVariantAfterClassSelection();
 
@@ -274,6 +276,7 @@ public class OpeningSequenceController : MonoBehaviour
     public void OnNextBattleClicked()
     {
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
+        cat?.HideForTransition();
         
         SimpleConfirmUI.Hide();
         gameController.ClearUpgradeSelectionHighlight(); // Clear upgrade selection highlights
