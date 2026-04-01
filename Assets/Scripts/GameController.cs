@@ -4401,6 +4401,7 @@ public class GameController : MonoBehaviour
         int battleCount = ProgressTracker.BattleCount;
         SelectBossBattleIfNeeded(battleCount);
         int targetValue = GetTargetValue(battleCount);
+        if (HasBoss(BossBattleType.Durable)) targetValue = 14;
 
         float min = ChessUtils.MinCoord;
         var allSquares = Board.transform.Cast<Transform>().Select(t => t.position).ToList();
