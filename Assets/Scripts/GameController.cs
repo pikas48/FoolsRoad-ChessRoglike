@@ -5118,7 +5118,7 @@ public class GameController : MonoBehaviour
                 return new List<BossBattleType> { BossBattleType.Bandits, BossBattleType.Tempo, BossBattleType.Deathrattle };
 
             case 9:
-                return new List<BossBattleType> { /*BossBattleType.Disarm, BossBattleType.Zerg,*/ BossBattleType.Durable };
+                return new List<BossBattleType> { BossBattleType.Disarm, BossBattleType.Zerg, BossBattleType.Durable };
 
             case 14:
                 return new List<BossBattleType> { BossBattleType.Morale, BossBattleType.Zealots };
