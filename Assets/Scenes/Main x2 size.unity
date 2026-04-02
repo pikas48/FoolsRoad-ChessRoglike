@@ -496,7 +496,7 @@ MonoBehaviour:
   showAIToggle: 1
   aiTogglePos: {x: 10, y: 36}
   classCountOverride: -1
-  unlockToggles: 000001000001
+  unlockToggles: 010101010101
   unlockNames:
   - CommandKing
   - SurvKing
