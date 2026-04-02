@@ -361,13 +361,13 @@ public class BossInfoIMGUI : MonoBehaviour
         switch (boss)
         {
             case GameController.BossBattleType.Bandits:
-                return "Every 5 turns Black spawns a random piece... Wonder where they come from....";
+                return "They just never end. Every 8 turns Black spawns a random piece...";
             case GameController.BossBattleType.Tempo:
                 return "Black has happy feet. Every 5th turn Black plays twice.";
             case GameController.BossBattleType.Deathrattle:
                 return "they wont go down alone. when you capture the capturer is also destroyed.";
             case GameController.BossBattleType.Disarm:
-                return "your soldiers feels dizzy. Every 3 turns one random piece loose its gear.";
+                return "your soldiers feels dizzy. Every 3 turns one random piece loose its speciality.";
             case GameController.BossBattleType.Durable:
                 return "they wont die easy. Captured pieces return to battle in 5 to 9 turns after being captured.";
             case GameController.BossBattleType.Morale:
