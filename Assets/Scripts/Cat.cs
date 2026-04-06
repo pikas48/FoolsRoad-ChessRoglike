@@ -31,6 +31,10 @@ public class Cat : MonoBehaviour
     [Tooltip("Speed (units/s) used for phase-change repositioning")]
     public float repositionSpeed = 8f;
 
+    [Header("Sleep")]
+    [Tooltip("How many units to shift the cat downward during the sleep animation (positive = lower)")]
+    public float sleepYOffset = 0f;
+
     [Header("Hold Offset")]
     [Tooltip("X offset of cat relative to mouse while held")]
     public float holdOffsetX = 0f;
@@ -129,7 +133,7 @@ public class Cat : MonoBehaviour
                 petCount = 0;
         }
 
-        // Phase change → slide to -12.3 when entering shop
+        // Phase change → slide to -12.2 when entering shop
         // (shop → battle is handled explicitly via ShowAtBattleY)
         bool shopPhase = gameController != null && gameController.IsInShopPhase;
         if (shopPhase != lastShopPhase)
@@ -375,6 +379,7 @@ public class Cat : MonoBehaviour
         if (currentState == CatState.Walk)
             moveDirection = Random.value < 0.5f ? -1 : 1;
 
+        isRepositioning = true;
         PlayAnimation();
     }
 
@@ -402,7 +407,14 @@ public class Cat : MonoBehaviour
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    float GroundY => (gameController != null && gameController.IsInShopPhase) ? -12.3f : -5.56f;
+    float GroundY
+    {
+        get
+        {
+            float baseY = (gameController != null && gameController.IsInShopPhase) ? -12.2f : -5.45f;
+            return baseY - (currentState == CatState.Sleep ? sleepYOffset : 0f);
+        }
+    }
 
     void EnterFallingSprite()
     {
@@ -452,7 +464,7 @@ public class Cat : MonoBehaviour
         throwVelocity = Vector2.zero;
         isRepositioning = false;
         Vector3 pos = transform.position;
-        pos.y = -5.56f;
+        pos.y = -5.45f;
         transform.position = pos;
         lastShopPhase = false;
         gameObject.SetActive(true);

@@ -4101,7 +4101,7 @@ public class GameController : MonoBehaviour
         activeBossBattles.Clear();
         durableQueue.Clear();
         RefreshDurableBench();
-        if(ProgressTracker.BattleCount == 15)
+        if(ProgressTracker.BattleCount == 14)
         {
             ShowThirdRankUnlockedPopup();
         }
@@ -4426,7 +4426,7 @@ public class GameController : MonoBehaviour
         }
         if (HasBoss(BossBattleType.Zealots))
         {
-            SetupZealotsBlack(rank6, rank7, rank8, kingHome, targetValueOverride: 50, zealotBishops: 6);
+            SetupZealotsBlack(rank6, rank7, rank8, kingHome, targetValueOverride: 36, zealotBishops: 6);
             return;
         }
         var blackSquares = new List<Vector3>();
@@ -6859,7 +6859,7 @@ public class GameController : MonoBehaviour
     }
     public int GetShopPlacementRankLimit()
     {
-        return (ProgressTracker.BattleCount >= 15) ? 3 : 2;
+        return (ProgressTracker.BattleCount >= 14) ? 3 : 2;
     }
     #endregion
 }
