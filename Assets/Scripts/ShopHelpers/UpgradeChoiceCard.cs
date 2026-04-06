@@ -43,6 +43,14 @@ public class UpgradeChoiceCard : MonoBehaviour
     void OnMouseDown()
     {
         if (gc == null || def == null) return;
+        // Ignore clicks that are over a UI element (e.g. the confirm dialog Yes button)
+        // so the physics raycast doesn't also fire when the player is clicking UI.
+        if (UnityEngine.EventSystems.EventSystem.current != null &&
+            UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+            return;
+        // Don't re-show the dialog if one is already open (prevents swapping the pending
+        // action mid-frame when two cards' hitboxes overlap the confirm buttons).
+        if (confirmUI != null && confirmUI.gameObject.activeSelf) return;
         // Resolve (or re-resolve) the target at click time fixes forced-king cards after combat
         targetPiece = ResolveTargetPiece();
         if (targetPiece == null)
