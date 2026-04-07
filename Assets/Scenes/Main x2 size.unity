@@ -925,14 +925,14 @@ MonoBehaviour:
   m_text: Upgrade to AmbushP for 2 Spoils?
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 37fe5578fb205be4f8d6c1f43387fab1, type: 2}
-  m_sharedMaterial: {fileID: -363342398835845643, guid: 1a33a93d0d9f1f94abcd30a0e91895a6,
+  m_sharedMaterial: {fileID: 9039843132879810013, guid: 37fe5578fb205be4f8d6c1f43387fab1,
     type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4278190080
   m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -3538,8 +3538,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -9.458, y: -10.395002}
-  m_SizeDelta: {x: 150, y: 100}
+  m_AnchoredPosition: {x: -9.458, y: -9.329}
+  m_SizeDelta: {x: 150, y: 78.679}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &184891215
 MonoBehaviour:
@@ -5624,8 +5624,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -7.13, y: -1.96}
-  m_SizeDelta: {x: 255.6436, y: 116.8982}
+  m_AnchoredPosition: {x: -7.13, y: -2.122}
+  m_SizeDelta: {x: 255.6436, y: 87.7227}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &272415948
 MonoBehaviour:
@@ -5686,7 +5686,7 @@ MonoBehaviour:
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_RaycastPadding: {x: 0, y: 10, z: 0, w: 10}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
@@ -37857,8 +37857,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 7.9, y: -10.63}
-  m_SizeDelta: {x: 150, y: 100}
+  m_AnchoredPosition: {x: 7.9, y: -9.452}
+  m_SizeDelta: {x: 150, y: 76.435}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1766807039
 MonoBehaviour:
