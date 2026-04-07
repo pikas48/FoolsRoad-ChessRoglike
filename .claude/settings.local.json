@@ -7,7 +7,9 @@
       "Bash(sed 's/\"\"\"\"\\).*//')",
       "Bash(grep -E \"\\\\.cs$|^d\")",
       "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets/Prefabs -type f -name *.prefab)",
-      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets -type f -name *.cs)"
+      "Bash(find /c/Users/yunus/Desktop/Git/ChsHazir/Assets -type f -name *.cs)",
+      "Bash(grep -n \"^[[:space:]]*//[[:space:]]*\" \"c:\\\\Users\\\\yunus\\\\Desktop\\\\Git\\\\ChsHazir/Assets/Scripts/GameController.cs\")",
+      "Bash(wc -l \"c:\\\\Users\\\\yunus\\\\Desktop\\\\Git\\\\ChsHazir/Assets/Scripts\"/*.cs)"
     ]
   }
 }
