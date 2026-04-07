@@ -139,10 +139,6 @@ public class PieceController : MonoBehaviour
             transform.position = newPosition;
             return true;
         }
-        if (this.name.Contains("WardK"))
-        {
-            ApplyWardKShield(newPosition);
-        }
         // validate move (or castle)…
         if (force || castling || ValidateMovement(oldPosition, newPosition, out encounteredEnemy))
         {
@@ -313,6 +309,8 @@ public class PieceController : MonoBehaviour
             }
             // ——— Start the actual move animation ———
             moved = true;
+            if (this.name.Contains("WardK"))
+                ApplyWardKShield(newPosition);
             //Assassin Pawn move counter (base reveals after 3 moves)
             if (name.Contains("AssaP")) // ForceInstantMove moves shouldn't count as "real turns"
             {
