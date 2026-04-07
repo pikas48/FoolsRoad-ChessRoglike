@@ -48,9 +48,6 @@ public class UpgradeChoiceCard : MonoBehaviour
         if (UnityEngine.EventSystems.EventSystem.current != null &&
             UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
             return;
-        // Don't re-show the dialog if one is already open (prevents swapping the pending
-        // action mid-frame when two cards' hitboxes overlap the confirm buttons).
-        if (confirmUI != null && confirmUI.gameObject.activeSelf) return;
         // Resolve (or re-resolve) the target at click time fixes forced-king cards after combat
         targetPiece = ResolveTargetPiece();
         if (targetPiece == null)

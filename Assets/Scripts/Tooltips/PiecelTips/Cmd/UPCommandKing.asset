@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>commander +</size>
 
 
-    Cant capture, order actions attack-select
-    a pawn capture adjacent, defend-select a pawn move to any adjacent'
+    Cant capture by itself. gives acces
+    to order actions defend action doesnt require checking enemy anymore'

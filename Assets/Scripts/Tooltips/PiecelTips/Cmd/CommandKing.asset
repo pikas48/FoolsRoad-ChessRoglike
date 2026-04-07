@@ -17,6 +17,5 @@ MonoBehaviour:
   Description: '<size=1>Commander</size>
 
 
-    Cant capture, order actions attack-select
-    pawn to capture, defend-select pawn to block check both works adjacent tiles
-    of king'
+    Cant capture by itself. gives acces
+    to order actions'

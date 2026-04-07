@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>Cage Rook +</size>
 
 
-    Contains 4 doggies that can be placed
-    to empty adjacent tiles with release option(released dogs cant promote)'
+    Contains 2 doggies which can be
+    released with release option'

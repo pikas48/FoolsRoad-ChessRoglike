@@ -17,5 +17,4 @@ MonoBehaviour:
   Description: '<size=1>survival +</size>
 
 
-    sets bushes across the board, friendly
-    pieces are hidden to enemy while inside except enemy king.'
+    gives acces to set hiding bushes'
