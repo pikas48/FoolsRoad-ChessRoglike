@@ -9,6 +9,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Company:** Rowd Entertainment
 - **Unity Packages:** TextMeshPro 3.0.6, Cinemachine 2.10.3, Timeline 1.6.5, Unity Purchasing 4.9.3, Unity Ads 4.4.2
 
+## Technology Stack
+
+- **Engine**: Unity 2021.3.45f2
+- **Language**: C#
+- **Build System**: Unity Build Pipeline
+- **Asset Pipeline**: Unity Asset Import Pipeline
+
+## Engine Version Reference
+
+@docs/engine-reference/unity/VERSION.md
+
 ## Building & Running
 
 This is a Unity project — there are no CLI build/test commands. All development happens through the Unity Editor:
