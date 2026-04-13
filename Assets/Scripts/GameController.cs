@@ -4148,11 +4148,7 @@ public class GameController : MonoBehaviour
                                     && forcedBattle9Pool != null
                                     && forcedBattle9Pool.Count > 0;
 
-        if (isRegularKing && !isForcedUpgradeRound && !isForcedSubclassRound)
-        {
-            SwitchShopMode(ShopMode.Store);
-        }
-        else if (isForcedUpgradeRound || isForcedSubclassRound)
+        if (isForcedUpgradeRound || isForcedSubclassRound)
         {
             // Hide tabs and go straight to Upgrade; GenerateUpgradePieces() will use forcedBattle4Pool
             if (shopTabButton) shopTabButton.gameObject.SetActive(false);
@@ -4163,18 +4159,41 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            if (!HasAnyUpgradeAvailable())
+            // Route map node determines shop type when a route is active.
+            var routeNode = RouteMapManager.CurrentNodeType;
+            if (routeNode == NodeType.Recruit)
             {
-                // No valid upgrades -> hide tabs and go to Store automatically
+                // Recruit node → Store only, no tab choice.
                 if (shopTabButton) shopTabButton.gameObject.SetActive(false);
                 if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
                 SwitchShopMode(ShopMode.Store);
             }
+            else if (routeNode == NodeType.Training)
+            {
+                // Training node → Upgrade only, no tab choice.
+                if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+                if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+                SwitchShopMode(ShopMode.Upgrade);
+                if (rerollButton) rerollButton.gameObject.SetActive(false);
+            }
             else
             {
-                // Upgrades are possible -> let the player choose
-                if (shopTabButton) shopTabButton.gameObject.SetActive(true);
-                if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+                // NormalBattle node (or no route selected yet) → legacy behaviour.
+                if (isRegularKing)
+                {
+                    SwitchShopMode(ShopMode.Store);
+                }
+                else if (!HasAnyUpgradeAvailable())
+                {
+                    if (shopTabButton) shopTabButton.gameObject.SetActive(false);
+                    if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(false);
+                    SwitchShopMode(ShopMode.Store);
+                }
+                else
+                {
+                    if (shopTabButton) shopTabButton.gameObject.SetActive(true);
+                    if (upgradeTabButton) upgradeTabButton.gameObject.SetActive(true);
+                }
             }
         }
     }

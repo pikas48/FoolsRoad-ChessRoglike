@@ -103,6 +103,9 @@ public class OpeningSequenceController : MonoBehaviour
     [Header("SFX - Start Battle")]
     [SerializeField] private AudioClip[] startBattleClips;
 
+    [Header("Route Map")]
+    [SerializeField] private RouteMapUI routeMapUI;
+
     private bool classSelectionLocked = false;
     private Coroutine classSelectFlow;
     #endregion
@@ -148,6 +151,8 @@ public class OpeningSequenceController : MonoBehaviour
         ProgressTracker.ResetBattleCount(); // Reset battle count
         ProgressTracker.Coins = 0;
         gameController.UpdateCoinUI();
+        RouteMapManager.ResetForNewRun();
+        RouteMapManager.BeginNewAct(); // Generate routes for act 1
         musicDirector?.ResetBattlePlaylistForNewRun();
 
         startButton.gameObject.SetActive(false); // Hide start button
@@ -277,31 +282,47 @@ public class OpeningSequenceController : MonoBehaviour
     {
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
         cat?.HideForTransition();
-        
+
         SimpleConfirmUI.Hide();
-        gameController.ClearUpgradeSelectionHighlight(); // Clear upgrade selection highlights
+        gameController.ClearUpgradeSelectionHighlight();
         gameController.ClearUpgradeSlotHighlight();
         gameController.IsInShopPhase = false;
-        gameController.HideUpgradeTooltip(); // Hide upgrade tooltip
+        gameController.HideUpgradeTooltip();
         gameController.ResetCommandPointsToBase();
         gameController.ResetPerBattlePieceTrackers();
         gameController.UpdateCoinUI();
+        RouteMapManager.AdvanceNode();
         ProgressTracker.IncrementBattle();
         if (ProgressTracker.BattleCount >= 20) ProgressTracker.UnlockClass(5);
+        if (ProgressTracker.BattleCount % 5 == 0) RouteMapManager.BeginNewAct();
         UpdateBattleCountDisplay();
-        gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);   // Save new layout        
+        gameController.SaveCurrentWhiteLayout(ProgressTracker.BattleCount);
 
+        if (RouteMapManager.SelectionPending && routeMapUI != null)
+        {
+            // Show route map; defer the book-flip transition until the player confirms.
+            routeMapUI.Show(RouteMapManager.CurrentRoutes, ContinueToBattle);
+        }
+        else
+        {
+            ContinueToBattle();
+        }
+    }
+
+    /// <summary>
+    /// The second half of OnNextBattleClicked — runs immediately when no route
+    /// selection is needed, or is called by RouteMapUI.OnConfirmClicked() after
+    /// the player picks a route.
+    /// </summary>
+    private void ContinueToBattle()
+    {
         StartCoroutine(DelayedHideUI(0.7f));
-
-        ActivateCam(idleCam); // Switch to idle camera
-
-        StartCoroutine(BackToFlip()); // Continue after blend
-        HighlightRoadmapRow(); // Highlight roadmap
-        roadMapObject.SetActive(true); // Show roadmap
-
+        ActivateCam(idleCam);
+        StartCoroutine(BackToFlip());
+        HighlightRoadmapRow();
+        roadMapObject.SetActive(true);
         StartCoroutine(DelayedLoadLayout());
         musicDirector?.LeaveShopToNextBattle();
-
     }
     public void OnContinueClicked()
     {

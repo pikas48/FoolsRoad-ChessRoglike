@@ -36,7 +36,6 @@ public class ClassInfoIMGUI : MonoBehaviour
     [SerializeField] private Color infoWindowTextColor = Color.white;
 
     [SerializeField] private Vector2 infoWindowPadding = new Vector2(16f, 50f);
-    [SerializeField] private float infoLineSpacing = 8f;
     [SerializeField] private Vector2 infoWindowCenterOffset = Vector2.zero;
     [SerializeField] private Vector2 infoWindowTextOffset = Vector2.zero;
 

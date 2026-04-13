@@ -9552,7 +9552,6 @@ MonoBehaviour:
   infoWindowFontStyle: 0
   infoWindowTextColor: {r: 0, g: 0, b: 0, a: 1}
   infoWindowPadding: {x: 85, y: 50}
-  infoLineSpacing: 8
   infoWindowCenterOffset: {x: 0, y: 0}
   infoWindowTextOffset: {x: 0, y: 0}
   showCloseButton: 1
@@ -12388,6 +12387,7 @@ MonoBehaviour:
   startBattleClips:
   - {fileID: 8300000, guid: a95c1fc9ec360a547a0f94449f7962cb, type: 3}
   - {fileID: 8300000, guid: 3fa09bb4afcafc847ac71980dd8d735f, type: 3}
+  routeMapUI: {fileID: 0}
   classSelectRoot: {fileID: 1418899039}
   buttonsParent: {fileID: 11706744}
 --- !u!4 &641214419
@@ -24768,7 +24768,6 @@ MonoBehaviour:
   infoWindowFontStyle: 0
   infoWindowTextColor: {r: 0, g: 0, b: 0, a: 1}
   infoWindowPadding: {x: 95, y: 50}
-  infoLineSpacing: 8
   infoWindowCenterOffset: {x: 0, y: 0}
   infoWindowTextOffset: {x: 0, y: 0}
   showCloseButton: 1
@@ -36399,7 +36398,6 @@ MonoBehaviour:
   infoWindowFontStyle: 0
   infoWindowTextColor: {r: 0, g: 0, b: 0, a: 1}
   infoWindowPadding: {x: 85, y: 50}
-  infoLineSpacing: 8
   infoWindowCenterOffset: {x: 0, y: 0}
   infoWindowTextOffset: {x: 0, y: 0}
   showCloseButton: 1
@@ -40156,7 +40154,6 @@ MonoBehaviour:
   infoWindowFontStyle: 0
   infoWindowTextColor: {r: 0, g: 0, b: 0, a: 1}
   infoWindowPadding: {x: 85, y: 50}
-  infoLineSpacing: 8
   infoWindowCenterOffset: {x: 0, y: 0}
   infoWindowTextOffset: {x: 0, y: 0}
   showCloseButton: 1
@@ -43020,7 +43017,6 @@ MonoBehaviour:
   infoWindowFontStyle: 0
   infoWindowTextColor: {r: 0, g: 0, b: 0, a: 1}
   infoWindowPadding: {x: 85, y: 50}
-  infoLineSpacing: 8
   infoWindowCenterOffset: {x: 0, y: 0}
   infoWindowTextOffset: {x: 0, y: 0}
   showCloseButton: 1
