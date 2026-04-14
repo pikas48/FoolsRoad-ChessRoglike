@@ -10,7 +10,7 @@ public static class RouteMapManager
     // ── Constants ────────────────────────────────────────────────────────────
 
     public const int RouteCount   = 3;
-    public const int PreNodeCount = 4; // nodes before the Boss
+    public const int PreNodeCount = 8; // 4×(NB+Shop) before the Boss
 
     // ── Runtime state ────────────────────────────────────────────────────────
 

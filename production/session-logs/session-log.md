@@ -125,3 +125,82 @@ Assets/Scripts/Progress/SaveSystem.cs
 production/session-logs/session-log.md
 ---
 
+## Session End: 20260414_163305
+### Uncommitted Changes
+Assets/Scripts/RouteMap/RouteMapUI.cs
+---
+
+## Session End: 20260414_163816
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_164728
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_165748
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_171448
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/Route.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_172954
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/Route.cs
+Assets/Scripts/RouteMap/RouteMapManager.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_174105
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/Route.cs
+Assets/Scripts/RouteMap/RouteMapManager.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_174710
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/Route.cs
+Assets/Scripts/RouteMap/RouteMapManager.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_175234
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/Route.cs
+Assets/Scripts/RouteMap/RouteMapManager.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260414_175724
+### Uncommitted Changes
+Assets/Scripts/OpeningSequenceController.cs
+Assets/Scripts/RouteMap/Route.cs
+Assets/Scripts/RouteMap/RouteMapManager.cs
+Assets/Scripts/RouteMap/RouteMapUI.cs
+production/session-logs/session-log.md
+---
+
