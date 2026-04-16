@@ -14,7 +14,6 @@ public class SaveGameData
     public List<string> unlockedAchievementIds = new List<string>();
     public BoardLayout whiteBoardLayout;
     public ShopStateData shopState;
-    public RouteMapState routeMapState = new RouteMapState();
 }
 
 [Serializable]

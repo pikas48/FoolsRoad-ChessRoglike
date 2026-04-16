@@ -34,9 +34,6 @@ public static class SaveSystem
         // --- Shop state (for no-free-reroll) ---
         data.shopState = gameController.CaptureShopStateForSave();
 
-        // --- Route map ---
-        data.routeMapState = RouteMapManager.Capture();
-
         // --- Write file ---
         string json = JsonUtility.ToJson(data, true);
         File.WriteAllText(GetSavePath(), json);
@@ -78,8 +75,6 @@ public static class SaveSystem
             gameController.openingSequenceController.UpdateBattleCountDisplay();
         // --- Shop state ---
         gameController.RestoreShopStateFromSave(data.shopState);
-        // --- Route map ---
-        RouteMapManager.Restore(data.routeMapState);
         DLog.EditorAndDev($"[LOAD] Game loaded from {path}");
     }
     public static bool HasSave()
