@@ -256,52 +256,27 @@ public class OpeningSequenceController : MonoBehaviour
     public void OnGoToShopClicked()//GO TO SHOP = WIN
     {
         if (GameMenuOverlay.InputLocked || AchievementsOverlayPaged.InputLocked) return;
-
-        // Advance from the battle node (NB/Boss) → next node (shop or out-of-bounds)
-        // so GoToShop will read the correct shop type from CurrentNodeType.
-        RouteMapManager.AdvanceNode();
-
-        gotoshopButton.interactable  = false;
-        startBattleButton.interactable = false;
-        fadeEffectAnimator.gameObject.SetActive(false);
-
-        // Go to idle cam and show the route with the current node highlighted.
-        // The player clicks Confirm to proceed into the shop camera.
-        ActivateCam(idleCam);
-
-        if (routeMapUI != null && RouteMapManager.SelectedRouteIndex >= 0)
-        {
-            routeMapUI.ShowNodeConfirm(
-                RouteMapManager.CurrentRoutes,
-                RouteMapManager.SelectedRouteIndex,
-                RouteMapManager.CurrentNodeIndex,
-                EnterShopPhase);
-        }
-        else
-        {
-            EnterShopPhase();
-        }
-    }
-
-    /// <summary>
-    /// Second half of the post-battle flow — called after the player confirms the
-    /// node on the route map. Switches to the shop camera and opens the shop.
-    /// </summary>
-    private void EnterShopPhase()
-    {
         gameController.IsInShopPhase = true;
         gameController.ClearMoveHighlights();
-        gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
-        gameController.GoToShop();
 
-        nextBattleButton.interactable = true;
-        nextBattleButton.gameObject.SetActive(true);
+        gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
+        gameController.GoToShop(); // Load shop scene
+
+        gotoshopButton.interactable = false; // Disable battle button
+        startBattleButton.interactable = false; // Disable start battle button
+
+        fadeEffectAnimator.gameObject.SetActive(false); // Hide fade effect
+
+        nextBattleButton.interactable = true; // Enable back button
+        nextBattleButton.gameObject.SetActive(true); // Show back button
 
         PlayGoToShopTransitionSfx();
-        ActivateCam(bottomCam);
-        StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject));
-        tooltipUI.HideTooltip();
+        ActivateCam(bottomCam); // Switch to bottom camera
+        StartCoroutine(DeactivateAfterBlend(gotoshopButton.gameObject)); // Hide battle button after blend
+
+        tooltipUI.HideTooltip(); // Hide tooltip if visible
         musicDirector?.EnterShopFromBattle();
+
     }
     public void OnNextBattleClicked()
     {
@@ -325,10 +300,7 @@ public class OpeningSequenceController : MonoBehaviour
 
         if (RouteMapManager.SelectionPending && routeMapUI != null)
         {
-            // Switch away from the shop camera so the world-space canvas is in frame.
-            // DelayedHideUI runs inside ContinueToBattle after the player confirms —
-            // calling it here too would double-invoke it and deactivate the board early.
-            ActivateCam(idleCam);
+            // Show route map; defer the book-flip transition until the player confirms.
             routeMapUI.Show(RouteMapManager.CurrentRoutes, ContinueToBattle);
         }
         else
@@ -519,24 +491,10 @@ public class OpeningSequenceController : MonoBehaviour
 
         yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
 
-        // Act 1: route selection happens here, before the first battle button appears.
-        // Acts 2+ are handled in OnNextBattleClicked after the boss shop.
-        if (RouteMapManager.SelectionPending && routeMapUI != null)
-        {
-            ActivateCam(idleCam);
-            routeMapUI.Show(RouteMapManager.CurrentRoutes, () =>
-            {
-                ActivateCam(battleCam);
-                StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject));
-                StartCoroutine(ShowAfterBlend(startBattleButton.gameObject));
-            });
-        }
-        else
-        {
-            ActivateCam(battleCam); // Switch to battle camera
-            StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject));
-            StartCoroutine(ShowAfterBlend(startBattleButton.gameObject));
-        }
+        ActivateCam(battleCam); // Switch to battle camera
+
+        StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
+        StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend
     }
     IEnumerator DisableFadeAfter()
     {

@@ -44,19 +44,25 @@ public static class RouteGenerator
 
     private static Route GenerateOne(int preNodeCount)
     {
-        // Fixed alternating structure: NB at even indices, Shop at odd indices, Boss last.
-        // preNodeCount = 8  →  [NB, S, NB, S, NB, S, NB, S, Boss]
-        // Each shop slot is independently and randomly Recruit or Training.
-        // This guarantees NB nodes are never adjacent and shop nodes are never adjacent.
         var route = new Route();
-        int pairCount = preNodeCount / 2; // 4 battle-shop pairs
-        for (int i = 0; i < pairCount; i++)
+
+        // Build a pool of pre-boss nodes. Guarantee at least 1 Recruit and 1 Training.
+        var pool = new List<NodeType>();
+        pool.Add(NodeType.Recruit);
+        pool.Add(NodeType.Training);
+
+        // Fill remaining slots with NormalBattle.
+        for (int i = 2; i < preNodeCount; i++)
+            pool.Add(NodeType.NormalBattle);
+
+        // Shuffle.
+        for (int i = pool.Count - 1; i > 0; i--)
         {
-            route.Nodes.Add(NodeType.NormalBattle);
-            route.Nodes.Add(UnityEngine.Random.value < 0.5f
-                ? NodeType.Recruit
-                : NodeType.Training);
+            int j = UnityEngine.Random.Range(0, i + 1);
+            (pool[i], pool[j]) = (pool[j], pool[i]);
         }
+
+        route.Nodes.AddRange(pool);
         route.Nodes.Add(NodeType.Boss);
         return route;
     }
