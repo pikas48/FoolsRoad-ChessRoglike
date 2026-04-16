@@ -49,3 +49,117 @@ CLAUDE.md
 599efad 113
 ---
 
+## Session End: 20260416_174503
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+---
+
+## Session End: 20260416_174649
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_175329
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_182616
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_183419
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_184451
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_184616
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_185015
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+Assets/Scripts/GameController.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_185355
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+Assets/Scripts/GameController.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_190200
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+Assets/Scripts/GameController.cs
+Assets/Scripts/PieceController.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_190613
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+Assets/Scripts/GameController.cs
+Assets/Scripts/PieceController.cs
+production/session-logs/session-log.md
+---
+
+## Session End: 20260416_191305
+### Commits
+aadbaad 116
+7e94f23 Revert "114"
+fd4d5f5 Revert "115"
+### Uncommitted Changes
+Assets/Scripts/GameController.cs
+Assets/Scripts/PieceController.cs
+production/session-logs/session-log.md
+---
+

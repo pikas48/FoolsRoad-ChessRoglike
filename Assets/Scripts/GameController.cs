@@ -196,6 +196,35 @@ public class GameController : MonoBehaviour
 
     #endregion
     //
+    #region ILLU PAWN - illuP decoy state
+    [Header("illuP")]
+    public GameObject IlluDecoyPrefab;   // base decoy prefab (not player-selectable)
+    public GameObject IlluDecoyUPPrefab; // UP decoy prefab (player-selectable, moves +1 horizontal)
+    #endregion
+    //
+    #region SORC KING - SorcKing mana state
+    [Header("SorcKing")]
+    public int Mana = 0;                          // Current mana (battle-level resource)
+    private int maxMana = 3;                      // Max mana pool (3 + archmQ bonuses)
+    private int spellsUsedThisTurn = 0;           // Resets each turn
+    private int maxSpellsPerTurn = 1;             // 1 base, 2 for UPSorcKing
+    public Button SorcSpellButton;                // Opens spell hub
+    public Button SorcCancelButton;               // Cancels spell hub (back to SorcSpellButton)
+    public Button FireSpellButton;                // Cast fire spell (requires FireMB alive)
+    public Button FrostSpellButton;               // Cast frost spell (requires FrostMB alive)
+    public Button ThundSpellButton;               // Cast thunder spell (requires ThundMB alive)
+    public Button PortalButton;                   // Cast portal spell (always available if mana > 0)
+    public TMP_Text ManaText;                     // UI text displaying mana
+    public GameObject PortalPrefab;               // Visual prefab for portal marker
+    private bool isSorcSpellMenuOpen = false;     // Flag for spell hub open state
+    private bool isSorcTargeting = false;         // Flag while waiting for spell target click
+    private List<GameObject> spellHighlights = new List<GameObject>(); // Reusable highlight list
+    private GameObject _portalA;
+    private GameObject _portalB;
+    private Vector2Int _portalACoord;
+    private Vector2Int _portalBCoord;
+    #endregion
+    //
     #region Surv KING - SurvKing hiding bush state
     [Header("Surv")] // Inspector header for SurvKing UI
     public bool isHidingSpotMode = false; // Flag for hiding spot placement mode
@@ -1105,6 +1134,8 @@ public class GameController : MonoBehaviour
         LastCaptureVictimName = victim.name;
         LastCaptureVictimTag = victim.tag;
         LastCaptureTurnIndex = TurnIndex;
+
+        OnPieceCaptured(victim, capturer);
     }
     public bool IsOathPRevengeTargetFor(string attackerTag, GameObject target, bool attackerIsUp)
     {
@@ -1317,6 +1348,521 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
+    #region //SORC KING//
+    public bool IsWhiteSorcKing()
+    {
+        foreach (Transform piece in WhitePieces.transform)
+        {
+            if (!piece.gameObject.activeSelf) continue;
+            string n = CleanName(piece.name);
+            if (n == "SorcKing" || n == "UPSorcKing")
+                return true;
+        }
+        return false;
+    }
+    public void ResetManaToBase()
+    {
+        if (!IsWhiteSorcKing())
+        {
+            Mana = 0;
+            spellsUsedThisTurn = 0;
+            UpdateManaUI();
+            DLog.EditorAndDev("[Mana] Reset to 0 (no SorcKing).");
+            return;
+        }
+
+        // Max spells per turn: 2 if UPSorcKing, else 1
+        bool isUP = false;
+        int archmQBase = 0, archmQUp = 0;
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "UPSorcKing") isUP = true;
+            else if (n == "ArchmQ") archmQBase++;
+            else if (n == "ArchmQUP") archmQUp++;
+        }
+        maxSpellsPerTurn = isUP ? 2 : 1;
+        maxMana = 3 + archmQBase * 2 + archmQUp * 4;
+        Mana = maxMana;
+
+        spellsUsedThisTurn = 0;
+        UpdateManaUI();
+        ShowSorcSpellButton();
+    }
+    public void UpdateManaUI()
+    {
+        if (ManaText == null) return;
+        bool hasSorcKing = IsWhiteSorcKing();
+        ManaText.gameObject.SetActive(hasSorcKing);
+        if (hasSorcKing)
+            ManaText.text = $"Mana {Mana}/{maxMana}";
+    }
+    public void ShowSorcSpellButton()
+    {
+        if (SorcSpellButton == null) return;
+        bool canCast = IsWhiteSorcKing() && WhiteTurn && !IsInShopPhase
+                       && Mana > 0 && spellsUsedThisTurn < maxSpellsPerTurn
+                       && !isSorcSpellMenuOpen;
+        SorcSpellButton.gameObject.SetActive(canCast);
+    }
+    // Called each turn start to reset per-turn spell counter
+    private void ResetSorcTurnState()
+    {
+        spellsUsedThisTurn = 0;
+        isSorcSpellMenuOpen = false;
+        isSorcTargeting = false;
+        ClearSpellHighlights();
+        ShowSorcSpellButton();
+    }
+    // Spend 1 mana for a spell; returns false if not enough mana or spell limit reached
+    public bool TrySpendMana()
+    {
+        if (!IsWhiteSorcKing() || Mana <= 0 || spellsUsedThisTurn >= maxSpellsPerTurn) return false;
+        Mana--;
+        spellsUsedThisTurn++;
+        UpdateManaUI();
+        ShowSorcSpellButton();
+        return true;
+    }
+    // Add mana (from crysP, leylineR, etc.), clamped to max
+    public void AddMana(int amount)
+    {
+        if (!IsWhiteSorcKing()) return;
+        Mana = Mathf.Min(Mana + amount, maxMana);
+        UpdateManaUI();
+    }
+    // ── Bishop presence checks ──
+    private bool HasFireMB()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "FireMB" || n == "UPFireMB") return true;
+        }
+        return false;
+    }
+    private bool HasFrostMB()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "FrostMB" || n == "UPFrostMB") return true;
+        }
+        return false;
+    }
+    private bool HasThundMB()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n == "ThundMB" || n == "UPThundMB") return true;
+        }
+        return false;
+    }
+    private bool HasUPFrostMB()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            if (CleanName(t.name) == "UPFrostMB") return true;
+        }
+        return false;
+    }
+    private bool HasUPThundMB()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            if (CleanName(t.name) == "UPThundMB") return true;
+        }
+        return false;
+    }
+    // ── Spell availability guards ──
+    private bool CanCastSpell() =>
+        IsWhiteSorcKing() && WhiteTurn && !IsInShopPhase
+        && Mana > 0 && spellsUsedThisTurn < maxSpellsPerTurn && !isSorcTargeting;
+    public bool CanUseFireSpell()  => CanCastSpell() && HasFireMB();
+    public bool CanUseFrostSpell() => CanCastSpell() && HasFrostMB();
+    public bool CanUseThundSpell() => CanCastSpell() && HasThundMB();
+    // ── Spell hub UI ──
+    public void OnSorcSpell()
+    {
+        if (!CanCastSpell()) return;
+        ShowSorcSpellHub();
+    }
+    private void ShowSorcSpellHub()
+    {
+        isSorcSpellMenuOpen = true;
+        if (SorcSpellButton)  SorcSpellButton.gameObject.SetActive(false);
+        if (FireSpellButton)  FireSpellButton.gameObject.SetActive(CanUseFireSpell());
+        if (FrostSpellButton) FrostSpellButton.gameObject.SetActive(CanUseFrostSpell());
+        if (ThundSpellButton) ThundSpellButton.gameObject.SetActive(CanUseThundSpell());
+        if (SorcCancelButton) SorcCancelButton.gameObject.SetActive(true);
+    }
+    private void CloseSorcSpellHub()
+    {
+        isSorcSpellMenuOpen = false;
+        if (FireSpellButton)  FireSpellButton.gameObject.SetActive(false);
+        if (FrostSpellButton) FrostSpellButton.gameObject.SetActive(false);
+        if (ThundSpellButton) ThundSpellButton.gameObject.SetActive(false);
+        if (SorcCancelButton) SorcCancelButton.gameObject.SetActive(false);
+    }
+    public void OnSorcCancelSpell()
+    {
+        CloseSorcSpellHub();
+        ShowSorcSpellButton();
+    }
+    // Clears temporary spell targeting highlights
+    private void ClearSpellHighlights()
+    {
+        foreach (var h in spellHighlights) if (h) Destroy(h);
+        spellHighlights.Clear();
+    }
+    // Called after a spell fully resolves; ends turn if spell limit reached, else refreshes hub
+    private void OnSpellResolved()
+    {
+        ClearSpellHighlights();
+        isSorcTargeting = false;
+        CloseSorcSpellHub();
+        if (spellsUsedThisTurn >= maxSpellsPerTurn)
+        {
+            EndTurn();
+        }
+        else
+        {
+            ShowSorcSpellHub(); // UPSorcKing: show hub again for second spell
+        }
+    }
+    // ── FireMB spell ──
+    public void OnFireSpell()
+    {
+        if (!CanUseFireSpell()) return;
+        CloseSorcSpellHub();
+        StartCoroutine(HandleFireSpell());
+    }
+    IEnumerator HandleFireSpell()
+    {
+        isSorcTargeting = true;
+        // Highlight all active enemy pieces as valid targets
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var go = Instantiate(MoveHighlightPrefab,
+                new Vector3(t.position.x, t.position.y, -0.5f), Quaternion.identity);
+            spellHighlights.Add(go);
+        }
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+        while (isSorcTargeting)
+        {
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)) break;
+            if (Input.GetMouseButtonDown(0))
+            {
+                Vector3 clickWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                GameObject hit = GetPieceOnPosition(clickWorld.x, clickWorld.y);
+                if (hit != null && hit.tag == "Black" && hit.activeSelf)
+                {
+                    var pc = hit.GetComponent<PieceController>();
+                    if (pc != null && !pc.IsKing)
+                    {
+                        pc.IsOnFire = true;
+                        pc.StationaryFireTurns = 0;
+                        pc.MovedThisTurn = false;
+                        TrySpendMana();
+                        DLog.EditorAndDev($"[FireMB] {hit.name} set on fire.");
+                        OnSpellResolved();
+                        yield break;
+                    }
+                }
+            }
+            yield return null;
+        }
+        // Cancelled
+        ClearSpellHighlights();
+        isSorcTargeting = false;
+        ShowSorcSpellHub();
+    }
+    // ── FrostMB spell ──
+    public void OnFrostSpell()
+    {
+        if (!CanUseFrostSpell()) return;
+        CloseSorcSpellHub();
+        StartCoroutine(HandleFrostSpell());
+    }
+    IEnumerator HandleFrostSpell()
+    {
+        isSorcTargeting = true;
+        bool isUP = HasUPFrostMB();
+        List<GameObject> areaHighlights = new List<GameObject>(); // 3x3 preview highlights
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+        Vector2Int lastHoverCoord = new Vector2Int(-99, -99);
+        while (isSorcTargeting)
+        {
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)) break;
+            Vector3 hoverWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            Vector2Int hoverCoord = ChessUtils.WorldToCoord(hoverWorld);
+            // Rebuild 3x3 preview highlights when hovered tile changes
+            if (hoverCoord != lastHoverCoord && IsWithinBoardBounds(ChessUtils.CoordToWorld(hoverCoord, -0.5f)))
+            {
+                foreach (var h in areaHighlights) if (h) Destroy(h);
+                areaHighlights.Clear();
+                for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    Vector2Int c = hoverCoord + new Vector2Int(dx, dy);
+                    Vector3 w = ChessUtils.CoordToWorld(c, -0.5f);
+                    if (!IsWithinBoardBounds(w)) continue;
+                    var h = Instantiate(MoveHighlightPrefab, w, Quaternion.identity);
+                    areaHighlights.Add(h);
+                }
+                lastHoverCoord = hoverCoord;
+            }
+            if (Input.GetMouseButtonDown(0) && IsWithinBoardBounds(ChessUtils.CoordToWorld(hoverCoord, -0.5f)))
+            {
+                // Apply freeze to all pieces in the 3x3
+                for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    Vector2Int c = hoverCoord + new Vector2Int(dx, dy);
+                    Vector3 w = ChessUtils.CoordToWorld(c, -0.5f);
+                    if (!IsWithinBoardBounds(w)) continue;
+                    GameObject piece = GetPieceOnPosition(w.x, w.y);
+                    if (piece == null || !piece.activeSelf) continue;
+                    var pc = piece.GetComponent<PieceController>();
+                    if (pc == null || pc.IsKing) continue;
+                    // UP version only freezes enemies; base freezes all non-kings
+                    if (isUP && piece.tag != "Black") continue;
+                    pc.ApplyRoot(1);
+                }
+                foreach (var h in areaHighlights) if (h) Destroy(h);
+                areaHighlights.Clear();
+                TrySpendMana();
+                DLog.EditorAndDev("[FrostMB] 3x3 freeze applied.");
+                OnSpellResolved();
+                yield break;
+            }
+            yield return null;
+        }
+        // Cancelled
+        foreach (var h in areaHighlights) if (h) Destroy(h);
+        areaHighlights.Clear();
+        ClearSpellHighlights();
+        isSorcTargeting = false;
+        ShowSorcSpellHub();
+    }
+    // ── ThundMB spell ──
+    public void OnThundSpell()
+    {
+        if (!CanUseThundSpell()) return;
+        CloseSorcSpellHub();
+        StartCoroutine(HandleThundSpell());
+    }
+    IEnumerator HandleThundSpell()
+    {
+        isSorcTargeting = true;
+        bool isUP = HasUPThundMB();
+        // Highlight all friendly non-king pieces as valid targets
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null || pc.IsKing) continue;
+            var go = Instantiate(MoveHighlightPrefab,
+                new Vector3(t.position.x, t.position.y, -0.5f), Quaternion.identity);
+            spellHighlights.Add(go);
+        }
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+        while (isSorcTargeting)
+        {
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)) break;
+            if (Input.GetMouseButtonDown(0))
+            {
+                Vector3 clickWorld = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                GameObject hit = GetPieceOnPosition(clickWorld.x, clickWorld.y);
+                if (hit != null && hit.tag == "White" && hit.activeSelf)
+                {
+                    var pc = hit.GetComponent<PieceController>();
+                    if (pc != null && !pc.IsKing)
+                    {
+                        pc.IsElectrified = true;
+                        pc.ElectrifyDestroys = isUP;
+                        TrySpendMana();
+                        DLog.EditorAndDev($"[ThundMB] {hit.name} electrified (destroys={isUP}).");
+                        OnSpellResolved();
+                        yield break;
+                    }
+                }
+            }
+            yield return null;
+        }
+        // Cancelled
+        ClearSpellHighlights();
+        isSorcTargeting = false;
+        ShowSorcSpellHub();
+    }
+    // ── LeylineR tick — called each time white's turn starts ──
+    private void TickLeylineR()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            string n = CleanName(t.name);
+            if (n != "LeylineR" && n != "UPLeylineR") continue;
+
+            int leyRank = Mathf.RoundToInt(t.position.y); // world-space y of this rook
+            bool mageOnRank = false;
+            foreach (Transform m in WhitePieces.transform)
+            {
+                if (!m.gameObject.activeSelf || m == t) continue;
+                string mn = CleanName(m.name);
+                if (mn != "FireMB" && mn != "UPFireMB"
+                 && mn != "FrostMB" && mn != "UPFrostMB"
+                 && mn != "ThundMB" && mn != "UPThundMB") continue;
+                if (Mathf.RoundToInt(m.position.y) == leyRank)
+                {
+                    mageOnRank = true;
+                    break;
+                }
+            }
+            if (mageOnRank)
+            {
+                AddMana(1);
+                DLog.EditorAndDev($"[LeylineR] Mage on rank — +1 mana.");
+            }
+        }
+    }
+    // ── Fire tick — called each time white's turn starts (black just moved) ──
+    public void TickFireForBlackPieces()
+    {
+        List<GameObject> toDestroy = new List<GameObject>();
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null || !pc.IsOnFire) { if (pc != null) pc.MovedThisTurn = false; continue; }
+            if (pc.MovedThisTurn)
+            {
+                // Piece moved — fire cancelled
+                pc.IsOnFire = false;
+                pc.StationaryFireTurns = 0;
+                DLog.EditorAndDev($"[FireMB] {t.name} moved — fire extinguished.");
+            }
+            else
+            {
+                pc.StationaryFireTurns++;
+                DLog.EditorAndDev($"[FireMB] {t.name} stationary ({pc.StationaryFireTurns}/3).");
+                if (pc.StationaryFireTurns >= 3)
+                {
+                    DLog.EditorAndDev($"[FireMB] {t.name} burned down — destroying.");
+                    toDestroy.Add(t.gameObject);
+                }
+            }
+            pc.MovedThisTurn = false;
+        }
+        foreach (var go in toDestroy)
+        {
+            OnFireDestroySpread(go); // spread before destroying so position is still valid
+            go.SetActive(false);
+            Destroy(go);
+        }
+    }
+    // ── illuP decoy spawn — called in EndTurn after white moves illuP/UPilluP ──
+    private void HandleIlluPDecoy(PieceController illuP)
+    {
+        var controller = illuP.GetComponent<IlluPController>();
+        if (controller == null) return;
+
+        // Destroy the previous decoy if it still exists
+        if (controller.Decoy != null)
+        {
+            Destroy(controller.Decoy);
+            controller.Decoy = null;
+        }
+
+        bool isUP = CleanName(illuP.name).StartsWith("UP");
+        GameObject prefab = isUP ? IlluDecoyUPPrefab : IlluDecoyPrefab;
+        if (prefab == null) return;
+
+        // Spawn at the departure square
+        Vector3 spawnPos = illuP.MoveFrom;
+        spawnPos.z = illuP.transform.position.z;
+        var decoy = Instantiate(prefab, spawnPos, Quaternion.identity);
+        // Parent to WhitePieces so it's visible but separate from real pieces
+        decoy.transform.SetParent(WhitePieces.transform, worldPositionStays: true);
+        controller.Decoy = decoy;
+        DLog.EditorAndDev($"[illuP] Decoy spawned at {spawnPos} (UP={isUP}).");
+    }
+    // Called from OnPieceCaptured / fire destroy path for UPFireMB spread
+    private void OnFireDestroySpread(GameObject destroyed)
+    {
+        if (!HasUPFireMB()) return;
+        Vector2Int center = ChessUtils.WorldToCoord(destroyed.transform.position);
+        // Find the closest adjacent enemy (non-king) and spread fire to it
+        float closest = float.MaxValue;
+        PieceController spreadTarget = null;
+        foreach (Transform t in BlackPieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            var pc = t.GetComponent<PieceController>();
+            if (pc == null || pc.IsKing || pc.IsOnFire) continue;
+            Vector2Int tc = ChessUtils.WorldToCoord(t.position);
+            int dist = Mathf.Max(Mathf.Abs(tc.x - center.x), Mathf.Abs(tc.y - center.y));
+            if (dist <= 1 && dist < closest)
+            {
+                closest = dist;
+                spreadTarget = pc;
+            }
+        }
+        if (spreadTarget != null)
+        {
+            spreadTarget.IsOnFire = true;
+            spreadTarget.StationaryFireTurns = 0;
+            DLog.EditorAndDev($"[UPFireMB] Fire spread to {spreadTarget.name}.");
+        }
+    }
+    // ── Thunder chain — triggered from OnPieceCaptured ──
+    private void ApplyThunderChain(Vector3 capturePos, bool destroys)
+    {
+        Vector2Int center = ChessUtils.WorldToCoord(capturePos);
+        // Step 1: find first adjacent enemy (non-king) to capture position
+        PieceController first = FindAdjacentEnemy(center, null);
+        if (first == null) return;
+        if (destroys)
+        {
+            Vector3 pos1 = first.transform.position;
+            first.gameObject.SetActive(false);
+            Destroy(first.gameObject);
+            // Step 2: find adjacent enemy to where first was
+            PieceController second = FindAdjacentEnemy(ChessUtils.WorldToCoord(pos1), null);
+            if (second != null) { second.gameObject.SetActive(false); Destroy(second.gameObject); }
+        }
+        else
+        {
+            first.ApplyRoot(1);
+            // Step 2: find adjacent enemy to first's position
+            PieceController second = FindAdjacentEnemy(ChessUtils.WorldToCoord(first.transform.position), first);
+            if (second != null) second.ApplyRoot(1);
+        }
+    }
+    private PieceController FindAdjacentEnemy(Vector2Int center, PieceController exclude)
+    {
+        int[] d = { -1, 0, 1 };
+        foreach (int dx in d) foreach (int dy in d)
+        {
+            if (dx == 0 && dy == 0) continue;
+            Vector3 w = ChessUtils.CoordToWorld(center + new Vector2Int(dx, dy), 0f);
+            GameObject piece = GetPieceOnPosition(w.x, w.y);
+            if (piece == null || !piece.activeSelf || piece.tag != "Black") continue;
+            var pc = piece.GetComponent<PieceController>();
+            if (pc == null || pc.IsKing || pc == exclude) continue;
+            return pc;
+        }
+        return null;
+    }
+    #endregion
     // Show command options UI
     public void ShowCommandOptions()
     {
@@ -2961,6 +3507,9 @@ public class GameController : MonoBehaviour
             return name.Trim();
         }
 
+        // Base IlluDecoy is not selectable by the player (UP version is)
+        if (piece.name.Contains("IlluDecoy") && !piece.name.Contains("UP")) return;
+
         if ((piece.tag == "White" && WhiteTurn) ||
             (piece.tag == "Black" && blackPlayerTurn))
         {
@@ -3562,6 +4111,7 @@ public class GameController : MonoBehaviour
         RecomputeReleaseUses(true);
         RecomputeBushUses(true);
         RecomputeTrapUses(true);
+        ResetManaToBase();                          // Recomputes mana pool; hides text if no SorcKing
         ShowOrder();                                // Shows only Order button if CommandKing exists
         // Surv King UI
         if (SetHidingSpotButton) SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
@@ -3674,11 +4224,17 @@ public class GameController : MonoBehaviour
             UpdateTurnCounterUI();
             ProcessDurableRespawnsIfAny();
             TryMoraleAfterBlackTurn();
+            TickLeylineR();
+            TickFireForBlackPieces();
         }
         if (!WhiteTurn && LastWhiteMovedPiece != null && LastWhiteMovedPiece.name.Contains("BmKing"))
         {
             TryHdogPMove();
             LastWhiteMovedPiece = null;
+        }
+        if (!WhiteTurn && LastWhiteMovedPiece != null && LastWhiteMovedPiece.name.Contains("illuP"))
+        {
+            HandleIlluPDecoy(LastWhiteMovedPiece);
         }
         var container = WhiteTurn ? WhitePieces.transform : BlackPieces.transform;
         Transform kingT = container
@@ -3760,6 +4316,7 @@ public class GameController : MonoBehaviour
         }
         hasUsedCommandThisTurn = false;
         UpdateCommandButtonsInteractable();
+        ResetSorcTurnState();
         ShowFirstOrderHub();
         UpdateTrapUsesUI();
         UpdateBushUsesUI();
@@ -4093,6 +4650,12 @@ public class GameController : MonoBehaviour
         if (BushUsesText != null) BushUsesText.gameObject.SetActive(false);
         if (AnimalsInCageText != null) AnimalsInCageText.gameObject.SetActive(false);
         if (VetUsesText != null) VetUsesText.gameObject.SetActive(false);
+        if (SorcSpellButton != null) SorcSpellButton.gameObject.SetActive(false);
+        if (SorcCancelButton != null) SorcCancelButton.gameObject.SetActive(false);
+        if (FireSpellButton != null) FireSpellButton.gameObject.SetActive(false);
+        if (FrostSpellButton != null) FrostSpellButton.gameObject.SetActive(false);
+        if (ThundSpellButton != null) ThundSpellButton.gameObject.SetActive(false);
+        if (ManaText != null) ManaText.gameObject.SetActive(false);
     }
     public void GoToShop()
     {
@@ -5060,7 +5623,26 @@ public class GameController : MonoBehaviour
     }
     private void OnPieceCaptured(GameObject capturedPiece, GameObject capturerPiece)
     {
-        
+        // UPCrysP gains +1 mana each time it captures an enemy
+        if (capturerPiece != null && capturerPiece.tag == "White"
+            && CleanName(capturerPiece.name) == "UPCrysP")
+        {
+            AddMana(1);
+            DLog.EditorAndDev("[UPCrysP] Captured an enemy — +1 mana.");
+        }
+        // ThundMB: electrified piece captures → chain zap
+        if (capturerPiece != null && capturerPiece.tag == "White" && capturedPiece != null)
+        {
+            var capturerPC = capturerPiece.GetComponent<PieceController>();
+            if (capturerPC != null && capturerPC.IsElectrified)
+            {
+                capturerPC.IsElectrified = false;
+                bool destroys = capturerPC.ElectrifyDestroys;
+                capturerPC.ElectrifyDestroys = false;
+                DLog.EditorAndDev($"[ThundMB] Chain zap triggered by {capturerPiece.name} (destroys={destroys}).");
+                ApplyThunderChain(capturedPiece.transform.position, destroys);
+            }
+        }
     }
     private bool IsBoss(BossBattleType boss)
     {
@@ -6168,10 +6750,11 @@ public class GameController : MonoBehaviour
     }
     public void ExitShop()
     {
-        ShowOrder(); // restore command order UI        
+        ShowOrder(); // restore command order UI
         RecomputeTrapUses(refill: true);
         RecomputeVetUses(true);
         RecomputeReleaseUses(refill: true);
+        ResetManaToBase();
         ShowFirstOrderHub();
         deathrattlePieceIds.Clear();
         IsInShopPhase = false;

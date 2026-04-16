@@ -22,6 +22,7 @@ public class PieceController : MonoBehaviour
     [HideInInspector]
     public bool MovingX = false;
     private Vector3 oldPosition;
+    public Vector3 MoveFrom => oldPosition; // departure square of last move attempt
     private Vector3 newPositionY;
     private Vector3 newPositionX;
     private bool moved = false;
@@ -50,6 +51,13 @@ public class PieceController : MonoBehaviour
     public bool IsRooted => RootedTurns > 0;
     public void ApplyRoot(int turns = 1) { RootedTurns = Mathf.Max(RootedTurns, turns); }
     public void TickRoot() { if (RootedTurns > 0) RootedTurns--; }
+    // SorcKing — fire state (applied by FireMB spell)
+    public bool IsOnFire = false;
+    public int StationaryFireTurns = 0;
+    public bool MovedThisTurn = false;
+    // SorcKing — electrify state (applied by ThundMB spell)
+    public bool IsElectrified = false;
+    public bool ElectrifyDestroys = false; // true when applied by UPThundMB
     public int AssaPMovesMade = 0;     // counts THIS pawn's own moves
     public bool AssaPRevealed = false; // becomes true when it captures (or after 3 moves for base)
     public bool IsAssaPUndetectable()
@@ -113,6 +121,10 @@ public class PieceController : MonoBehaviour
         else if ((GameController.attackChosenPawn != null && GameController.attackChosenPawn == this) ||
          (GameController.defendChosenPawn != null && GameController.defendChosenPawn == this))
             sr.color = Color.yellow;
+        else if (IsOnFire)
+            sr.color = new Color(1f, 0.4f, 0f);  // orange
+        else if (IsElectrified)
+            sr.color = new Color(0.6f, 0.2f, 1f); // purple
         else
             sr.color = OriginalColor;
         if (MovingY || MovingX)
@@ -322,6 +334,7 @@ public class PieceController : MonoBehaviour
             newPositionY = newPosition; newPositionY.x = transform.position.x;
             newPositionX = newPosition;
             MovingY = true;
+            MovedThisTurn = true;
             if (tag == "White" && GameController != null) GameController.LastWhiteMovedPiece = this;
             // ——— Special‐capture logic ———
             if (encounteredEnemy != null)
@@ -613,6 +626,26 @@ public class PieceController : MonoBehaviour
         {
             encounteredEnemy = null;
             return false;
+        }
+        // IlluDecoyUP moves +1 horizontally only; cannot capture
+        if (name.Contains("IlluDecoyUP"))
+        {
+            int dx = Mathf.RoundToInt(Mathf.Abs(newPosition.x - oldPosition.x));
+            int dy = Mathf.RoundToInt(Mathf.Abs(newPosition.y - oldPosition.y));
+            if (dx != 1 || dy != 0) { encounteredEnemy = null; return false; }
+            if (encounteredEnemy != null && encounteredEnemy.tag != this.tag) { encounteredEnemy = null; return false; }
+        }
+        // LeylineR is fully immoveable; UPLeylineR moves only 1 square in any direction (like a king)
+        if (name.Contains("LeylineR") && !name.Contains("UP"))
+        {
+            encounteredEnemy = null;
+            return false;
+        }
+        if (name.Contains("UPLeylineR"))
+        {
+            int dx = Mathf.RoundToInt(Mathf.Abs(newPosition.x - oldPosition.x));
+            int dy = Mathf.RoundToInt(Mathf.Abs(newPosition.y - oldPosition.y));
+            if (dx > 1 || dy > 1) { encounteredEnemy = null; return false; }
         }
         // Capture Immunity: MahoBUP UPBulP (blocks Bishops & Knights) ———
         if (encounteredEnemy != null && encounteredEnemy.tag != this.tag && (encounteredEnemy.name.Contains("MahoBUP") || encounteredEnemy.name.Contains("UPBulP")))
@@ -3091,6 +3124,7 @@ public class PieceController : MonoBehaviour
             var sr = GetComponent<SpriteRenderer>();
             if (sr != null && QueenSprite != null) sr.sprite = QueenSprite;
             if (pt != null) pt.TypeName = "Queen";
+            GetComponent<IlluPController>()?.OnPromote();
 
             DLog.EditorAndDev("Promoted to Queen at " + atPosition);
             if (isWhite && !_promotionLogged)
