@@ -1463,6 +1463,15 @@ public class GameController : MonoBehaviour
         }
         return false;
     }
+    private bool HasUPFireMB()
+    {
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+            if (CleanName(t.name) == "UPFireMB") return true;
+        }
+        return false;
+    }
     private bool HasUPFrostMB()
     {
         foreach (Transform t in WhitePieces.transform)
@@ -1485,9 +1494,10 @@ public class GameController : MonoBehaviour
     private bool CanCastSpell() =>
         IsWhiteSorcKing() && WhiteTurn && !IsInShopPhase
         && Mana > 0 && spellsUsedThisTurn < maxSpellsPerTurn && !isSorcTargeting;
-    public bool CanUseFireSpell()  => CanCastSpell() && HasFireMB();
-    public bool CanUseFrostSpell() => CanCastSpell() && HasFrostMB();
-    public bool CanUseThundSpell() => CanCastSpell() && HasThundMB();
+    public bool CanUseFireSpell()   => CanCastSpell() && HasFireMB();
+    public bool CanUseFrostSpell()  => CanCastSpell() && HasFrostMB();
+    public bool CanUseThundSpell()  => CanCastSpell() && HasThundMB();
+    public bool CanUsePortalSpell() => CanCastSpell(); // no bishop required
     // ── Spell hub UI ──
     public void OnSorcSpell()
     {
@@ -1501,6 +1511,7 @@ public class GameController : MonoBehaviour
         if (FireSpellButton)  FireSpellButton.gameObject.SetActive(CanUseFireSpell());
         if (FrostSpellButton) FrostSpellButton.gameObject.SetActive(CanUseFrostSpell());
         if (ThundSpellButton) ThundSpellButton.gameObject.SetActive(CanUseThundSpell());
+        if (PortalButton)     PortalButton.gameObject.SetActive(CanUsePortalSpell());
         if (SorcCancelButton) SorcCancelButton.gameObject.SetActive(true);
     }
     private void CloseSorcSpellHub()
@@ -1509,6 +1520,7 @@ public class GameController : MonoBehaviour
         if (FireSpellButton)  FireSpellButton.gameObject.SetActive(false);
         if (FrostSpellButton) FrostSpellButton.gameObject.SetActive(false);
         if (ThundSpellButton) ThundSpellButton.gameObject.SetActive(false);
+        if (PortalButton)     PortalButton.gameObject.SetActive(false);
         if (SorcCancelButton) SorcCancelButton.gameObject.SetActive(false);
     }
     public void OnSorcCancelSpell()
@@ -1702,6 +1714,140 @@ public class GameController : MonoBehaviour
         ClearSpellHighlights();
         isSorcTargeting = false;
         ShowSorcSpellHub();
+    }
+    // ── Portal spell ──
+    public void OnPortalSpell()
+    {
+        if (!CanUsePortalSpell()) return;
+        CloseSorcSpellHub();
+        StartCoroutine(HandlePortalSpell());
+    }
+    IEnumerator HandlePortalSpell()
+    {
+        isSorcTargeting = true;
+        // Highlight all white non-king pieces (real + decoys) as sacrifice candidates
+        void RefreshSacrificeHighlights(GameObject exclude)
+        {
+            ClearSpellHighlights();
+            foreach (Transform t in WhitePieces.transform)
+            {
+                if (!t.gameObject.activeSelf) continue;
+                if (t.gameObject == exclude) continue;
+                var pc = t.GetComponent<PieceController>();
+                if (pc != null && pc.IsKing) continue;
+                var go = Instantiate(MoveHighlightPrefab,
+                    new Vector3(t.position.x, t.position.y, -0.5f), Quaternion.identity);
+                spellHighlights.Add(go);
+            }
+        }
+        RefreshSacrificeHighlights(null);
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+
+        // Phase 1 — select first sacrifice
+        GameObject first = null;
+        Vector2Int firstCoord = default;
+        SpriteRenderer firstSR = null;
+        Color firstOrigColor = Color.white;
+        while (isSorcTargeting)
+        {
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape)) break;
+            if (Input.GetMouseButtonDown(0))
+            {
+                Vector3 w = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                GameObject hit = GetPieceOnPosition(w.x, w.y);
+                if (hit != null && hit.tag == "White" && hit.activeSelf)
+                {
+                    var pc = hit.GetComponent<PieceController>();
+                    if (pc == null || !pc.IsKing)
+                    {
+                        first = hit;
+                        firstCoord = ChessUtils.WorldToCoord(hit.transform.position);
+                        firstSR = hit.GetComponent<SpriteRenderer>();
+                        if (firstSR != null) { firstOrigColor = firstSR.color; firstSR.color = Color.red; }
+                        break;
+                    }
+                }
+            }
+            yield return null;
+        }
+        if (first == null) { ClearSpellHighlights(); isSorcTargeting = false; ShowSorcSpellHub(); yield break; }
+
+        // Phase 2 — select second sacrifice (exclude first)
+        RefreshSacrificeHighlights(first);
+        yield return new WaitUntil(() => !Input.GetMouseButton(0));
+        GameObject second = null;
+        Vector2Int secondCoord = default;
+        while (isSorcTargeting)
+        {
+            if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+            {
+                // Restore first piece tint and cancel
+                if (firstSR != null) firstSR.color = firstOrigColor;
+                break;
+            }
+            if (Input.GetMouseButtonDown(0))
+            {
+                Vector3 w = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                GameObject hit = GetPieceOnPosition(w.x, w.y);
+                if (hit != null && hit != first && hit.tag == "White" && hit.activeSelf)
+                {
+                    var pc = hit.GetComponent<PieceController>();
+                    if (pc == null || !pc.IsKing)
+                    {
+                        second = hit;
+                        secondCoord = ChessUtils.WorldToCoord(hit.transform.position);
+                        break;
+                    }
+                }
+            }
+            yield return null;
+        }
+        if (second == null) { ClearSpellHighlights(); isSorcTargeting = false; ShowSorcSpellHub(); yield break; }
+
+        // Sacrifice both pieces and place portals
+        first.SetActive(false);  Destroy(first);
+        second.SetActive(false); Destroy(second);
+        SpawnPortals(firstCoord, secondCoord);
+        TrySpendMana();
+        DLog.EditorAndDev($"[Portal] Portals placed at {firstCoord} and {secondCoord}.");
+        OnSpellResolved();
+    }
+    private void SpawnPortals(Vector2Int coordA, Vector2Int coordB)
+    {
+        ClearPortals();
+        _portalACoord = coordA;
+        _portalBCoord = coordB;
+        if (PortalPrefab == null) return;
+        Vector3 posA = ChessUtils.CoordToWorld(coordA, -0.3f);
+        Vector3 posB = ChessUtils.CoordToWorld(coordB, -0.3f);
+        // Parent to Board so they are NOT children of WhitePieces/BlackPieces
+        // and are therefore invisible to GetPieceOnPosition
+        _portalA = Instantiate(PortalPrefab, posA, Quaternion.identity, Board.transform);
+        _portalB = Instantiate(PortalPrefab, posB, Quaternion.identity, Board.transform);
+    }
+    public void ClearPortals()
+    {
+        if (_portalA != null) { Destroy(_portalA); _portalA = null; }
+        if (_portalB != null) { Destroy(_portalB); _portalB = null; }
+        _portalACoord = default;
+        _portalBCoord = default;
+    }
+    // Called at the start of EndTurn; if white just stepped onto a portal, snap to the exit
+    private void TryPortalTeleport()
+    {
+        if (_portalA == null || _portalB == null) return;
+        if (LastWhiteMovedPiece == null) return;
+        Vector2Int pieceCoord = ChessUtils.WorldToCoord(LastWhiteMovedPiece.transform.position);
+        Vector2Int exitCoord;
+        if      (pieceCoord == _portalACoord) exitCoord = _portalBCoord;
+        else if (pieceCoord == _portalBCoord) exitCoord = _portalACoord;
+        else return;
+        Vector3 exitWorld = ChessUtils.CoordToWorld(exitCoord, LastWhiteMovedPiece.transform.position.z);
+        // Don't teleport if exit square is occupied
+        GameObject occupant = GetPieceOnPosition(exitWorld.x, exitWorld.y);
+        if (occupant != null && occupant != LastWhiteMovedPiece.gameObject) return;
+        LastWhiteMovedPiece.transform.position = exitWorld;
+        DLog.EditorAndDev($"[Portal] {LastWhiteMovedPiece.name} teleported to {exitCoord}.");
     }
     // ── LeylineR tick — called each time white's turn starts ──
     private void TickLeylineR()
@@ -4179,6 +4325,9 @@ public class GameController : MonoBehaviour
     #region //ENDERS//
     public void EndTurn()
     {
+        // Portal: if white just stepped onto a portal tile, teleport before resolving the turn
+        if (WhiteTurn) TryPortalTeleport();
+
         if (WhiteTurn && IsBlackOnlyKingRemaining())
         {
             DLog.EditorAndDev("Black has only the King left — triggering checkmate.");
@@ -4655,6 +4804,7 @@ public class GameController : MonoBehaviour
         if (FireSpellButton != null) FireSpellButton.gameObject.SetActive(false);
         if (FrostSpellButton != null) FrostSpellButton.gameObject.SetActive(false);
         if (ThundSpellButton != null) ThundSpellButton.gameObject.SetActive(false);
+        if (PortalButton != null) PortalButton.gameObject.SetActive(false);
         if (ManaText != null) ManaText.gameObject.SetActive(false);
     }
     public void GoToShop()
@@ -4669,6 +4819,7 @@ public class GameController : MonoBehaviour
             ShowThirdRankUnlockedPopup();
         }
         DLog.DevOnly("Going to shop phase...");
+        ClearPortals();
         ClearHidingBushesOnShop(true);
         ClearRootTraps(true);
         RecomputeTrapUses(refill: true);
