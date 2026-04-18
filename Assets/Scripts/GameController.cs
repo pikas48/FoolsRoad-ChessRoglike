@@ -1396,7 +1396,7 @@ public class GameController : MonoBehaviour
         bool hasSorcKing = IsWhiteSorcKing();
         ManaText.gameObject.SetActive(hasSorcKing);
         if (hasSorcKing)
-            ManaText.text = $"Mana {Mana}/{maxMana}";
+            ManaText.text = $"Mana {Mana} /{maxMana}";
     }
     public void ShowSorcSpellButton()
     {
@@ -3898,6 +3898,7 @@ public class GameController : MonoBehaviour
         if (go.name == "JesterKing") return 7;
         if (go.name == "CommandKing") return 7;
         if (go.name.Contains("UPCommandKing")) return 12;
+        if (go.name.Contains("UPSorcKing")) return 11;
         if (go.name.Contains("SorcKing")) return 7;
         if (go.name.Contains("SurvKing")) return 7;
         if (go.name.Contains("UPSurvKing")) return 12;
@@ -3930,6 +3931,10 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("OathP")) return 2;
         if (go.name.Contains("SkirmP")) return 2;
         if (go.name.Contains("ThiefP")) return 2;
+        if (go.name.Contains("illuP")) return 2;
+        if (go.name.Contains("UPilluP")) return 2;
+        if (go.name.Contains("CrysP")) return 2;
+        if (go.name.Contains("UPCrysP")) return 2;
         //knights
         if (go.name == "CavalryK") return 4;
         if (go.name.Contains("CavalryKUP")) return 6;
@@ -3958,7 +3963,10 @@ public class GameController : MonoBehaviour
         if (go.name == "MahoB") return 4;
         if (go.name.Contains("MahoBUP")) return 7;
         if (go.name.Contains("EngiB")) return 6;
-        if (go.name.Contains("FusiB")) return 6;
+        if (go.name.Contains("UPFusiB")) return 6;
+        if (go.name.Contains("UPFireMB")) return 7;
+        if (go.name.Contains("UPFrostMB")) return 7;
+        if (go.name.Contains("UPThundMB")) return 7;
         if (go.name.Contains("FireMB")) return 5;
         if (go.name.Contains("FrostMB")) return 5;
         if (go.name.Contains("ThundMB")) return 5;
@@ -3975,7 +3983,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("WTowR")) return 6;
         if (go.name.Contains("CanonR")) return 8;
         if (go.name.Contains("SiegeTR")) return 7;
-        if (go.name.Contains("MageTR")) return 7;
+        if (go.name.Contains("UPLeylineR")) return 9;
+        if (go.name.Contains("LeylineR")) return 7;
         if (go.name.Contains("DgateR")) return 7;
         if (go.name.Contains("GraveR")) return 7;
         if (go.name.Contains("TempR")) return 7;
@@ -3993,6 +4002,8 @@ public class GameController : MonoBehaviour
         if (go.name.Contains("LionQ")) return 11;
         if (go.name == "VetQ") return 10;
         if (go.name.Contains("VetQUP")) return 15;
+        if (go.name.Contains("ArchmQUP")) return 13;
+        if (go.name.Contains("ArchmQ")) return 11;
 
         return 0;
     }
