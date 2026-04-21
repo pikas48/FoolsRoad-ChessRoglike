@@ -1,0 +1,1 @@
+- [CommandKing piece design session](project_commandking_expansion.md) — 5 new piece concepts proposed for CommandKing (HeraldP, SigB, QMasterR, VanguardK, FortP); class pool separation confirmed

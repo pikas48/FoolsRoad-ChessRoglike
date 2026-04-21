@@ -4410,8 +4410,10 @@ public class GameController : MonoBehaviour
         Transform attacker = enemyRoot
             .Cast<Transform>()
             .FirstOrDefault(t =>
-                t.GetComponent<PieceController>()
-                 .ValidateMovement(t.position, kingT.position, out _, true));
+            {
+                var pc = t.GetComponent<PieceController>();
+                return pc != null && pc.ValidateMovement(t.position, kingT.position, out _, true);
+            });
         if (attacker != null)
             DLog.EditorAndDev($"{(WhiteTurn ? "White" : "Black")} King is in check by: {attacker.name}");
         // If it’s Black’s turn, hand off to AI and skip stalemate logic
@@ -4425,6 +4427,7 @@ public class GameController : MonoBehaviour
                 foreach (Transform piece in BlackPieces.transform)
                 {
                     var pc = piece.GetComponent<PieceController>();
+                    if (pc == null) continue;
                     if (!hasBlackMoves && HasValidMoves(piece.gameObject))
                         hasBlackMoves = true;
                     if (piece.name.Contains("King") && pc.IsInCheck(piece.position))
@@ -4446,6 +4449,7 @@ public class GameController : MonoBehaviour
         foreach (Transform piece in WhitePieces.transform)
         {
             var pc = piece.GetComponent<PieceController>();
+            if (pc == null) continue;
             if (!hasValidMoves && HasValidMoves(piece.gameObject))
                 hasValidMoves = true;
             if (piece.name.Contains("Pawn"))
@@ -5111,6 +5115,7 @@ public class GameController : MonoBehaviour
         StartingFEN = GenerateCurrentFEN();
         MoveHistory = "";
         WhiteTurn = true;
+        RefreshKingDrivenUI();
     }
     void SetupBlackByBattleValue()
     {

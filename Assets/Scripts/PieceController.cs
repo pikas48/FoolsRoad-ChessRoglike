@@ -262,7 +262,8 @@ public class PieceController : MonoBehaviour
                 }
             }
             bool isPawnLikeForMoveFlags = name.Contains("ThiefP") || name.Contains("AssaP") || name.Contains("BersP")
-                                       || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP");
+                                       || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP")
+                                       || name.Contains("illuP") || name.Contains("crysP");
             // PilK / PilKUP: White-only coin reward for reaching 8th rank
             if (tag == "White" && (name.Contains("PilK") || name.Contains("PilKUP")))
             {
@@ -1035,7 +1036,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("Pawn") || this.name.Contains("Hdog"))
+        if (this.name.Contains("Pawn") || this.name.Contains("Hdog") || this.name.Contains("illuP") || this.name.Contains("CrysP"))
         {
             bool boosted = IsAdjacentToFriendlyCptK(oldPosition);
 
@@ -1146,7 +1147,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("WHorsenK") || this.name.Contains("CageR") || this.name.Contains("VetQ"))
+        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("WHorsenK") || this.name.Contains("CageR") || this.name.Contains("VetQ") || this.name.Contains("archmQ"))
         {
             // If the path is a straight horizontal or vertical line
             if ((oldPosition.x == newPosition.x && CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0) ||
@@ -1158,7 +1159,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier")|| this.name.Contains("HunterB") || this.name.Contains("VetQ"))
+        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("HunterB") || this.name.Contains("VetQ") || this.name.Contains("archmQ") || this.name.Contains("MB"))
         {
             // If the path is a straight diagonal line
             if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&
