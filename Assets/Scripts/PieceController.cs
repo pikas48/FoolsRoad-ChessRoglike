@@ -48,9 +48,47 @@ public class PieceController : MonoBehaviour
     [SerializeField] private bool isKing;
     public bool IsKing => isKing || name.Contains("King");
     public int RootedTurns = 0;
+    public int ThunderStunVisualTurns = 0;
     public bool IsRooted => RootedTurns > 0;
+    public bool ShouldShowFrozenTint
+    {
+        get
+        {
+            if (ThunderStunVisualTurns > 0) return false;
+            if (RootedTurns <= 0) return false;
+            if (RootedTurns > 1) return true;
+            if (GameController == null) return true;
+
+            bool pieceSideToMove = (tag == "White" && GameController.WhiteTurn)
+                                || (tag == "Black" && !GameController.WhiteTurn);
+            return pieceSideToMove;
+        }
+    }
+    public bool ShouldShowThunderStunTint
+    {
+        get
+        {
+            if (ThunderStunVisualTurns <= 0) return false;
+            if (ThunderStunVisualTurns > 1) return true;
+            if (GameController == null) return true;
+
+            bool pieceSideToMove = (tag == "White" && GameController.WhiteTurn)
+                                || (tag == "Black" && !GameController.WhiteTurn);
+            return pieceSideToMove;
+        }
+    }
     public void ApplyRoot(int turns = 1) { RootedTurns = Mathf.Max(RootedTurns, turns); }
-    public void TickRoot() { if (RootedTurns > 0) RootedTurns--; }
+    public void ApplyThunderStun(int turns = 1)
+    {
+        RootedTurns = Mathf.Max(RootedTurns, turns);
+        ThunderStunVisualTurns = Mathf.Max(ThunderStunVisualTurns, turns);
+    }
+    public void TickRoot()
+    {
+        if (RootedTurns > 0) RootedTurns--;
+        if (ThunderStunVisualTurns > 0) ThunderStunVisualTurns--;
+        if (RootedTurns <= 0) ThunderStunVisualTurns = 0;
+    }
     // SorcKing — fire state (applied by FireMB spell)
     public bool IsOnFire = false;
     public int StationaryFireTurns = 0;
@@ -121,10 +159,14 @@ public class PieceController : MonoBehaviour
         else if ((GameController.attackChosenPawn != null && GameController.attackChosenPawn == this) ||
          (GameController.defendChosenPawn != null && GameController.defendChosenPawn == this))
             sr.color = Color.yellow;
+        else if (ShouldShowThunderStunTint)
+            sr.color = new Color(1f, 0.55f, 0f); // orange for thunder-stunned pieces
+        else if (ShouldShowFrozenTint)
+            sr.color = new Color(0.25f, 0.75f, 1f); // bright blue for frozen/rooted pieces
         else if (IsOnFire)
             sr.color = new Color(1f, 0.4f, 0f);  // orange
         else if (IsElectrified)
-            sr.color = new Color(0.6f, 0.2f, 1f); // purple
+            sr.color = new Color(1f, 0.95f, 0.2f); // bright yellow
         else
             sr.color = OriginalColor;
         if (MovingY || MovingX)

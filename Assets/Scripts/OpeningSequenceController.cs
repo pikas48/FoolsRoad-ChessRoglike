@@ -10,6 +10,10 @@ using System;
 public class OpeningSequenceController : MonoBehaviour
 {
     #region Inspector Fields
+    [Header("Dev Fast Timings")]
+    [SerializeField] private bool useDevFastTimings = false;
+    [SerializeField] private float devFastTimingSeconds = 0.2f;
+
     [Header("Initial Fade-In")]
     public Image fadeOverlay; // UI image for fade effect
     public float fadeInDuration = 3f; // Duration of fade-in
@@ -106,6 +110,30 @@ public class OpeningSequenceController : MonoBehaviour
     private bool classSelectionLocked = false;
     private Coroutine classSelectFlow;
     #endregion
+
+    public bool UseDevFastTimings
+    {
+        get => useDevFastTimings;
+        set => useDevFastTimings = value;
+    }
+
+    public float DevFastTimingSeconds
+    {
+        get => devFastTimingSeconds;
+        set => devFastTimingSeconds = value;
+    }
+
+    private float EffectiveTiming(float normalSeconds)
+    {
+        return useDevFastTimings ? Mathf.Max(0.01f, devFastTimingSeconds) : normalSeconds;
+    }
+
+    private float EffectiveFadeInDuration => EffectiveTiming(fadeInDuration);
+    private float EffectivePageFlipDuration => EffectiveTiming(pageFlipDuration);
+    private float EffectiveRoadmapDisplayTime => EffectiveTiming(roadmapDisplayTime);
+    private float EffectiveRoadmapDisplayTimeLong => EffectiveTiming(roadmapDisplayTimeLong);
+    private float EffectiveFadeDuration => EffectiveTiming(fadeDuration);
+    private float EffectiveCamBlendDuration => EffectiveTiming(camBlendDuration);
 
     void Start()
     {
@@ -355,18 +383,18 @@ public class OpeningSequenceController : MonoBehaviour
     }
     private IEnumerator DelayedLoadLayout()
     {
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(EffectiveTiming(0.5f));
         gameController.LoadWhiteLayout(ProgressTracker.BattleCount);
     }
     IEnumerator DelayedHideUI(float delay)
     {
-        yield return new WaitForSeconds(delay);
+        yield return new WaitForSeconds(EffectiveTiming(delay));
         nextBattleButton.interactable = false;
         nextBattleButton.gameObject.SetActive(false);
         startBattleButton.gameObject.SetActive(false);
         revburnAnimator.gameObject.SetActive(true);
         revburnAnimator.SetTrigger("reverseBurn");
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(EffectiveTiming(0.5f));
         boardObject.SetActive(false);
         revburnAnimator.gameObject.SetActive(false);
         gameController.ExitShop();
@@ -382,7 +410,7 @@ public class OpeningSequenceController : MonoBehaviour
     IEnumerator AfterFlip()
     {
         classSelectionLocked = false;
-        yield return new WaitForSeconds(pageFlipDuration);
+        yield return new WaitForSeconds(EffectivePageFlipDuration);
         ActivateCam(selectClassCam);
         chooseText.SetActive(true);
 
@@ -418,7 +446,7 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator AfterSecondFlip()
     { 
-        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
+        yield return new WaitForSeconds(EffectivePageFlipDuration); // Wait for flip animation
         ActivateCam(battleCam); // Switch to battle camera
         StartCoroutine(ShowAfterBlend(gotoshopButton.gameObject)); // Show battle button after blend
         StartCoroutine(ShowAfterBlend(startBattleButton.gameObject)); // Show start battle button after blend        
@@ -426,14 +454,14 @@ public class OpeningSequenceController : MonoBehaviour
     float GetRoadmapDisplayTime()
     {
         int pos = ProgressTracker.BattleCount % 5; // 0 = first, 4 = last of act
-        return (pos == 0 || pos == 4) ? roadmapDisplayTimeLong : roadmapDisplayTime;
+        return (pos == 0 || pos == 4) ? EffectiveRoadmapDisplayTimeLong : EffectiveRoadmapDisplayTime;
     }
     IEnumerator BackToFlip()
     {
         yield return new WaitForSeconds(GetRoadmapDisplayTime()); // Wait for roadmap display
         revburn2Animator.gameObject.SetActive(true);
         revburn2Animator.SetTrigger("reverseBurn2");
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(EffectiveTiming(0.5f));
         revburn2Animator.gameObject.SetActive(false);
         roadMapObject.SetActive(false); // Hide roadmap
 
@@ -445,7 +473,7 @@ public class OpeningSequenceController : MonoBehaviour
     IEnumerator StampAndContinue(Vector3 position)
     {
         gameController.SyncEngineNow();
-        yield return new WaitForSeconds(0.3f); // Wait for stamp animation
+        yield return new WaitForSeconds(EffectiveTiming(0.3f)); // Wait for stamp animation
 
         stampSpriteObject.transform.position = position; // Move static stamp
         stampSpriteObject.SetActive(true); // Show static stamp
@@ -468,7 +496,7 @@ public class OpeningSequenceController : MonoBehaviour
         foreach (var btn in classButtons)
             btn.SetActive(false); // Hide class buttons
 
-        yield return new WaitForSeconds(pageFlipDuration); // Wait for flip animation
+        yield return new WaitForSeconds(EffectivePageFlipDuration); // Wait for flip animation
 
         ActivateCam(battleCam); // Switch to battle camera
 
@@ -477,17 +505,17 @@ public class OpeningSequenceController : MonoBehaviour
     }
     IEnumerator DisableFadeAfter()
     {
-        yield return new WaitForSeconds(fadeDuration); // Wait for fade animation
+        yield return new WaitForSeconds(EffectiveFadeDuration); // Wait for fade animation
         fadeEffectAnimator.gameObject.SetActive(false); // Hide fade effect
     }
     IEnumerator DeactivateAfterBlend(GameObject go)
     {
-        yield return new WaitForSeconds(2); // Wait for blend
+        yield return new WaitForSeconds(EffectiveCamBlendDuration); // Wait for blend
         go.SetActive(false); // Hide object
     }
     IEnumerator ShowAfterBlend(GameObject go)
     {
-        yield return new WaitForSeconds(1f); // Wait for blend
+        yield return new WaitForSeconds(EffectiveCamBlendDuration); // Wait for blend
         go.SetActive(true); // Show object
         var btn = go.GetComponent<Button>();
         if (btn != null) btn.interactable = true; // Enable button if present
@@ -504,11 +532,12 @@ public class OpeningSequenceController : MonoBehaviour
         color.a = 1f; // Set alpha to fully opaque
         fadeOverlay.color = color; // Apply color
 
+        float fadeDurationSeconds = EffectiveFadeInDuration;
         float t = 0f;
-        while (t < fadeInDuration)
+        while (t < fadeDurationSeconds)
         {
             t += Time.deltaTime; // Increment time
-            color.a = Mathf.Lerp(1f, 0f, t / fadeInDuration); // Fade alpha
+            color.a = Mathf.Lerp(1f, 0f, t / fadeDurationSeconds); // Fade alpha
             fadeOverlay.color = color; // Apply color
             yield return null; // Wait for next frame
         }

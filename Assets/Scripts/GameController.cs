@@ -1534,7 +1534,7 @@ public class GameController : MonoBehaviour
         foreach (var h in spellHighlights) if (h) Destroy(h);
         spellHighlights.Clear();
     }
-    // Called after a spell fully resolves; ends turn if spell limit reached, else refreshes hub
+    // Called after a spell fully resolves; refreshes spell UI without consuming the turn
     private void OnSpellResolved()
     {
         ClearSpellHighlights();
@@ -1542,7 +1542,7 @@ public class GameController : MonoBehaviour
         CloseSorcSpellHub();
         if (spellsUsedThisTurn >= maxSpellsPerTurn)
         {
-            EndTurn();
+            ShowSorcSpellButton();
         }
         else
         {
@@ -1647,7 +1647,9 @@ public class GameController : MonoBehaviour
                     if (pc == null || pc.IsKing) continue;
                     // UP version only freezes enemies; base freezes all non-kings
                     if (isUP && piece.tag != "Black") continue;
-                    pc.ApplyRoot(1);
+                    // Root counters tick down when that side's turn starts,
+                    // so 2 means "skip the next full turn" in gameplay terms.
+                    pc.ApplyRoot(2);
                 }
                 foreach (var h in areaHighlights) if (h) Destroy(h);
                 areaHighlights.Clear();
@@ -1852,6 +1854,8 @@ public class GameController : MonoBehaviour
     // ── LeylineR tick — called each time white's turn starts ──
     private void TickLeylineR()
     {
+        if (turnCounter % 3 != 0) return;
+
         foreach (Transform t in WhitePieces.transform)
         {
             if (!t.gameObject.activeSelf) continue;
@@ -1876,7 +1880,7 @@ public class GameController : MonoBehaviour
             if (mageOnRank)
             {
                 AddMana(1);
-                DLog.EditorAndDev($"[LeylineR] Mage on rank — +1 mana.");
+                DLog.EditorAndDev($"[LeylineR] Mage on rank on turn {turnCounter} — +1 mana.");
             }
         }
     }
@@ -1987,10 +1991,10 @@ public class GameController : MonoBehaviour
         }
         else
         {
-            first.ApplyRoot(1);
+            first.ApplyThunderStun(2);
             // Step 2: find adjacent enemy to first's position
             PieceController second = FindAdjacentEnemy(ChessUtils.WorldToCoord(first.transform.position), first);
-            if (second != null) second.ApplyRoot(1);
+            if (second != null) second.ApplyThunderStun(2);
         }
     }
     private PieceController FindAdjacentEnemy(Vector2Int center, PieceController exclude)

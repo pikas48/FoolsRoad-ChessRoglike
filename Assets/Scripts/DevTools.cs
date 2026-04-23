@@ -24,11 +24,14 @@ public class DevTools : MonoBehaviour
     public GameController gameController;
     public bool showAIToggle = true;
     public Vector2 aiTogglePos = new Vector2(10, 36);public int classCountOverride = -1;
+    [Header("Opening Timings")]
+    public bool showOpeningTimingToggle = true;
+    public Vector2 openingTimingTogglePos = new Vector2(10, 88);
     [SerializeField] private List<bool> unlockToggles = new List<bool>();
     [SerializeField] private List<string> unlockNames = new List<string>();
     [Header("Class Unlocks (Runtime GUI)")]
     public bool showUnlockGui = true;                 // show the panel when devMode is true
-    public Vector2 unlockGuiPos = new Vector2(10, 70);
+    public Vector2 unlockGuiPos = new Vector2(10, 122);
     public float unlockGuiWidth = 320f;
     void Start()
     {
@@ -72,6 +75,20 @@ public class DevTools : MonoBehaviour
             if (gameController == null)
             {
                 GUI.Label(new Rect(aiRect.x + controlW + 6, aiRect.y, 180f, controlH), "<- assign GameController");
+            }
+        }
+        if (showOpeningTimingToggle && devMode)
+        {
+            bool currentFastTimings = openingSequenceController != null && openingSequenceController.UseDevFastTimings;
+            var openingRect = new Rect(openingTimingTogglePos.x, openingTimingTogglePos.y, 220f, controlH);
+            bool newFastTimings = GUI.Toggle(openingRect, currentFastTimings, "Fast Opening Timings");
+            if (openingSequenceController != null && newFastTimings != currentFastTimings)
+            {
+                openingSequenceController.UseDevFastTimings = newFastTimings;
+            }
+            if (openingSequenceController == null)
+            {
+                GUI.Label(new Rect(openingRect.x + 226f, openingRect.y, 220f, controlH), "<- assign OpeningSequenceController");
             }
         }
         if (devMode && showUnlockGui)
