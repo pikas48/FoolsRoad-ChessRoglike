@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>guard pawn +</size>
 
 
-    move to any tile to block checks
-    or sacrifice by capturing the checking piece'
+    move to any tile to block incoming
+    checks or sacrifice by capturing the checking piece'

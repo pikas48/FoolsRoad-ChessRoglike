@@ -1189,7 +1189,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("WHorsenK") || this.name.Contains("CageR") || this.name.Contains("VetQ") || this.name.Contains("archmQ"))
+        if (this.name.Contains("CamoufR") || this.name.Contains("WallR") || this.name.Contains("Rook") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("WHorsenK") || this.name.Contains("CageR") || this.name.Contains("VetQ") || this.name.Contains("ArchmQ"))
         {
             // If the path is a straight horizontal or vertical line
             if ((oldPosition.x == newPosition.x && CountPiecesBetweenPoints(oldPosition, newPosition, Direction.Vertical) == 0) ||
@@ -1201,7 +1201,7 @@ public class PieceController : MonoBehaviour
                 }
             }
         }
-        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("HunterB") || this.name.Contains("VetQ") || this.name.Contains("archmQ") || this.name.Contains("MB"))
+        if (this.name.Contains("Bishop") || this.name.Contains("Queen") || this.name.Contains("Vizier") || this.name.Contains("HunterB") || this.name.Contains("VetQ") || this.name.Contains("ArchmQ") || this.name.Contains("MB"))
         {
             // If the path is a straight diagonal line
             if (Mathf.Abs(oldPosition.x - newPosition.x) == Mathf.Abs(oldPosition.y - newPosition.y) &&

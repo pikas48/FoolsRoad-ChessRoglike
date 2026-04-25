@@ -1608,6 +1608,22 @@ public class GameController : MonoBehaviour
     {
         isSorcTargeting = true;
         bool isUP = HasUPFrostMB();
+        if (isUP)
+        {
+            foreach (Transform t in BlackPieces.transform)
+            {
+                if (!t.gameObject.activeSelf) continue;
+                var pc = t.GetComponent<PieceController>();
+                if (pc == null || pc.IsKing) continue;
+                pc.ApplyRoot(2);
+            }
+
+            TrySpendMana();
+            DLog.EditorAndDev("[UPFrostMB] Full enemy board frozen.");
+            OnSpellResolved();
+            yield break;
+        }
+
         List<GameObject> areaHighlights = new List<GameObject>(); // 3x3 preview highlights
         yield return new WaitUntil(() => !Input.GetMouseButton(0));
         Vector2Int lastHoverCoord = new Vector2Int(-99, -99);
@@ -1645,8 +1661,6 @@ public class GameController : MonoBehaviour
                     if (piece == null || !piece.activeSelf) continue;
                     var pc = piece.GetComponent<PieceController>();
                     if (pc == null || pc.IsKing) continue;
-                    // UP version only freezes enemies; base freezes all non-kings
-                    if (isUP && piece.tag != "Black") continue;
                     // Root counters tick down when that side's turn starts,
                     // so 2 means "skip the next full turn" in gameplay terms.
                     pc.ApplyRoot(2);
@@ -1970,6 +1984,7 @@ public class GameController : MonoBehaviour
         {
             spreadTarget.IsOnFire = true;
             spreadTarget.StationaryFireTurns = 0;
+            spreadTarget.MovedThisTurn = false;
             DLog.EditorAndDev($"[UPFireMB] Fire spread to {spreadTarget.name}.");
         }
     }

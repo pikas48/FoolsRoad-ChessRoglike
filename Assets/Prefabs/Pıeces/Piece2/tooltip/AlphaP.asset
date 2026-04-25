@@ -17,4 +17,4 @@ MonoBehaviour:
   Description: '<size=1>alpha pawn</size>
 
 
-    Moves 1 extra for each doggo alive'
+    Moves +1 for each doggo alive'

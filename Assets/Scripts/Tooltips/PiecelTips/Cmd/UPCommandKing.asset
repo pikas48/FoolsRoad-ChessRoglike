@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>commander +</size>
 
 
-    Cant capture by itself. gives acces
-    to order actions defend action doesnt require checking enemy anymore'
+    Cant capture enemies by itself.
+    gives acces to order actions defend action doesnt require checking enemy anymore'

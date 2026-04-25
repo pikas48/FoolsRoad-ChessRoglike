@@ -17,5 +17,4 @@ MonoBehaviour:
   Description: '<size=1>royal pawn</size>
 
 
-    Can move extra when behind the kings
-    rank'
+    Can move +1 when behind the king'

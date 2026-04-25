@@ -17,4 +17,5 @@ MonoBehaviour:
   Description: '<size=1>Guard Pawn</size>
 
 
-    move to any tile to block checks'
+    move to any tile to block incoming
+    checks'
