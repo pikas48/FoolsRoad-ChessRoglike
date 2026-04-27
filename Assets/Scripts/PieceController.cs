@@ -670,13 +670,15 @@ public class PieceController : MonoBehaviour
             encounteredEnemy = null;
             return false;
         }
-        // IlluDecoyUP moves +1 horizontally only; cannot capture
+        // IlluDecoyUP moves 1 square orthogonally; cannot capture or land on occupied squares
         if (name.Contains("IlluDecoyUP"))
         {
             int dx = Mathf.RoundToInt(Mathf.Abs(newPosition.x - oldPosition.x));
             int dy = Mathf.RoundToInt(Mathf.Abs(newPosition.y - oldPosition.y));
-            if (dx != 1 || dy != 0) { encounteredEnemy = null; return false; }
-            if (encounteredEnemy != null && encounteredEnemy.tag != this.tag) { encounteredEnemy = null; return false; }
+            bool isOrthogonalStep = dx + dy == 1;
+            if (!isOrthogonalStep) { encounteredEnemy = null; return false; }
+            if (encounteredEnemy != null) { encounteredEnemy = null; return false; }
+            return excludeCheck || !IsInCheck(newPosition);
         }
         // LeylineR is fully immoveable; UPLeylineR moves only 1 square in any direction (like a king)
         if (name.Contains("LeylineR") && !name.Contains("UP"))
@@ -720,6 +722,18 @@ public class PieceController : MonoBehaviour
         if (!AllowSynergyMove && ((oldPosition.x == newPosition.x && oldPosition.y == newPosition.y) || (encounteredEnemy != null && encounteredEnemy.tag == this.tag)))
         {
             return false;
+        }
+        if (this.name.Contains("UPLeylineR"))
+        {
+            int dx = Mathf.RoundToInt(Mathf.Abs(newPosition.x - oldPosition.x));
+            int dy = Mathf.RoundToInt(Mathf.Abs(newPosition.y - oldPosition.y));
+            bool isSingleStep = dx <= 1 && dy <= 1 && (dx + dy > 0);
+            if (!isSingleStep)
+            {
+                encounteredEnemy = null;
+                return false;
+            }
+            return excludeCheck || !IsInCheck(newPosition);
         }
         if (this.name.Contains("OathP"))
         {
@@ -3141,7 +3155,8 @@ public class PieceController : MonoBehaviour
         var pt = GetComponent<PieceType>();
         bool isNamedPawnLike = name.Contains("Pawn") || name.Contains("AssaP") || name.Contains("BersP")
                              || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP")
-                             || name.Contains("ThiefP");
+                             || name.Contains("ThiefP") || name.Contains("illuP")
+                             || name.Contains("CrysP");
         if (!isNamedPawnLike) return;
         if (name.Contains("TEMP")) return; // skip temporary pieces used in testing
         if (name.Contains("Alpha")) return;

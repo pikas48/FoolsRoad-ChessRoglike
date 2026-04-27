@@ -17,6 +17,6 @@ MonoBehaviour:
   Description: '<size=1>thunder mage bishop +</size>
 
 
-    unlocks the upgraded thunder spell
-    electrify a friendly non king
-    on its next capture up to 2 adjacent enemies are destroyed'
+    unlocks the upgraded thunder
+    spell electrify a friendly non king on its next capture up to 2 adjacent enemies
+    except the king are destroyed'

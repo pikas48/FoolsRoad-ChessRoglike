@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>frost mage bishop +</size>
 
 
-    unlocks the upgraded frost spell
-    freezes the whole enemy board for 1 turn'
+    unlocks the upgraded frost
+    spell freezes the whole enemy board except the king for 1 turn'

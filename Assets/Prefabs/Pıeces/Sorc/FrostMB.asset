@@ -17,5 +17,5 @@ MonoBehaviour:
   Description: '<size=1>frost mage bishop</size>
 
 
-    unlocks the frost spell
-    freezes a 3x3 area for 1 turn'
+    unlocks the frost spell freezes
+    the pieces in 3x3 area except the king for 1 turn'

@@ -17,6 +17,5 @@ MonoBehaviour:
   Description: '<size=1>fire mage bishop</size>
 
 
-    unlocks the fire spell
-    burn a target enemy
-    if it stays still for 3 black turns it burns down'
+    unlocks the fire spell burn
+    a target enemy except the king if it stays still for 3 black turns it burns down'

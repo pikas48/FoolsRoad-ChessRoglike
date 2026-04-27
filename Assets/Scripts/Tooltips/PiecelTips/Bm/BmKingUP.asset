@@ -18,5 +18,4 @@ MonoBehaviour:
 
 
     After moving random hunting dog
-    follows to any empty adjacent tile, can also command dogs to attack adjacent
-    enemies'
+    follows to any empty adjacent tile'

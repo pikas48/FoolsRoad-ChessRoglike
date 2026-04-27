@@ -182,6 +182,8 @@ GameObject:
   - component: {fileID: 8026937025171944050}
   - component: {fileID: 8162249951958613849}
   - component: {fileID: -3905338023026820204}
+  - component: {fileID: 900000000000000041}
+  - component: {fileID: 900000000000000042}
   m_Layer: 0
   m_Name: AlphaP
   m_TagString: White
@@ -332,6 +334,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   TypeName: Pawn
+--- !u!114 &900000000000000041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8026937025171944054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a510fffc8d7ad944b2e48452741a265, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isWhite: 1
+  kind: 4
+--- !u!114 &900000000000000042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8026937025171944054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3368bc60046434dafe9dbd23ebe112, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &-3905338023026820204
 MonoBehaviour:
   m_ObjectHideFlags: 0

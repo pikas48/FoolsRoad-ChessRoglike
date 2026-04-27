@@ -18,5 +18,5 @@ MonoBehaviour:
 
 
     unlocks the thunder spell
-    electrify a friendly non king
-    on its next capture up to 2 adjacent enemies are stunned for 1 turn'
+    electrify a friendly non king on its next capture up to 2 adjacent enemies except
+    the king are stunned for 1 turn'

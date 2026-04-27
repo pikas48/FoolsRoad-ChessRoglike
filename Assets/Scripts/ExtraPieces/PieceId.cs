@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum PieceKind { HdogPawn, UPHdogPawn, WhorsenK, WhorsenKUP }
+public enum PieceKind { HdogPawn, UPHdogPawn, WhorsenK, WhorsenKUP, AlphaP, UPAlphaP }
 
 public class PieceId : MonoBehaviour
 {

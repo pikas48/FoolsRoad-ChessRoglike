@@ -83,6 +83,10 @@ public class GameController : MonoBehaviour
     [Header("Move Highlight")] // Inspector header
     public GameObject MoveHighlightPrefab; // Prefab for highlighting valid moves
     private List<GameObject> moveHighlights = new List<GameObject>(); // List of active move highlight objects
+    [Header("Leyline Highlight")]
+    [SerializeField] private GameObject LeylineManaHighlightPrefab; // Optional dedicated highlight prefab for leyline mana rows
+    [SerializeField] private float leylineManaHighlightZ = -0.5f;
+    private readonly List<GameObject> leylineManaHighlights = new();
     public static bool skipNextAICallToEndTurn = false; // Flag to prevent double end turn calls
     public PieceController LastWhiteMovedPiece; // Reference to last moved white piece
     #endregion
@@ -1383,7 +1387,7 @@ public class GameController : MonoBehaviour
             else if (n == "ArchmQUP") archmQUp++;
         }
         maxSpellsPerTurn = isUP ? 2 : 1;
-        maxMana = 3 + archmQBase * 2 + archmQUp * 4;
+        maxMana = 3 + archmQBase + archmQUp * 2;
         Mana = maxMana;
 
         spellsUsedThisTurn = 0;
@@ -1410,9 +1414,9 @@ public class GameController : MonoBehaviour
     private void ResetSorcTurnState()
     {
         spellsUsedThisTurn = 0;
-        isSorcSpellMenuOpen = false;
         isSorcTargeting = false;
         ClearSpellHighlights();
+        CloseSorcSpellHub();
         ShowSorcSpellButton();
     }
     // Spend 1 mana for a spell; returns false if not enough mana or spell limit reached
@@ -1896,6 +1900,41 @@ public class GameController : MonoBehaviour
                 AddMana(1);
                 DLog.EditorAndDev($"[LeylineR] Mage on rank on turn {turnCounter} — +1 mana.");
             }
+        }
+    }
+    private void ClearLeylineManaHighlights()
+    {
+        foreach (var h in leylineManaHighlights)
+            if (h) Destroy(h);
+        leylineManaHighlights.Clear();
+    }
+    private void RefreshLeylineManaHighlights()
+    {
+        ClearLeylineManaHighlights();
+
+        GameObject prefab = LeylineManaHighlightPrefab != null ? LeylineManaHighlightPrefab : MoveHighlightPrefab;
+        if (prefab == null || Board == null || WhitePieces == null) return;
+
+        var highlightedCoords = new HashSet<Vector2Int>();
+        foreach (Transform t in WhitePieces.transform)
+        {
+            if (!t.gameObject.activeSelf) continue;
+
+            string n = CleanName(t.name);
+            if (n != "LeylineR" && n != "UPLeylineR") continue;
+
+            int rank = ChessUtils.WorldToCoord(t.position).y;
+            if (rank < 0 || rank > 7) continue;
+
+            for (int file = 0; file < 8; file++)
+                highlightedCoords.Add(new Vector2Int(file, rank));
+        }
+
+        foreach (var coord in highlightedCoords)
+        {
+            Vector3 world = ChessUtils.CoordToWorld(coord, leylineManaHighlightZ);
+            var go = Instantiate(prefab, world, Quaternion.identity, Board.transform);
+            leylineManaHighlights.Add(go);
         }
     }
     // ── Fire tick — called each time white's turn starts (black just moved) ──
@@ -4288,6 +4327,7 @@ public class GameController : MonoBehaviour
         RecomputeBushUses(true);
         RecomputeTrapUses(true);
         ResetManaToBase();                          // Recomputes mana pool; hides text if no SorcKing
+        RefreshLeylineManaHighlights();
         ShowOrder();                                // Shows only Order button if CommandKing exists
         // Surv King UI
         if (SetHidingSpotButton) SetHidingSpotButton.gameObject.SetActive(IsWhiteSurvKing());
@@ -4380,6 +4420,7 @@ public class GameController : MonoBehaviour
         TurnIndex++;
         // Flip the active side
         WhiteTurn = !WhiteTurn;
+        RefreshLeylineManaHighlights();
         if (IsBossBattleActive())
         OnTurnStarted(whiteToMove: WhiteTurn);
         // Tick rooting for the side that is about to move
@@ -5076,6 +5117,7 @@ public class GameController : MonoBehaviour
             });
         }
         HideShopTabs();
+        RefreshLeylineManaHighlights();
     }
     public void InitializeRandomSetup()
     {
@@ -5664,6 +5706,7 @@ public class GameController : MonoBehaviour
         }
 
         DLog.DevOnly($"[LOAD] Layout_{battleNumber} loaded. {placed} pieces placed.");
+        RefreshLeylineManaHighlights();
 
         if (_pendingUpgradeShopRestore)
         {
@@ -7205,6 +7248,7 @@ public class GameController : MonoBehaviour
     public void OnUpgradeApplied(GameObject newObj)
     {
         if (!newObj) return;
+        RefreshLeylineManaHighlights();
 
         // Only care when the player upgraded a King (main or subclass)
         string n = CleanName(newObj.name);

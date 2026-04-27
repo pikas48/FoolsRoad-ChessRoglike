@@ -3101,4 +3101,99 @@ public class MovementTests
             "immunity check does not treat it as a bishop — it CAN currently capture MahoBUP. " +
             "If unintended, update the attackerIsBishop check to also include 'BUP'.");
     }
+    [Test]
+    public void IlluDecoyUP_OrthogonalStep_ToEmpty_IsLegal()
+    {
+        var decoy = MakePiece("WhiteIlluDecoyUP", "White", 3, 3);
+        Assert.IsTrue(CanMove(decoy, 4, 3));
+        Assert.IsTrue(CanMove(decoy, 2, 3));
+        Assert.IsTrue(CanMove(decoy, 3, 4));
+        Assert.IsTrue(CanMove(decoy, 3, 2));
+    }
+
+    [Test]
+    public void IlluDecoyUP_DiagonalStep_IsIllegal()
+    {
+        var decoy = MakePiece("WhiteIlluDecoyUP", "White", 3, 3);
+        Assert.IsFalse(CanMove(decoy, 4, 4));
+    }
+
+    [Test]
+    public void IlluDecoyUP_CannotCapture()
+    {
+        var decoy = MakePiece("WhiteIlluDecoyUP", "White", 3, 3);
+        MakePiece("BlackPawn", "Black", 4, 3);
+        MakePiece("BlackPawn2", "Black", 3, 4);
+        Assert.IsFalse(CanMove(decoy, 4, 3));
+        Assert.IsFalse(CanMove(decoy, 3, 4));
+    }
+
+    [Test]
+    public void IlluDecoyUP_CannotLandOnFriendly()
+    {
+        var decoy = MakePiece("WhiteIlluDecoyUP", "White", 3, 3);
+        MakePiece("WhitePawn", "White", 4, 3);
+        Assert.IsFalse(CanMove(decoy, 4, 3));
+    }
+
+    [Test]
+    public void UPLeylineR_CanMove_OneStep_Orthogonally_And_Diagonally()
+    {
+        var rook = MakePiece("WhiteUPLeylineR", "White", 3, 3);
+        Assert.IsTrue(CanMove(rook, 4, 3));
+        Assert.IsTrue(CanMove(rook, 3, 4));
+        Assert.IsTrue(CanMove(rook, 4, 4));
+        Assert.IsTrue(CanMove(rook, 2, 2));
+    }
+
+    [Test]
+    public void UPLeylineR_CannotMove_MoreThanOneTile()
+    {
+        var rook = MakePiece("WhiteUPLeylineR", "White", 3, 3);
+        Assert.IsFalse(CanMove(rook, 5, 3));
+        Assert.IsFalse(CanMove(rook, 3, 5));
+        Assert.IsFalse(CanMove(rook, 5, 5));
+    }
+
+    [Test]
+    public void UPLeylineR_CanCapture_AdjacentEnemy()
+    {
+        var rook = MakePiece("WhiteUPLeylineR", "White", 3, 3);
+        MakePiece("BlackPawn", "Black", 4, 4);
+        Assert.IsTrue(CanMove(rook, 4, 4));
+    }
+
+    [Test]
+    public void UPLeylineR_CannotLandOnFriendly()
+    {
+        var rook = MakePiece("WhiteUPLeylineR", "White", 3, 3);
+        MakePiece("WhitePawn", "White", 4, 3);
+        Assert.IsFalse(CanMove(rook, 4, 3));
+    }
+
+    [Test]
+    public void IlluP_Promotes_To_Queen_On_Back_Rank()
+    {
+        var pawn = MakePiece("illuP", "White", 3, 6);
+        var type = pawn.AddComponent<PieceType>();
+        type.TypeName = "Pawn";
+
+        PC(pawn).Promote(Sq(3, 7));
+
+        Assert.AreEqual("White Queen", pawn.name);
+        Assert.AreEqual("Queen", type.TypeName);
+    }
+
+    [Test]
+    public void UPCrysP_Promotes_To_Queen_On_Back_Rank()
+    {
+        var pawn = MakePiece("UPCrysP", "White", 3, 6);
+        var type = pawn.AddComponent<PieceType>();
+        type.TypeName = "Pawn";
+
+        PC(pawn).Promote(Sq(3, 7));
+
+        Assert.AreEqual("White Queen", pawn.name);
+        Assert.AreEqual("Queen", type.TypeName);
+    }
 }

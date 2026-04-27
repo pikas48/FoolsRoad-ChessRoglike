@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Attach to illuP and UPilluP prefabs.
-// Tracks this piece's single active decoy; destroys it when the piece is captured or promotes.
+// Tracks this piece's single active decoy; destroys it when the piece is actually removed or promotes.
 public class IlluPController : MonoBehaviour
 {
     [HideInInspector] public GameObject Decoy; // managed by GameController.HandleIlluPDecoy
@@ -12,7 +12,6 @@ public class IlluPController : MonoBehaviour
         DestroyDecoy();
     }
 
-    private void OnDisable() => DestroyDecoy();
     private void OnDestroy() => DestroyDecoy();
 
     private void DestroyDecoy()

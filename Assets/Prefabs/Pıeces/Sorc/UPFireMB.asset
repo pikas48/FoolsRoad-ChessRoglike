@@ -17,6 +17,6 @@ MonoBehaviour:
   Description: '<size=1>fire mage bishop +</size>
 
 
-    unlocks the upgraded fire spell
-    burn a target enemy
-    if it burns down the fire spreads to an adjacent enemy'
+    unlocks the upgraded fire
+    spell burn a target enemy if it burns down the fire spreads to an adjacent enemy
+    except the king'
