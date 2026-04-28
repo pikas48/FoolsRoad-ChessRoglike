@@ -12,6 +12,7 @@ public class BossInfoIMGUI : MonoBehaviour
 
     [Header("General")]
     [SerializeField] private bool showBossUI = true;
+    [SerializeField] private bool autoOpenBossInfoOnBossRound = true;
 
     // ----- Challenge banner -----
     [Header("Challenge Banner")]
@@ -169,7 +170,11 @@ public class BossInfoIMGUI : MonoBehaviour
         if (bosses == null || bosses.Count == 0) return;
 
         challengeBannerUntil = Time.unscaledTime + challengeBannerDuration;
-        bossInfoWindowOpen = false;
+        string bossSignature = string.Join(",", bosses.Select(b => b.ToString()));
+        bool isNewBossRound = battleCount != lastBattleCount || bossSignature != lastBossSignature;
+        bossInfoWindowOpen = autoOpenBossInfoOnBossRound && isNewBossRound;
+        lastBattleCount = battleCount;
+        lastBossSignature = bossSignature;
 
         // Ensure window keeps its inspector-set size
         bossInfoWindowRect.width = Mathf.Max(50, bossInfoWindowRect.width);
@@ -184,7 +189,7 @@ public class BossInfoIMGUI : MonoBehaviour
                 bossInfoSceneButton.gameObject.SetActive(shouldShow);
         }
         if (game == null || !showBossUI) return;
-        //PollBossBattleChange();
+        PollBossBattleChange();
         if (!bossInfoWindowOpen)
         {
             draggingBossWindow = false;
@@ -216,7 +221,7 @@ public class BossInfoIMGUI : MonoBehaviour
         {
             // treat as entering/new boss set
             challengeBannerUntil = Time.unscaledTime + challengeBannerDuration;
-            bossInfoWindowOpen = false;
+            bossInfoWindowOpen = autoOpenBossInfoOnBossRound;
         }
 
         lastBattleCount = bc;

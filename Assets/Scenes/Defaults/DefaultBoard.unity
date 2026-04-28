@@ -4573,9 +4573,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa8dbd65f9d2589489338ce4dd74dfa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Depth: 1
-  Elo: 1320
-  SkillLevel: 0
+  Depth: 3
+  LimitStrengthByElo: 1
+  Elo: 1600
 --- !u!4 &1244667087
 Transform:
   m_ObjectHideFlags: 0

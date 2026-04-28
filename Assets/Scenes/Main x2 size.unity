@@ -4273,6 +4273,7 @@ MonoBehaviour:
   game: {fileID: 1380550323}
   autoFindGameController: 1
   showBossUI: 1
+  autoOpenBossInfoOnBossRound: 1
   challengeBannerDuration: 2.5
   challengeBannerText: challenge
   challengeBannerRect:
@@ -12351,9 +12352,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   VariantsPath: 
-  Depth: 4
-  Elo: 1400
-  SkillLevel: 14
+  Depth: 3
+  LimitStrengthByElo: 1
+  Elo: 1600
   variantsIniPathOverride: 
 --- !u!1001 &582569657
 PrefabInstance:

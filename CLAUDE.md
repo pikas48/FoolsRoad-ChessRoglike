@@ -70,7 +70,7 @@ Everything runs in a single scene: **`Main x2 size.unity`**. Other scenes (`star
 - Automatically switches chess variant based on which king type is active:
   - `chess` → RegularKing
   - `commandking`, `jesterking`, `bmking`, `upwarking`, `warking` → respective kings
-- Configurable: `Depth` (default 2), `Elo` (default 1600, range 1320–3190), `SkillLevel` (default 4, range 0–20).
+- Configurable: `Depth` (default 3), `LimitStrengthByElo` (default enabled), `Elo` (default 1600, range 1320–3190).
 - Parses `variants.ini` to determine which FEN letters are valid for each variant, filtering out illegal captures.
 
 ### Save & Progress System

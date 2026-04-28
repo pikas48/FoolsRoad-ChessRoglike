@@ -12,14 +12,14 @@ public class StockfishClient : MonoBehaviour
     private string _currentVariant = null;
     [Tooltip("full path to variants.ini; leave blank engine already knows the path")]
     public string VariantsPath = "";
-    //min 1 max infinite
-    [Tooltip("Depth to search at each turn")]
-    public int Depth = 2;
-    //min 1320 max 3190
-    [Tooltip("Target playing strength, in Elo (e.g. 1350)")]
+    [Min(1)]
+    [Tooltip("Depth to search at each turn. Higher values make the AI tactically stronger.")]
+    public int Depth = 3;
+    [Tooltip("Use Stockfish's Elo strength limiter. Leave enabled for inspector-driven difficulty tuning.")]
+    public bool LimitStrengthByElo = true;
+    [Range(1320, 3190)]
+    [Tooltip("Target playing strength when Elo limiting is enabled.")]
     public int Elo = 1600;
-    [Tooltip("Skill Level (0 = weakest … 20 = strongest)")]
-    public int SkillLevel = 4;
     public string CurrentVariant => _currentVariant ?? "(unset)";
     [UnityEngine.SerializeField]
     private string variantsIniPathOverride = "";
@@ -176,14 +176,14 @@ public class StockfishClient : MonoBehaviour
             _currentVariant = null;            // unknown until a king gets activated
             DLog.DevOnly("[SF] Variant deferred: no active kings yet.");
         }
-        // --- Skill / strength config
-        _stdin.WriteLine("setoption name UCI_LimitStrength value true");
-        _stdin.WriteLine($"setoption name UCI_Elo value {Elo}");  // e.g., 1320…3190
-        _stdin.WriteLine($"setoption name Skill Level value {SkillLevel}"); // 0…20
+        // --- Strength config
+        _stdin.WriteLine($"setoption name UCI_LimitStrength value {LimitStrengthByElo.ToString().ToLowerInvariant()}");
+        if (LimitStrengthByElo)
+            _stdin.WriteLine($"setoption name UCI_Elo value {Elo}");
         _stdin.WriteLine("isready");
         // --- New game (clean internal tables)
         _stdin.WriteLine("ucinewgame");
-        DLog.EditorAndDev($"[SF] Variant={_currentVariant}, Elo={Elo}, SkillLevel={SkillLevel}");
+        DLog.EditorAndDev($"[SF] Variant={_currentVariant}, Depth={Depth}, LimitStrengthByElo={LimitStrengthByElo}, Elo={Elo}");
     }
     public void ApplyVariantForBoard(GameController gc, string fenToSync = null, string moveHistory = null)
     {
