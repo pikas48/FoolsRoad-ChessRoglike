@@ -230,6 +230,7 @@ MonoBehaviour:
   activeShieldFx: {fileID: 0}
   isKing: 0
   RootedTurns: 0
+  ThunderStunVisualTurns: 0
   IsOnFire: 0
   StationaryFireTurns: 0
   MovedThisTurn: 0
@@ -252,7 +253,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 89254bb190390ec46b6e90c384fde822, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  TypeName: Pawn
+  TypeName: illusion
 --- !u!114 &-6990658887238199074
 MonoBehaviour:
   m_ObjectHideFlags: 0

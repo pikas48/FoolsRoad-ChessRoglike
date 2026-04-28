@@ -305,7 +305,7 @@ public class PieceController : MonoBehaviour
             }
             bool isPawnLikeForMoveFlags = name.Contains("ThiefP") || name.Contains("AssaP") || name.Contains("BersP")
                                        || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP")
-                                       || name.Contains("illuP") || name.Contains("crysP");
+                                       || name.Contains("illuP") || name.Contains("CrysP");
             // PilK / PilKUP: White-only coin reward for reaching 8th rank
             if (tag == "White" && (name.Contains("PilK") || name.Contains("PilKUP")))
             {
@@ -3151,15 +3151,18 @@ public class PieceController : MonoBehaviour
     private bool _promotionLogged = false;
     public void Promote(Vector3 atPosition)
     {
+        if (name.Contains("TEMP")) return; // skip temporary pieces used in testing
+        if (name.Contains("Alpha")) return;
         // only pawns promote
         var pt = GetComponent<PieceType>();
+        bool isTypedPawn = pt != null &&
+                           string.Equals(pt.TypeName, "Pawn", System.StringComparison.OrdinalIgnoreCase);
         bool isNamedPawnLike = name.Contains("Pawn") || name.Contains("AssaP") || name.Contains("BersP")
                              || name.Contains("BulP") || name.Contains("OathP") || name.Contains("SkirmP")
                              || name.Contains("ThiefP") || name.Contains("illuP")
                              || name.Contains("CrysP");
-        if (!isNamedPawnLike) return;
-        if (name.Contains("TEMP")) return; // skip temporary pieces used in testing
-        if (name.Contains("Alpha")) return;
+        if (!isTypedPawn && !isNamedPawnLike) return;
+        
         // compute board rank (1..8). assumes MinCoord = world Y of rank 1
         int rank = Mathf.RoundToInt(atPosition.y - ChessUtils.MinCoord) + 1;
 

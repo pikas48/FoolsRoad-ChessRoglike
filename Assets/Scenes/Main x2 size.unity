@@ -31870,7 +31870,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: UPSurvKing
     title: Stealthy+
-    body: Snake? SNAAAAAKE??
+    body: Some kind of solid metal
     icon: {fileID: 0}
   - key: CamoufRUP
     title: BushyBushy
@@ -32006,7 +32006,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: HopB
     title: Hopper
-    body: see more colors
+    body: see the colors in life
     icon: {fileID: 0}
   - key: HopBUP
     title: Hopper+
@@ -32110,7 +32110,7 @@ MonoBehaviour:
     icon: {fileID: 0}
   - key: illuP
     title: Illusionist Pawn
-    body: 'overload '
+    body: an illusion? what are you hiding?
     icon: {fileID: 0}
   - key: UPilluP
     title: Illusionist Pawn+
